@@ -55,11 +55,7 @@ final class OctaRemoteWindowController: NSWindowController {
     // MARK: Building
 
     @discardableResult private func key(_ title: String, _ action: Selector, tag: Int, fontSize: CGFloat = 15) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        button.tag = tag
-        let cell = OctaKeyCell(); cell.fontSize = fontSize
-        applyOctaCell(button, cell)
-        button.setButtonType(.momentaryPushIn)
+        let button = hardwareKey(title, family: .navigation, light: octaOrange, target: self, action: action, tag: tag, fontSize: fontSize, type: .momentaryPushIn)
         panel.addSubview(button)
         return button
     }
@@ -78,7 +74,7 @@ final class OctaRemoteWindowController: NSWindowController {
         screen.frame = box(m.screen.minX, m.screen.minY, m.screen.width, m.screen.height); panel.addSubview(screen)
         for track in 0..<8 {
             let button = key("T\(track + 1)", #selector(trackClicked(_:)), tag: track)
-            (button.cell as? OctaKeyCell)?.isTrackKey = true
+            (button.cell as? HardwareKeyCell)?.isTrackKey = true
             let x = track < 4 ? m.margin : m.screen.maxX + 16, top = m.screen.minY + CGFloat(track % 4) * 46 - 6
             button.frame = box(x, top, m.trackKey, 46)
             trackKeys.append(button)
@@ -95,10 +91,10 @@ final class OctaRemoteWindowController: NSWindowController {
             modeKeys.append(button)
         }
         let play = key("PLAY", #selector(transportClicked(_:)), tag: 0xFA, fontSize: 10)
-        (play.cell as? OctaKeyCell)?.symbolName = "play"
+        (play.cell as? HardwareKeyCell)?.symbolName = "play"
         play.frame = box(m.margin, 400, 70, 64)
         let stop = key("STOP", #selector(transportClicked(_:)), tag: 0xFC, fontSize: 10)
-        (stop.cell as? OctaKeyCell)?.symbolName = "stop"
+        (stop.cell as? HardwareKeyCell)?.symbolName = "stop"
         stop.frame = box(m.margin + 74, 400, 70, 64)
         key("SYNC", #selector(requestClicked), tag: 0, fontSize: 10).frame = box(m.margin + 74 * 2, 410, 70, 44)
         autoKey = key("AUTO CH", #selector(autoClicked), tag: 0, fontSize: 10)
@@ -233,7 +229,7 @@ final class OctaRemoteWindowController: NSWindowController {
         let track = state.selectedTrack
         for (index, button) in trackKeys.enumerated() {
             let light: OctaChannelLight = index == track ? .audio : state.muted[index] ? .unassigned : .ready
-            (button.cell as? OctaKeyCell)?.channelLight = light; button.needsDisplay = true
+            (button.cell as? HardwareKeyCell)?.channelLight = light; button.needsDisplay = true
         }
         pageKeys.forEach { setOctaLit($0, $0.tag == state.page.rawValue) }
         modeKeys.forEach { setOctaLit($0, $0.tag == state.trigMode.rawValue) }

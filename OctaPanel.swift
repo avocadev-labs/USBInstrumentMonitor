@@ -1,14 +1,8 @@
 import Cocoa
 
-/// Lights or darkens a hardware key (`OctaKeyCell`, `DelugePadCell`); redraws only on change because transport state is polled every 50 ms.
-func setOctaLit(_ key: NSButton, _ on: Bool) {
-    guard let cell = key.cell as? HardwareLitCell, cell.lit != on else { return }
-    cell.lit = on; key.needsDisplay = true
-}
-
 /// Shows ready / audio / MIDI on an Octatrack channel key; redraws only on change.
 func setOctaChannelLight(_ key: NSButton, _ light: OctaChannelLight) {
-    guard let cell = key.cell as? OctaKeyCell, cell.channelLight != light else { return }
+    guard let cell = key.cell as? HardwareKeyCell, cell.channelLight != light else { return }
     cell.channelLight = light; key.needsDisplay = true
 }
 
@@ -51,18 +45,17 @@ extension LaneControls {
         view.addSubview(octaBackground, positioned: .below, relativeTo: nil)
         let transportColours = transportLights ?? [light, light, light]
         for (index, (control, symbol)) in zip([transportPlay, transportContinue, transportStop], ["play", "forward", "stop"]).enumerated() {
-            let cell = OctaKeyCell(); cell.symbolName = symbol; cell.fontSize = 15; cell.lightColor = transportColours[index]
-            applyOctaCell(control, cell)
+            styleHardwareKey(control, family: .transport, light: transportColours[index])
+            (control.cell as? HardwareKeyCell)?.symbolName = symbol
         }
         transportPlay.title = "Play"; transportContinue.title = "Continue"; transportStop.title = "Stop"
-        let cue = OctaKeyCell(); cue.fontSize = 15; cue.lightColor = light
-        applyOctaCell(button, cue)
+        styleHardwareKey(button, family: .navigation, light: light)
         for check in [clockToggle, startMachine] {
             let cell = OctaCheckCell(); cell.fillColor = light
             applyOctaCell(check, cell); check.setButtonType(.switch)
         }
         volume.trackFillColor = light
-        applyOctaCell(tapTempoKey, OctaTapKeyCell())
+        applyOctaCell(tapTempoKey, HardwareTapKeyCell())
         tapTempoKey.target = self; tapTempoKey.action = #selector(tapTempoPressed)
         tapTempoKey.toolTip = "Tap the beat: sets the clock BPM from your last taps."
         view.addSubview(tapTempoKey)
@@ -99,21 +92,15 @@ extension LaneControls {
         guard let view = container, let window = view.window, window.isVisible else { return false }
         return view.bounds.contains(view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil))
     }
-    /// A key that sends `action` to this panel.
-    func octaKey(title: String, action: Selector, fontSize: CGFloat = 15, light: NSColor = octaOrange) -> NSButton {
-        styleOctaKey(NSButton(title: title, target: self, action: action), fontSize: fontSize, light: light)
-    }
-    /// Gives a button (or a subclass such as `RytmHoldKey`) the hardware key cell.
-    @discardableResult func styleOctaKey<Key: NSButton>(_ key: Key, fontSize: CGFloat = 15, light: NSColor = octaOrange) -> Key {
-        let cell = OctaKeyCell(); cell.fontSize = fontSize; cell.lightColor = light
-        applyOctaCell(key, cell)
-        return key
+    /// A key of `family` that sends `action` to this panel (HardwareKeys.swift).
+    func octaKey(title: String, action: Selector, family: HardwareKeyFamily, light: NSColor = octaOrange, fontSize: CGFloat? = nil) -> NSButton {
+        hardwareKey(title, family: family, light: light, target: self, action: action, fontSize: fontSize)
     }
     /// Track 8 Normal/Master and Cue Normal/Studio as keys; the hidden segmented controls stay the source of truth.
     func buildOctaModeKeys(in view: NSView) {
         for (row, control) in [track8Mode, cueMode].enumerated() {
             for segment in 0..<control.segmentCount {
-                let key = octaKey(title: control.label(forSegment: segment) ?? "", action: #selector(octaModeKeyClicked(_:)), fontSize: 10)
+                let key = octaKey(title: control.label(forSegment: segment) ?? "", action: #selector(octaModeKeyClicked(_:)), family: .function)
                 key.tag = row * 2 + segment
                 // Momentary, so a click never latches `state` on: only the segment selection lights a key (one per pair).
                 key.setButtonType(.momentaryPushIn)
@@ -140,7 +127,7 @@ extension LaneControls {
             channelGrid.addSubview(rowLabel); pairLabels.append(rowLabel)
             for (offset, choice) in parts.enumerated() {
                 let title = choice.mono ? "\(choice.index + 1)" : "\(choice.index * 2 + 1)–\(choice.index * 2 + 2)"
-                let key = octaKey(title: title, action: #selector(octaKeyClicked(_:)))
+                let key = octaKey(title: title, action: #selector(octaKeyClicked(_:)), family: .navigation)
                 key.tag = pair * 3 + offset
                 key.toolTip = (choice.mono ? "\(choice.name) as mono." : "\(choice.name) as a stereo pair.")
                     + " Click again to turn it off. Shift-click to add it to or remove it from the selection."
@@ -163,7 +150,7 @@ extension LaneControls {
         octaMIDILabel.stringValue = octaPixelText("MIDI tracks")
         view.addSubview(octaMIDILabel)
         for track in 0..<8 {
-            let key = octaKey(title: "M\(track + 1)", action: #selector(octaMIDIKeyClicked(_:)))
+            let key = octaKey(title: "M\(track + 1)", action: #selector(octaMIDIKeyClicked(_:)), family: .navigation)
             key.tag = track
             key.toolTip = "Octatrack MIDI Track \(track + 1). Click to select or deselect (yellow). Independent of audio channels."
             view.addSubview(key); octaMIDIKeys.append(key)
@@ -182,8 +169,8 @@ extension LaneControls {
     /// (toggle, Shift-click multi-select), so routing behaviour stays in `octaKeyClicked`.
     func buildOctaTrackKeys(in view: NSView) {
         for track in 0..<8 {
-            let key = octaKey(title: "T\(track + 1)", action: #selector(octaKeyClicked(_:)))
-            (key.cell as? OctaKeyCell)?.isTrackKey = true
+            let key = octaKey(title: "T\(track + 1)", action: #selector(octaKeyClicked(_:)), family: .navigation)
+            (key.cell as? HardwareKeyCell)?.isTrackKey = true
             key.tag = track * 3
             key.toolTip = "Track \(track + 1): red = audio playing, yellow = MIDI Track \(track + 1) selected, green = ready, grey = unassigned. Click = the \(track * 2 + 1)–\(track * 2 + 2) pair key."
             view.addSubview(key); octaTrackKeys.append(key)
@@ -192,7 +179,7 @@ extension LaneControls {
     }
     /// REMOTE key at the right end of the MIDI tracks label row.
     func buildOctaRemoteKey(in view: NSView) {
-        let key = octaKey(title: "REMOTE", action: #selector(octaRemoteClicked), fontSize: 10)
+        let key = octaKey(title: "REMOTE", action: #selector(octaRemoteClicked), family: .function)
         key.setButtonType(.momentaryPushIn)
         key.toolTip = "Octatrack Remote: knobs, mutes, scenes, patterns and trigs over MIDI"
         view.addSubview(key); octaRemoteKey = key
@@ -204,7 +191,7 @@ extension LaneControls {
     /// AUDIO / MIDI / SAMPLER page keys in the header; the routing grid, the MIDI track row and the sampler share the space under it.
     func buildOctaTabs(in view: NSView) {
         for (tag, title) in ["AUDIO", "MIDI", "SAMPLER"].enumerated() {
-            let key = octaKey(title: title, action: #selector(octaTabClicked(_:)))
+            let key = octaKey(title: title, action: #selector(octaTabClicked(_:)), family: .navigation)
             key.tag = tag
             key.setButtonType(.momentaryPushIn)
             key.toolTip = octaTabTips[tag]

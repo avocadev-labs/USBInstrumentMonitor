@@ -130,17 +130,21 @@ final class RytmButtonArt {
     ///   - level: `.full` lights the active ring and the symbol; `.edge` only tints the ring; `.dark` is the sprite as printed.
     ///   - dim: the key is unavailable; drawn fainter.
     ///   - flipped: the drawing view is flipped.
-    func drawKey(in rect: NSRect, pressed: Bool, color: NSColor, level: LEDLevel, dim: Bool, flipped: Bool) {
+    ///   - look: ring alphas and the dim fraction (HardwareKeyStyle.swift).
+    func drawKey(in rect: NSRect, pressed: Bool, color: NSColor, level: LEDLevel, dim: Bool, flipped: Bool, look: HardwareKeyLook = .standard) {
         let side = min(rect.width, rect.height)
         let canvas = NSRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side)
         func draw(_ image: NSImage?, fraction: CGFloat = 1) {
             image?.draw(in: canvas, from: .zero, operation: .sourceOver, fraction: fraction, respectFlipped: true, hints: nil)
         }
-        draw(pressed ? self.pressed : idle, fraction: dim ? 0.6 : 1)
+        draw(pressed ? self.pressed : idle, fraction: dim ? look.spriteDimFraction : 1)
         guard level != .dark else { return }
-        if let ring { draw(tinted(ring, color.withAlphaComponent(level == .full ? (pressed ? 0.8 : 1) : 0.35))) }
+        if let ring {
+            let alpha = level == .full ? (pressed ? look.spriteRingAlpha.litPressed : look.spriteRingAlpha.lit) : look.spriteRingAlpha.edge
+            draw(tinted(ring, color.withAlphaComponent(alpha)))
+        }
         if level == .full, let legend {
-            drawLEDLegend(color: color, level: .full, dim: dim) { colour in draw(tinted(legend, colour)) }
+            drawLEDLegend(color: color, level: .full, dim: dim, look: look) { colour in draw(tinted(legend, colour)) }
         }
     }
 

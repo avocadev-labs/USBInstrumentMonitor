@@ -4,62 +4,36 @@ import Cocoa
 // one lit white, ECO carrying a small leaf), the leaf that sits by the panel title while ECO is on, and the footer row
 // that holds them. Only drawing rates change with the choice; see RytmPerformance.swift.
 
-/// Three small keys like GREY | BLACK: a key sinks while held and the mode changes on release inside the same key.
-final class RytmPerformanceSwitch: NSView {
+/// Three indicator keys like GREY | BLACK (`HardwareKeySegments`); the chosen mode is lit white, ECO carries the leaf.
+final class RytmPerformanceSwitch: HardwareKeySegments {
     static let size = NSSize(width: 212, height: 18)
-    var mode = RytmPerformanceMode.current { didSet { if mode != oldValue { needsDisplay = true; setAccessibilityValue(mode.title) } } }
+    var mode: RytmPerformanceMode {
+        get { RytmPerformanceMode(rawValue: selectedIndex) ?? .balanced }
+        set { selectedIndex = newValue.rawValue }
+    }
     var onChoose: ((RytmPerformanceMode) -> Void)?
-    private var pressed: RytmPerformanceMode?
-    private var held: RytmPerformanceMode?
-    override var isFlipped: Bool { true }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        setAccessibilityElement(true); setAccessibilityRole(.radioGroup)
+        titles = RytmPerformanceMode.allCases.map(\.title)
+        selectedIndex = RytmPerformanceMode.current.rawValue
+        onChooseIndex = { [weak self] index in RytmPerformanceMode(rawValue: index).map { self?.onChoose?($0) } }
         setAccessibilityLabel("Rytm performance mode"); setAccessibilityValue(mode.title)
         toolTip = RytmPerformanceMode.allCases.map { "\($0.title): \($0.summary)" }.joined(separator: "\n")
             + "\nOnly the panel's drawing changes; MIDI, clock, transport and Overbridge are identical in every mode."
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func keyRect(_ key: RytmPerformanceMode) -> NSRect {
-        let gap: CGFloat = 4, count = CGFloat(RytmPerformanceMode.allCases.count)
-        let width = ((bounds.width - gap * (count - 1)) / count).rounded(.down)
-        return NSRect(x: CGFloat(key.rawValue) * (width + gap), y: 0, width: width, height: bounds.height)
-    }
-    private func key(at event: NSEvent) -> RytmPerformanceMode? {
-        let point = convert(event.locationInWindow, from: nil)
-        return RytmPerformanceMode.allCases.first { keyRect($0).contains(point) }
-    }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { held = key(at: event); pressed = held; needsDisplay = true }
-    override func mouseDragged(with event: NSEvent) {
-        let over = key(at: event) == held ? held : nil
-        if over != pressed { pressed = over; needsDisplay = true }
-    }
-    override func mouseUp(with event: NSEvent) {
-        let chosen = pressed
-        pressed = nil; held = nil; needsDisplay = true
-        if let chosen, chosen != mode { onChoose?(chosen) }
-    }
+    func keyRect(_ key: RytmPerformanceMode) -> NSRect { keyRect(index: key.rawValue) }
 
-    override func draw(_ dirtyRect: NSRect) {
-        for key in RytmPerformanceMode.allCases {
-            let level: LEDLevel = key == mode ? .full : .dark
-            let face = drawLEDKeyBody(in: keyRect(key), radius: 3, color: rytmWhite, level: level, pressed: key == pressed, flipped: true)
-            drawLEDLegend(color: rytmWhite, level: level, dim: false) { colour in
-                let text = NSAttributedString(string: octaPixelText(key.title), attributes: [.font: octaFont(10), .foregroundColor: colour])
-                let size = text.size()
-                var origin = NSPoint(x: face.midX - size.width / 2, y: face.midY - size.height / 2)
-                if key == .eco {
-                    // The leaf and the word share the key, centred together.
-                    let leaf = face.height - 6
-                    origin.x += leaf / 2 + 1
-                    rytmDrawLeaf(in: NSRect(x: origin.x - leaf - 3, y: face.midY - leaf / 2, width: leaf, height: leaf), color: colour)
-                }
-                text.draw(at: origin)
-            }
-        }
+    /// ECO: the leaf and the word share the key, centred together.
+    override func drawLegend(_ index: Int, in face: NSRect, colour: NSColor) {
+        guard index == RytmPerformanceMode.eco.rawValue else { return super.drawLegend(index, in: face, colour: colour) }
+        let text = legendText(index, colour: colour), size = text.size()
+        let leaf = face.height - 6
+        let origin = NSPoint(x: face.midX - size.width / 2 + leaf / 2 + 1, y: face.midY - size.height / 2)
+        rytmDrawLeaf(in: NSRect(x: origin.x - leaf - 3, y: face.midY - leaf / 2, width: leaf, height: leaf), color: colour)
+        text.draw(at: origin)
     }
 }
 

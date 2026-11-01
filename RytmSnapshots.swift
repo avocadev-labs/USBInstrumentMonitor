@@ -48,20 +48,16 @@ private func rytmRenderFinish(_ finish: RytmFinish, to folder: URL) {
     finishSwitch.finish = finish
     header.addSubview(title); header.addSubview(finishSwitch)
     // Keyboard capture indicator (RytmKeyboardHost.swift), lit = capture on.
-    let keyboardKey = NSButton(title: "KBD", target: nil, action: nil)
-    let keyboardCell = OctaKeyCell(); keyboardCell.fontSize = 9; keyboardCell.lightColor = rytmWhite
-    applyOctaCell(keyboardKey, keyboardCell); setOctaLit(keyboardKey, true)
+    let keyboardKey = hardwareKey("KBD", family: .indicator, light: rytmWhite, target: nil, action: nil, fontSize: 9)
+    setOctaLit(keyboardKey, true)
     keyboardKey.frame = NSRect(x: OctaMetrics.margin + 2 + RytmFinishSwitch.size.width + 8, y: 52 - 41 - 18 + 10, width: 56, height: RytmFinishSwitch.size.height)
     header.addSubview(keyboardKey)
-    let helpKey = NSButton(title: "?", target: nil, action: nil)
-    let helpCell = OctaKeyCell(); helpCell.fontSize = 11; helpCell.lightColor = rytmWhite
-    applyOctaCell(helpKey, helpCell)
+    let helpKey = hardwareKey("?", family: .indicator, light: rytmWhite, target: nil, action: nil, fontSize: 11)
     helpKey.frame = NSRect(x: keyboardKey.frame.maxX + 6, y: keyboardKey.frame.minY, width: 26, height: RytmFinishSwitch.size.height)
     header.addSubview(helpKey)
     for (index, view) in RytmView.allCases.enumerated() {
-        let key = NSButton(title: view.title, target: nil, action: nil)
-        let cell = OctaKeyCell(); cell.fontSize = 15; cell.lightColor = rytmWhite
-        applyOctaCell(key, cell); setOctaLit(key, view == .pads)
+        let key = hardwareKey(view.title, family: .navigation, light: rytmWhite, target: nil, action: nil)
+        setOctaLit(key, view == .pads)
         key.frame = NSRect(x: OctaMetrics.width - OctaMetrics.margin - CGFloat(4 - index) * 96 + 6, y: 52 - 14 - 40 + 10, width: 90, height: 40)
         header.addSubview(key)
     }
@@ -75,10 +71,10 @@ private func rytmRenderFinish(_ finish: RytmFinish, to folder: URL) {
     // REC · PLAY · STOP in each state, lit by the same `rytmTransportLights` the panel uses (blinking states at their lit instant).
     let transportRow = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 68))
     let transportKeys = [("Rec", "circle.fill", ledRecRed, "record"), ("Play", "play", ledPlayGreen, "play"), ("Stop", "stop", ledStopWhite, "stop")].enumerated().map { index, spec in
-        let key = NSButton(title: spec.0, target: nil, action: nil)
-        let cell = OctaKeyCell(); cell.symbolName = spec.1; cell.fontSize = 15; cell.lightColor = spec.2
-        cell.art = RytmButtonArt.named(spec.3, legend: true)
-        applyOctaCell(key, cell); key.frame = NSRect(x: 10 + CGFloat(index) * 108, y: 0, width: 96, height: 68)
+        let key = hardwareKey(spec.0, family: .transport, light: spec.2, target: nil, action: nil)
+        let cell = key.cell as? HardwareKeyCell
+        cell?.symbolName = spec.1; cell?.art = RytmButtonArt.named(spec.3, legend: true)
+        key.frame = NSRect(x: 10 + CGFloat(index) * 108, y: 0, width: 96, height: 68)
         transportRow.addSubview(key); return key
     }
     let transportStates: [(String, RytmTransportPhase, RytmRecordMode)] = [

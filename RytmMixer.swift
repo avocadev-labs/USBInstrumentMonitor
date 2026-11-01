@@ -199,7 +199,6 @@ final class RytmMixerLink {
             self.connect(); self.request(4); if self.pollKit { self.request(0) }
         }
     }
-    func stopPolling() { timer?.invalidate(); timer = nil }
     @discardableResult func send(_ bytes: [UInt8]) -> Bool {
         guard destination != 0 || MonitorHost.midiOut != nil, !bytes.isEmpty else { return false }
         if bytes[0] & 0xF0 == 0xB0 || (bytes.count > 6 && [UInt8(0x57), 0x5D].contains(bytes[6])) { controlMessagesSent += 1 }

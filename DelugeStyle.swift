@@ -11,10 +11,6 @@ let delugeSignal = NSColor(srgbRed: 0.45, green: 1.0, blue: 0.35, alpha: 1)
 /// Something needs attention (silenced route, nothing arriving).
 let delugeAmber = NSColor(srgbRed: 1.0, green: 0.72, blue: 0.25, alpha: 1)
 
-/// Lights a hardware key cell (Octatrack, Rytm or Deluge style); `setOctaLit` works through this.
-protocol HardwareLitCell: AnyObject { var lit: Bool { get set } }
-extension OctaKeyCell: HardwareLitCell {}
-
 /// The pixel mark as a view; the square size is whole points, so it stays sharp at any backing scale.
 final class DelugeLogoView: NSView {
     var cell: CGFloat = 3 { didSet { invalidateIntrinsicContentSize(); needsDisplay = true } }

@@ -109,9 +109,9 @@ func rytmTransportLights(phase: RytmTransportPhase, record: RytmRecordMode, time
 extension LaneControls {
     /// REC key of the Rytm panel, left of PLAY like on the machine; runs once from `adoptRytmLook`.
     func buildRytmRecordKey(in view: NSView) {
-        let cell = OctaKeyCell(); cell.symbolName = "circle.fill"; cell.fontSize = 15; cell.lightColor = ledRecRed
-        cell.art = RytmButtonArt.named("record", legend: true)
-        applyOctaCell(transportRecord, cell)
+        let cell = styleHardwareKey(transportRecord, family: .transport, light: ledRecRed).cell as? HardwareKeyCell
+        cell?.symbolName = "circle.fill"
+        cell?.art = RytmButtonArt.named("record", legend: true)
         transportRecord.title = "Rec"; transportRecord.tag = 3
         transportRecord.target = self; transportRecord.action = #selector(sendTransport(_:))
         transportRecord.toolTip = "RECORD = GRID REC. ⌥-click PLAY = RECORD + PLAY (LIVE REC, again toggles quantize); ⌥-click STOP = RECORD + STOP (STEP REC). The Rytm has no MIDI command for record mode: press the same keys on the machine."

@@ -336,6 +336,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     print(delugeScreenSelfTest())
     print(delugeFollowConfigSelfTest())
     print(delugeSynthPageSelfTest())
+    print(hardwareKeySelfTest())
     print(rytmFinishSelfTest())
     print(rytmButtonArtSelfTest())
     print(rytmPerformanceSelfTest())

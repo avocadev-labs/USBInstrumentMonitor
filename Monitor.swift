@@ -1004,7 +1004,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             controller.view.addSubview(note)
             let popover = NSPopover()
             if spec.2 == "deluge" { for key in [refresh, quit] { applyDelugePad(key, fontSize: 12) } }
-            else { for key in [refresh, quit] { let cell = OctaKeyCell(); cell.fontSize = 14; applyOctaCell(key, cell) } }
+            else { for key in [refresh, quit] { styleHardwareKey(key, family: .function, light: octaOrange, fontSize: 14) } }
             row.hardwareFooter = [refresh, quit, note]
             row.layoutCompact()
             popover.appearance = NSAppearance(named: .darkAqua)

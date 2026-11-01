@@ -76,7 +76,8 @@ final class RytmPad: NSView {
     private let ringLayer = CALayer()
     /// Pending switch-off of a plain (ECO) flash.
     private var flashOff: DispatchWorkItem?
-    static let plainFlashSeconds = 0.12
+    static let look = HardwarePadLook.standard
+    static var plainFlashSeconds: Double { look.plainFlashSeconds }
     private let caption = NSTextField(labelWithString: "")
     /// Last LED state and label, so a finish change can repaint the rubber under them.
     private var led: RytmPadLED?, ring = false, selected = false
@@ -88,9 +89,10 @@ final class RytmPad: NSView {
         let size = RytmMetrics.pad
         super.init(frame: NSRect(x: 0, y: 0, width: size, height: size + RytmMetrics.caption))
         wantsLayer = true
+        let look = Self.look
         // The sprite's body spans the pad width; its height follows the sprite (212 : 204, never stretched), centred in the square.
-        let bodyWidth = size - 4, bodyHeight = RytmButtonArt.bodyHeight(forWidth: bodyWidth)
-        let padRect = CGRect(x: 2, y: RytmMetrics.caption + 2 + (bodyWidth - bodyHeight) / 2, width: bodyWidth, height: bodyHeight)
+        let bodyWidth = size - 2 * look.bodyInset, bodyHeight = RytmButtonArt.bodyHeight(forWidth: bodyWidth)
+        let padRect = CGRect(x: look.bodyInset, y: RytmMetrics.caption + look.bodyInset + (bodyWidth - bodyHeight) / 2, width: bodyWidth, height: bodyHeight)
         let radius = RytmButtonArt.cornerRadius(forWidth: bodyWidth)
         if let art = Self.art {
             body.frame = RytmButtonArt.canvasFrame(body: padRect); body.contents = art.idle; body.contentsGravity = .resize
@@ -98,36 +100,36 @@ final class RytmPad: NSView {
             body.frame = padRect; body.cornerRadius = radius; body.borderWidth = 1
         }
         tone.frame = padRect; tone.cornerRadius = radius; tone.backgroundColor = NSColor.black.cgColor
-        let face = Self.art == nil ? padRect.insetBy(dx: 3, dy: 3) : RytmButtonArt.faceFrame(body: padRect)
+        let face = Self.art == nil ? padRect.insetBy(dx: look.plainFaceInset, dy: look.plainFaceInset) : RytmButtonArt.faceFrame(body: padRect)
         let faceRadius = RytmButtonArt.padFaceRadius * bodyWidth / RytmButtonArt.body.width
         ledFill.frame = face; ledFill.cornerRadius = faceRadius
         // Halo: light escaping around the pad onto the panel.
-        ledFill.shadowRadius = 14; ledFill.shadowOffset = .zero
+        ledFill.shadowRadius = look.ledHaloRadius; ledFill.shadowOffset = .zero
         ledFill.shadowPath = CGPath(roundedRect: padRect.offsetBy(dx: -face.minX, dy: -face.minY), cornerWidth: radius, cornerHeight: radius, transform: nil)
         ledCore.type = .radial; ledCore.frame = face; ledCore.cornerRadius = faceRadius; ledCore.opacity = 0
-        ledCore.startPoint = CGPoint(x: 0.5, y: 0.55); ledCore.endPoint = CGPoint(x: 1.05, y: 1.1)
-        ledCore.locations = [0, 0.38, 0.8, 1]
+        ledCore.startPoint = look.ledCore.start; ledCore.endPoint = look.ledCore.end
+        ledCore.locations = look.ledCore.locations
         light.frame = padRect; light.opacity = 0
-        light.shadowColor = rytmWhite.cgColor; light.shadowRadius = 14; light.shadowOpacity = 0.7; light.shadowOffset = .zero
+        light.shadowColor = rytmWhite.cgColor; light.shadowRadius = look.flashHaloRadius; light.shadowOpacity = look.flashHaloOpacity; light.shadowOffset = .zero
         light.shadowPath = CGPath(roundedRect: CGRect(origin: .zero, size: padRect.size), cornerWidth: radius, cornerHeight: radius, transform: nil)
         glow.type = .radial; glow.frame = CGRect(origin: .zero, size: padRect.size); glow.cornerRadius = radius
-        glow.colors = [NSColor(white: 1, alpha: 0.82), NSColor(white: 0.9, alpha: 0.55), NSColor(white: 0.8, alpha: 0.22)].map(\.cgColor)
-        glow.startPoint = CGPoint(x: 0.5, y: 0.5); glow.endPoint = CGPoint(x: 1, y: 1)
+        glow.colors = look.flashGlow.colors.map(\.cgColor)
+        glow.startPoint = look.flashGlow.start; glow.endPoint = look.flashGlow.end
         light.addSublayer(glow)
         bootLight.frame = padRect; bootLight.cornerRadius = radius; bootLight.opacity = 0
-        bootLight.shadowRadius = 12; bootLight.shadowOffset = .zero
+        bootLight.shadowRadius = look.bootHaloRadius; bootLight.shadowOffset = .zero
         bootLight.shadowPath = light.shadowPath
         bootCore.type = .radial; bootCore.frame = CGRect(origin: .zero, size: padRect.size); bootCore.cornerRadius = radius
-        bootCore.colors = [NSColor(white: 1, alpha: 1), NSColor(white: 1, alpha: 0.45), NSColor(white: 1, alpha: 0)].map(\.cgColor)
-        bootCore.locations = [0, 0.45, 1]
-        bootCore.startPoint = CGPoint(x: 0.5, y: 0.5); bootCore.endPoint = CGPoint(x: 1, y: 1)
+        bootCore.colors = look.bootCore.colors.map(\.cgColor)
+        bootCore.locations = look.bootCore.locations
+        bootCore.startPoint = look.bootCore.start; bootCore.endPoint = look.bootCore.end
         bootLight.addSublayer(bootCore)
-        ringLayer.frame = padRect.insetBy(dx: -1, dy: -1); ringLayer.cornerRadius = radius + 1
+        ringLayer.frame = padRect.insetBy(dx: -look.ringOutset, dy: -look.ringOutset); ringLayer.cornerRadius = radius + look.ringOutset
         // Unplugged: the rubber reads a shade darker, so "off" is visible even with every LED dark.
-        unpowered.frame = padRect; unpowered.cornerRadius = radius; unpowered.backgroundColor = NSColor(white: 0, alpha: 0.45).cgColor
+        unpowered.frame = padRect; unpowered.cornerRadius = radius; unpowered.backgroundColor = NSColor(white: 0, alpha: look.unpoweredAlpha).cgColor
         [body, tone, ledFill, ledCore, bootLight, light, ringLayer, unpowered].forEach { layer?.addSublayer($0) }
-        caption.stringValue = trackLabel; caption.font = octaFont(10)
-        caption.alignment = .center; caption.frame = NSRect(x: 0, y: 0, width: size, height: 16)
+        caption.stringValue = trackLabel; caption.font = octaFont(look.captionFontSize)
+        caption.alignment = .center; caption.frame = NSRect(x: 0, y: 0, width: size, height: look.captionHeight)
         addSubview(caption)
         applyFinish()
     }
@@ -158,29 +160,29 @@ final class RytmPad: NSView {
         self.led = led; self.ring = ring
         let rubber = RytmFinish.current.pads
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        let level = CGFloat(led?.level ?? 0)
+        let look = Self.look, level = CGFloat(led?.level ?? 0)
         if let led {
             // Lit rubber: the LED colour over the face, dimmed a little toward the moulded edge; the light itself is the radial core on top.
-            ledFill.backgroundColor = (led.bottom.blended(withFraction: 0.25, of: .black) ?? led.bottom).withAlphaComponent(0.95 * level).cgColor
-            let hot = led.top.blended(withFraction: 0.45, of: .white) ?? led.top
-            ledCore.colors = [hot, led.top, led.bottom, led.bottom.withAlphaComponent(0.55)].map(\.cgColor)
+            ledFill.backgroundColor = (led.bottom.blended(withFraction: look.ledDarken, of: .black) ?? led.bottom).withAlphaComponent(look.ledFillAlpha * level).cgColor
+            let hot = led.top.blended(withFraction: look.ledHotWhite, of: .white) ?? led.top
+            ledCore.colors = [hot, led.top, led.bottom, led.bottom.withAlphaComponent(look.ledEdgeAlpha)].map(\.cgColor)
             ledFill.shadowColor = led.top.cgColor
         } else {
             ledFill.backgroundColor = nil
         }
-        ledFill.shadowOpacity = Float(0.85 * level)
+        ledFill.shadowOpacity = look.ledHaloOpacity * Float(level)
         ledCore.opacity = Float(level)
-        ringLayer.borderWidth = ring ? 1.5 : 0
+        ringLayer.borderWidth = ring ? look.ringWidth : 0
         ringLayer.borderColor = rubber.ring.cgColor
         CATransaction.commit()
     }
     /// Boot sequence light; `.off` hides it. Called once per animation frame, so implicit animations are off.
     func showBoot(_ pad: RytmPadLight) {
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        let colour = NSColor(srgbRed: pad.red, green: pad.green, blue: pad.blue, alpha: 1)
+        let look = Self.look, colour = NSColor(srgbRed: pad.red, green: pad.green, blue: pad.blue, alpha: 1)
         bootLight.opacity = Float(pad.level)
-        bootLight.backgroundColor = colour.withAlphaComponent(0.92).cgColor
-        bootLight.shadowColor = colour.cgColor; bootLight.shadowOpacity = Float(min(1, pad.level * 0.9))
+        bootLight.backgroundColor = colour.withAlphaComponent(look.bootAlpha).cgColor
+        bootLight.shadowColor = colour.cgColor; bootLight.shadowOpacity = min(1, Float(pad.level) * look.bootHaloOpacity)
         bootCore.opacity = Float(pad.core)
         CATransaction.commit()
     }
@@ -189,7 +191,7 @@ final class RytmPad: NSView {
         CATransaction.begin(); CATransaction.setAnimationDuration(duration); CATransaction.setDisableActions(duration == 0)
         unpowered.opacity = powered ? 0 : 1
         CATransaction.commit()
-        caption.alphaValue = powered ? 1 : 0.45
+        caption.alphaValue = powered ? 1 : Self.look.unpoweredCaptionAlpha
     }
     /// Red track label on the editing track (shown in every PADS mode; PLAY also lights the pad red).
     func showSelected(_ selected: Bool) {
@@ -214,7 +216,7 @@ final class RytmPad: NSView {
         flashOff?.cancel(); flashOff = nil
         guard RytmUIClock.shared.animationsEnabled else { return flashPlain() }
         let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 1; fade.toValue = 0; fade.duration = 0.7
+        fade.fromValue = 1; fade.toValue = 0; fade.duration = Self.look.flashSeconds
         fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
         light.add(fade, forKey: "flash")
     }
@@ -258,18 +260,18 @@ extension LaneControls {
         // MKII transport LEDs: PLAY green, STOP white, RECORD red (RytmTransport.swift); other keys light white.
         adoptHardwareLook(in: view, light: rytmWhite, transportLights: [ledPlayGreen, ledPlayGreen, ledStopWhite])
         // The MKII sprites (Buttons/) replace the drawn transport keys; their LEDs are still lit only from `rytmTransportLights`.
-        for (key, name) in [(transportPlay, "play"), (transportStop, "stop")] { (key.cell as? OctaKeyCell)?.art = RytmButtonArt.named(name, legend: true) }
+        for (key, name) in [(transportPlay, "play"), (transportStop, "stop")] { (key.cell as? HardwareKeyCell)?.art = RytmButtonArt.named(name, legend: true) }
         buildRytmRecordKey(in: view)
         rytmMonitorLabel.font = octaFont(10); rytmMonitorLabel.textColor = .secondaryLabelColor
         channelGrid.addSubview(rytmMonitorLabel); channelGrid.addSubview(rytmDisplay)
         for page in RytmView.allCases {
-            let key = octaKey(title: page.title, action: #selector(rytmViewClicked(_:)), fontSize: 15, light: rytmWhite)
+            let key = octaKey(title: page.title, action: #selector(rytmViewClicked(_:)), family: .navigation, light: rytmWhite)
             key.setButtonType(.momentaryPushIn); key.tag = page.rawValue; key.toolTip = page.help
             view.addSubview(key); rytmViewKeys.append(key)
         }
-        let monitor = octaKey(title: "INPUT MONITOR", action: #selector(rytmInputMonitorClicked), fontSize: 10, light: .systemGreen)
+        let monitor = octaKey(title: "INPUT MONITOR", action: #selector(rytmInputMonitorClicked), family: .function, light: .systemGreen)
         monitor.setButtonType(.momentaryPushIn)
-        let source = octaKey(title: "SRC", action: #selector(rytmSampleSourceClicked), fontSize: 10, light: rytmWhite)
+        let source = octaKey(title: "SRC", action: #selector(rytmSampleSourceClicked), family: .function, light: rytmWhite)
         source.setButtonType(.momentaryPushIn)
         source.toolTip = "Sampler SRC: what the Rytm samples from (inputs L+R, L or R). Selecting it does not make anything audible."
         channelGrid.addSubview(monitor); channelGrid.addSubview(source)
@@ -324,7 +326,7 @@ extension LaneControls {
             let recording = key.tag == RytmView.recorder.rawValue && rytmRecorder?.isRecording == true
             let detached = key.tag == RytmView.mixer.rawValue && mixer?.isDetached == true
             let led: NSColor? = recording ? .systemRed : detached ? rytmWhite : nil
-            if let cell = key.cell as? OctaKeyCell, cell.ledColor != led { cell.ledColor = led; key.needsDisplay = true }
+            if let cell = key.cell as? HardwareKeyCell, cell.ledColor != led { cell.ledColor = led; key.needsDisplay = true }
             if key.tag == RytmView.mixer.rawValue { key.toolTip = detached ? "The mixer is open in its own window: click to bring it to the front." : RytmView.mixer.help }
         }
     }
@@ -362,7 +364,7 @@ extension LaneControls {
             rytmPairedTracks.forEach { _ in channelGrid.addSubview(RytmPairMark()) }
         }
         for (index, choice) in choices.enumerated() where choice.index < 2 || choice.index > 9 {
-            let option = octaKey(title: choice.name, action: #selector(selectChannels(_:)), fontSize: 15, light: rytmWhite)
+            let option = octaKey(title: choice.name, action: #selector(selectChannels(_:)), family: .navigation, light: rytmWhite)
             option.setButtonType(.pushOnPushOff)
             option.tag = index
             channelGrid.addSubview(option); channelButtons.append(option)
@@ -453,7 +455,7 @@ extension LaneControls {
         for option in channelButtons where choices.indices.contains(option.tag) && choices[option.tag].index >= 10 {
             let monitoring = link.settingsReady && link.samplerMonitor
             let led: NSColor? = monitoring ? .systemGreen : nil
-            if let cell = option.cell as? OctaKeyCell, cell.ledColor != led { cell.ledColor = led; option.needsDisplay = true }
+            if let cell = option.cell as? HardwareKeyCell, cell.ledColor != led { cell.ledColor = led; option.needsDisplay = true }
             option.toolTip = "Plays this Rytm input's USB channel on the Mac." + (link.settingsReady ? (monitoring ? " INPUT MONITOR (MON) is on." : " INPUT MONITOR (MON) is off on the Rytm.") : "")
         }
         showRytmSamplerKeys(link)
@@ -467,7 +469,7 @@ extension LaneControls {
             key.state = .off
             setOctaLit(key, monitoring)
             let led: NSColor? = link.settingsWriteFailed ? .systemRed : monitoring ? .systemGreen : nil
-            if let cell = key.cell as? OctaKeyCell, cell.ledColor != led { cell.ledColor = led; key.needsDisplay = true }
+            if let cell = key.cell as? HardwareKeyCell, cell.ledColor != led { cell.ledColor = led; key.needsDisplay = true }
             key.isEnabled = link.settingsReady
             key.toolTip = !link.settingsReady ? "Waiting for the Rytm's settings (MON is read from the machine, never assumed)."
                 : link.settingsWriteFailed ? "The Rytm did not confirm the change. Set it on the machine: SAMPLING menu > MON."

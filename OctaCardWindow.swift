@@ -57,9 +57,7 @@ final class OctaCardWindowController: NSWindowController {
         return scroll
     }
     @discardableResult private func key(_ title: String, _ action: Selector, x: CGFloat, edits: Bool = true) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        let cell = OctaKeyCell(); cell.fontSize = 10
-        applyOctaCell(button, cell); button.setButtonType(.momentaryPushIn)
+        let button = hardwareKey(title, family: .function, light: octaOrange, target: self, action: action, type: .momentaryPushIn)
         button.frame = box(x, Metrics.keysTop, 86, 44)
         panel.addSubview(button)
         if edits { editKeys.append(button) }

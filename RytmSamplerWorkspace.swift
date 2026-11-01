@@ -119,12 +119,9 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
 
     // MARK: Building
 
+    /// A small function key; `size` 15 for the − / + zoom keys.
     private func key(_ title: String, _ action: Selector, tag: Int = 0, size: CGFloat = 10) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        button.tag = tag
-        let cell = OctaKeyCell(); cell.fontSize = size; cell.lightColor = rytmWhite
-        applyOctaCell(button, cell); button.setButtonType(.momentaryPushIn)
-        return button
+        hardwareKey(title, family: .function, light: rytmWhite, target: self, action: action, tag: tag, fontSize: size, type: .momentaryPushIn)
     }
     private func label(_ field: NSTextField, size: CGFloat = 10) { field.font = octaFont(size); field.textColor = .secondaryLabelColor; field.isSelectable = false }
     /// A full-width row of equal keys, tagged 0…n−1.
@@ -208,7 +205,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         sourceButton.target = self; sourceButton.action = #selector(sourceChosen)
         sourceButton.frame = NSRect(x: 40, y: 2, width: 110, height: 24)
         monitorKey.title = "MON"; monitorKey.target = self; monitorKey.action = #selector(monitorClicked)
-        let cell = OctaKeyCell(); cell.fontSize = 10; cell.lightColor = .systemGreen; applyOctaCell(monitorKey, cell); monitorKey.setButtonType(.momentaryPushIn)
+        styleHardwareKey(monitorKey, family: .function, light: .systemGreen, type: .momentaryPushIn)
         monitorKey.frame = NSRect(x: 160, y: 0, width: 70, height: 28)
         monitorKey.toolTip = "Sampler MON on the Rytm: its inputs are heard on its own outputs."
         thresholdKnob.param = RytmParam("THR", cc: 0, nrpn: 0, offset: 0)

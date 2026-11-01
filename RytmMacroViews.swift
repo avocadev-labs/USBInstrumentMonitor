@@ -132,11 +132,12 @@ final class RytmHoldKey: NSButton {
         // `.common` includes the event-tracking mode that `super.mouseDown` runs in until the button is released.
         let timer = Timer(timeInterval: Self.holdTime, repeats: false) { [weak self] _ in
             guard let self, self.isHighlighted else { return }
-            self.holdFired = true; self.onHold?()
+            self.holdFired = true; (self.cell as? HardwareKeyCell)?.held = true; self.onHold?()
         }
         RunLoop.main.add(timer, forMode: .common)
         super.mouseDown(with: event)
         timer.invalidate()
+        (cell as? HardwareKeyCell)?.held = false
     }
 }
 
@@ -341,10 +342,10 @@ extension LaneControls {
         for mode in RytmPadMode.allCases {
             let key: NSButton
             if mode.hasEdit {
-                let hold = styleOctaKey(RytmHoldKey(title: mode.title, target: self, action: #selector(rytmPadModeClicked(_:))), fontSize: 10, light: rytmWhite)
+                let hold = styleHardwareKey(RytmHoldKey(title: mode.title, target: self, action: #selector(rytmPadModeClicked(_:))), family: .mode, light: rytmWhite)
                 hold.onHold = { [weak self] in self?.applyRytmPadMode(key: mode, hold: true) }
                 key = hold
-            } else { key = octaKey(title: mode.title, action: #selector(rytmPadModeClicked(_:)), fontSize: 10, light: rytmWhite) }
+            } else { key = octaKey(title: mode.title, action: #selector(rytmPadModeClicked(_:)), family: .mode, light: rytmWhite) }
             key.setButtonType(.momentaryPushIn); key.tag = mode.rawValue; key.toolTip = mode.help
             view.addSubview(key); rytmPadModes.keys.append(key)
         }
@@ -477,7 +478,7 @@ extension LaneControls {
             setOctaLit(key, active)
             // EDIT: an LED in the mode's edit colour on its key.
             let led: NSColor? = active && rytmPadModes.editing ? (rytmPadModes.mode == .scene ? RytmPadLED.cyan.top : RytmPadLED.green.top) : nil
-            if let cell = key.cell as? OctaKeyCell, cell.ledColor != led { cell.ledColor = led; key.needsDisplay = true }
+            if let cell = key.cell as? HardwareKeyCell, cell.ledColor != led { cell.ledColor = led; key.needsDisplay = true }
         }
         let inspecting = pads && rytmPadModes.mode.macroKind != nil
         rytmPadModes.inspector.isHidden = !inspecting
