@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>USB Instrument Monitor</string>
+	<key>CFBundleExecutable</key>
+	<string>DelugeUSBMonitor</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.deluge.usbmonitor</string>
+	<key>CFBundleName</key>
+	<string>Deluge USB Monitor</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>38.0</string>
+	<key>CFBundleVersion</key>
+	<string>62</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Play selected Deluge, Octatrack or Analog Rytm USB audio through your Mac output. The Analog Rytm Recorder saves armed tracks as WAV files on this Mac only. Nothing is uploaded.</string>
+</dict>
+</plist>

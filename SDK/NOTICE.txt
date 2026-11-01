@@ -1,0 +1,4 @@
+This folder includes libanalogrytm sources distributed with rytm-sys 0.1.5.
+Original authors and the MIT license are included in the source-file headers.
+The library is used to request/decode current Rytm Kit, Settings and Global data
+and to encode verified edits to current Global MIDI/routing settings.

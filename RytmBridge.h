@@ -1,0 +1,7 @@
+#include "SDK/types.h"
+#include "SDK/error.h"
+#include "SDK/sysex.h"
+#include "SDK/sound.h"
+#include "SDK/kit.h"
+#include "SDK/global.h"
+#include "SDK/settings.h"

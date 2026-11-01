@@ -1,0 +1,1572 @@
+[
+  {
+    "capability" : {
+      "evidence" : "MIDI realtime Start \/ Continue (0xFA \/ 0xFB) with pause = Stop; needs TRANSPORT RECEIVE on the Rytm.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "play",
+    "section" : "Transport",
+    "title" : "Play \/ Pause"
+  },
+  {
+    "capability" : {
+      "evidence" : "MIDI realtime Stop (0xFC).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "stop",
+    "section" : "Transport",
+    "title" : "Stop"
+  },
+  {
+    "capability" : {
+      "evidence" : "Record mode is mirrored in the app (RytmTransport.swift); the Rytm has no MIDI command for it. Play\/Stop parts are MIDI realtime.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "recordKey",
+    "section" : "Transport",
+    "title" : "RECORD (grid recording)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Record mode is mirrored in the app (RytmTransport.swift); the Rytm has no MIDI command for it. Play\/Stop parts are MIDI realtime.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "recordLive",
+    "section" : "Transport",
+    "title" : "RECORD + PLAY: live recording (again: quantize)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Record mode is mirrored in the app (RytmTransport.swift); the Rytm has no MIDI command for it. Play\/Stop parts are MIDI realtime.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "recordStep",
+    "section" : "Transport",
+    "title" : "RECORD + STOP: step recording"
+  },
+  {
+    "capability" : {
+      "evidence" : "Sets the app's MIDI clock BPM from taps (the Rytm follows only when it syncs to clock).",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "tapTempo",
+    "section" : "Transport",
+    "title" : "Tap tempo (FUNC + TEMPO)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FILL is a panel function (YES + PAGE \/ PAGE hold); no MIDI or SysEx command exists.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "fill",
+    "section" : "Transport",
+    "title" : "Fill"
+  },
+  {
+    "capability" : {
+      "evidence" : "FILL is a panel function (YES + PAGE \/ PAGE hold); no MIDI or SysEx command exists.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "cueFill",
+    "section" : "Transport",
+    "title" : "Cue fill"
+  },
+  {
+    "capability" : {
+      "evidence" : "Chain and Song mode are panel functions; no documented MIDI command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "chainMode",
+    "section" : "Transport",
+    "title" : "Chain mode"
+  },
+  {
+    "capability" : {
+      "evidence" : "Chain and Song mode are panel functions; no documented MIDI command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "songMode",
+    "section" : "Transport",
+    "title" : "Song mode"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.1",
+    "section" : "Pads",
+    "title" : "Pad 1 (BD)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.2",
+    "section" : "Pads",
+    "title" : "Pad 2 (SD)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.3",
+    "section" : "Pads",
+    "title" : "Pad 3 (RS)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.4",
+    "section" : "Pads",
+    "title" : "Pad 4 (CP)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.5",
+    "section" : "Pads",
+    "title" : "Pad 5 (BT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.6",
+    "section" : "Pads",
+    "title" : "Pad 6 (LT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.7",
+    "section" : "Pads",
+    "title" : "Pad 7 (MT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.8",
+    "section" : "Pads",
+    "title" : "Pad 8 (HT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.9",
+    "section" : "Pads",
+    "title" : "Pad 9 (CH)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.10",
+    "section" : "Pads",
+    "title" : "Pad 10 (OH)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.11",
+    "section" : "Pads",
+    "title" : "Pad 11 (CY)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Mode dependent: PLAY notes on track channel, MUTE CC 94, CHRO AUTO-channel notes, PERF CC 35–47, SCNE inspect only.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad.12",
+    "section" : "Pads",
+    "title" : "Pad 12 (CB)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.1",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 1 (BD)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.2",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 2 (SD)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.3",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 3 (RS)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.4",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 4 (CP)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.5",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 5 (BT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.6",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 6 (LT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.7",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 7 (MT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.8",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 8 (HT)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.9",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 9 (CH)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.10",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 10 (OH)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.11",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 11 (CY)"
+  },
+  {
+    "capability" : {
+      "evidence" : "MUTE: preselect, committed as CC 94 on FUNC release. PLAY: note at the fixed velocity. Other modes: like the pad.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "funcPad.12",
+    "section" : "Pads",
+    "title" : "FUNC + Pad 12 (CB)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.1",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 1: select BD"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.2",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 2: select SD"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.3",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 3: select RS"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.4",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 4: select CP"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.5",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 5: select BT"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.6",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 6: select LT"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.7",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 7: select MT"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.8",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 8: select HT"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.9",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 9: select CH"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.10",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 10: select OH"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.11",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 11: select CY"
+  },
+  {
+    "capability" : {
+      "evidence" : "Settings dump write of the selected-track byte (existing RytmMixerLink.selectTrack), confirmed by read-back.",
+      "hardwareTested" : false,
+      "kind" : "B"
+    },
+    "id" : "track.12",
+    "section" : "Tracks",
+    "title" : "TRK + Pad 12: select CB"
+  },
+  {
+    "capability" : {
+      "evidence" : "Shows the FX track's parameters (SOUND › FX). The Rytm's own FX selection is not remote-controllable.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "track.fx",
+    "section" : "Tracks",
+    "title" : "Select FX track"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "mode.play",
+    "section" : "Modes & views",
+    "title" : "PLAY pad mode"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "mode.mute",
+    "section" : "Modes & views",
+    "title" : "MUTE pad mode"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "mode.chro",
+    "section" : "Modes & views",
+    "title" : "CHRO pad mode"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "mode.scne",
+    "section" : "Modes & views",
+    "title" : "SCNE pad mode"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "mode.perf",
+    "section" : "Modes & views",
+    "title" : "PERF pad mode"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "modeEdit.scne",
+    "section" : "Modes & views",
+    "title" : "SCENE EDIT (long press)"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "modeEdit.perf",
+    "section" : "Modes & views",
+    "title" : "PERF EDIT (long press)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Velocity the app sends with pad notes (keyboard and mouse).",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "velocityUp",
+    "section" : "Pads",
+    "title" : "Pad velocity +"
+  },
+  {
+    "capability" : {
+      "evidence" : "Velocity the app sends with pad notes (keyboard and mouse).",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "velocityDown",
+    "section" : "Pads",
+    "title" : "Pad velocity −"
+  },
+  {
+    "capability" : {
+      "evidence" : "Velocity the app sends with pad notes (keyboard and mouse).",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "fixedVelocity",
+    "section" : "Pads",
+    "title" : "Fixed velocity on \/ off"
+  },
+  {
+    "capability" : {
+      "evidence" : "App-side latch: the PERF CC stays at the amount until pressed again.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "perfLatch",
+    "section" : "Pads",
+    "title" : "PERF latch on \/ off"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "view.pads",
+    "section" : "Modes & views",
+    "title" : "PADS view"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "view.sound",
+    "section" : "Modes & views",
+    "title" : "SOUND view"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "view.rec",
+    "section" : "Modes & views",
+    "title" : "REC view"
+  },
+  {
+    "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "view.mixr",
+    "section" : "Modes & views",
+    "title" : "MIXR view"
+  },
+  {
+    "capability" : {
+      "evidence" : "Modifier for combinations; sends nothing itself.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "hold.trk",
+    "section" : "Held keys",
+    "title" : "TRK (hold)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Modifier for combinations; sends nothing itself.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "hold.function",
+    "section" : "Held keys",
+    "title" : "FUNC (hold)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Modifier for combinations; sends nothing itself.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "hold.yes",
+    "section" : "Held keys",
+    "title" : "YES (hold)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Modifier for combinations; sends nothing itself.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "hold.no",
+    "section" : "Held keys",
+    "title" : "NO (hold)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Modifier for combinations; sends nothing itself.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "hold.record",
+    "section" : "Held keys",
+    "title" : "RECORD (hold)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Modifier for combinations; sends nothing itself.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "hold.retrig",
+    "section" : "Held keys",
+    "title" : "RTRG (hold)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Contextual navigation inside the app.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "yes",
+    "section" : "Navigation",
+    "title" : "YES \/ confirm"
+  },
+  {
+    "capability" : {
+      "evidence" : "Contextual navigation inside the app.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "no",
+    "section" : "Navigation",
+    "title" : "NO \/ back"
+  },
+  {
+    "capability" : {
+      "evidence" : "Contextual navigation inside the app.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "dismiss",
+    "section" : "Navigation",
+    "title" : "Dismiss \/ cancel"
+  },
+  {
+    "capability" : {
+      "evidence" : "Contextual navigation inside the app.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "arrow.up",
+    "section" : "Navigation",
+    "title" : "Arrow up (context)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Contextual navigation inside the app.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "arrow.down",
+    "section" : "Navigation",
+    "title" : "Arrow down (context)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Contextual navigation inside the app.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "arrow.left",
+    "section" : "Navigation",
+    "title" : "Arrow left (context)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Contextual navigation inside the app.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "arrow.right",
+    "section" : "Navigation",
+    "title" : "Arrow right (context)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.1",
+    "section" : "Sequencer",
+    "title" : "Trig 1"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.2",
+    "section" : "Sequencer",
+    "title" : "Trig 2"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.3",
+    "section" : "Sequencer",
+    "title" : "Trig 3"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.4",
+    "section" : "Sequencer",
+    "title" : "Trig 4"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.5",
+    "section" : "Sequencer",
+    "title" : "Trig 5"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.6",
+    "section" : "Sequencer",
+    "title" : "Trig 6"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.7",
+    "section" : "Sequencer",
+    "title" : "Trig 7"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.8",
+    "section" : "Sequencer",
+    "title" : "Trig 8"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.9",
+    "section" : "Sequencer",
+    "title" : "Trig 9"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.10",
+    "section" : "Sequencer",
+    "title" : "Trig 10"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.11",
+    "section" : "Sequencer",
+    "title" : "Trig 11"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.12",
+    "section" : "Sequencer",
+    "title" : "Trig 12"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.13",
+    "section" : "Sequencer",
+    "title" : "Trig 13"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.14",
+    "section" : "Sequencer",
+    "title" : "Trig 14"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.15",
+    "section" : "Sequencer",
+    "title" : "Trig 15"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor (not sent): no verified pattern write path exists. With a bank armed: pattern select by Program Change (A).",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "trig.16",
+    "section" : "Sequencer",
+    "title" : "Trig 16"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.A",
+    "section" : "Sequencer",
+    "title" : "Bank A"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.B",
+    "section" : "Sequencer",
+    "title" : "Bank B"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.C",
+    "section" : "Sequencer",
+    "title" : "Bank C"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.D",
+    "section" : "Sequencer",
+    "title" : "Bank D"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.E",
+    "section" : "Sequencer",
+    "title" : "Bank E"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.F",
+    "section" : "Sequencer",
+    "title" : "Bank F"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.G",
+    "section" : "Sequencer",
+    "title" : "Bank G"
+  },
+  {
+    "capability" : {
+      "evidence" : "Arms the bank; the next trig sends Program Change bank × 16 + trig on the AUTO channel (manual 14.4.1 PRG CH RECEIVE, PROG CH IN = AUTO).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "bank.H",
+    "section" : "Sequencer",
+    "title" : "Bank H"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "pagePrevious",
+    "section" : "Sequencer",
+    "title" : "Previous pattern page"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "pageNext",
+    "section" : "Sequencer",
+    "title" : "Next pattern page"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "accent",
+    "section" : "Sequencer",
+    "title" : "Trig accent"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "slide",
+    "section" : "Sequencer",
+    "title" : "Trig slide"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "swing",
+    "section" : "Sequencer",
+    "title" : "Trig swing"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "retrigTrig",
+    "section" : "Sequencer",
+    "title" : "Trig retrig on \/ off"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "retrigRate",
+    "section" : "Sequencer",
+    "title" : "Trig retrig rate"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "retrigVelocity",
+    "section" : "Sequencer",
+    "title" : "Trig retrig velocity curve"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "lengthShorter",
+    "section" : "Sequencer",
+    "title" : "Pattern length −16"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor only; the Rytm's pattern is not changed.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "lengthLonger",
+    "section" : "Sequencer",
+    "title" : "Pattern length +16"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.1",
+    "section" : "Encoders",
+    "title" : "Select encoder 1"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.2",
+    "section" : "Encoders",
+    "title" : "Select encoder 2"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.3",
+    "section" : "Encoders",
+    "title" : "Select encoder 3"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.4",
+    "section" : "Encoders",
+    "title" : "Select encoder 4"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.5",
+    "section" : "Encoders",
+    "title" : "Select encoder 5"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.6",
+    "section" : "Encoders",
+    "title" : "Select encoder 6"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.7",
+    "section" : "Encoders",
+    "title" : "Select encoder 7"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoder.8",
+    "section" : "Encoders",
+    "title" : "Select encoder 8"
+  },
+  {
+    "capability" : {
+      "evidence" : "CC \/ NRPN of the selected knob's parameter on the track channel (manual C.5–C.7, existing RytmSamplerLink). While a trig is held: local p-lock only (D).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "encoderIncrease",
+    "section" : "Encoders",
+    "title" : "Encoder + (⇧ coarse)"
+  },
+  {
+    "capability" : {
+      "evidence" : "CC \/ NRPN of the selected knob's parameter on the track channel (manual C.5–C.7, existing RytmSamplerLink). While a trig is held: local p-lock only (D).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "encoderDecrease",
+    "section" : "Encoders",
+    "title" : "Encoder − (⇧ coarse)"
+  },
+  {
+    "capability" : {
+      "evidence" : "CC \/ NRPN of the selected knob's parameter on the track channel (manual C.5–C.7, existing RytmSamplerLink). While a trig is held: local p-lock only (D).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "encoderReset",
+    "section" : "Encoders",
+    "title" : "Encoder reset"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoderPrevious",
+    "section" : "Encoders",
+    "title" : "Previous encoder"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "encoderNext",
+    "section" : "Encoders",
+    "title" : "Next encoder"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "soundPagePrevious",
+    "section" : "Encoders",
+    "title" : "Previous parameter page"
+  },
+  {
+    "capability" : {
+      "evidence" : "Selects a SOUND knob \/ page.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "soundPageNext",
+    "section" : "Encoders",
+    "title" : "Next parameter page"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor targets (trig, page, track, pattern). Scene \/ perf \/ sound targets: E, no remote copy exists.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "copy",
+    "section" : "Edit",
+    "title" : "Copy (context)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor targets (trig, page, track, pattern). Scene \/ perf \/ sound targets: E, no remote copy exists.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "paste",
+    "section" : "Edit",
+    "title" : "Paste (context)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Local step editor targets (trig, page, track, pattern). Scene \/ perf \/ sound targets: E, no remote copy exists.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "clear",
+    "section" : "Edit",
+    "title" : "Clear (context)"
+  },
+  {
+    "capability" : {
+      "evidence" : "Undoes local step-editor edits only; never anything already on the Rytm.",
+      "hardwareTested" : false,
+      "kind" : "D"
+    },
+    "id" : "undo",
+    "section" : "Edit",
+    "title" : "Undo (local edits)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + PLAY MODE opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.kit",
+    "section" : "FUNC menus",
+    "title" : "KIT MENU (FUNC + PLAY MODE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + MUTE opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.sound",
+    "section" : "FUNC menus",
+    "title" : "SOUND MENU (FUNC + MUTE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + CHRO opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.track",
+    "section" : "FUNC menus",
+    "title" : "TRACK MENU (FUNC + CHRO)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + SCNE opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.pattern",
+    "section" : "FUNC menus",
+    "title" : "PATTERN MENU (FUNC + SCNE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + PERF opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.song",
+    "section" : "FUNC menus",
+    "title" : "SONG MENU (FUNC + PERF)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + GLOBAL SETTINGS opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.saveProject",
+    "section" : "FUNC menus",
+    "title" : "SAVE PROJECT (FUNC + GLOBAL SETTINGS)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + PAGE opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.scale",
+    "section" : "FUNC menus",
+    "title" : "SCALE SETUP (FUNC + PAGE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + RTRG opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.clickTrack",
+    "section" : "FUNC menus",
+    "title" : "CLICK TRACK (FUNC + RTRG)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + TRIG opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.quantize",
+    "section" : "FUNC menus",
+    "title" : "QUANTIZE SETUP (FUNC + TRIG)"
+  },
+  {
+    "capability" : {
+      "evidence" : "FUNC + FIX opens a menu on the Rytm's screen; no MIDI or SysEx command opens it.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "menu.fixedVelocity",
+    "section" : "FUNC menus",
+    "title" : "FIXED VELOCITY (FUNC + FIX)"
+  },
+  {
+    "capability" : {
+      "evidence" : "YES + PLAY MODE saves on the machine; no verified remote save command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "save.kit",
+    "section" : "Save \/ reload",
+    "title" : "Save KIT (YES + PLAY MODE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "YES + MUTE saves on the machine; no verified remote save command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "save.sound",
+    "section" : "Save \/ reload",
+    "title" : "Save SOUND (YES + MUTE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "YES + CHRO saves on the machine; no verified remote save command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "save.track",
+    "section" : "Save \/ reload",
+    "title" : "Save TRACK (YES + CHRO)"
+  },
+  {
+    "capability" : {
+      "evidence" : "YES + SCNE saves on the machine; no verified remote save command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "save.pattern",
+    "section" : "Save \/ reload",
+    "title" : "Save PATTERN (YES + SCNE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "YES + PERF saves on the machine; no verified remote save command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "save.song",
+    "section" : "Save \/ reload",
+    "title" : "Save SONG (YES + PERF)"
+  },
+  {
+    "capability" : {
+      "evidence" : "NO + PLAY MODE reloads on the machine; no verified remote reload command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "reload.kit",
+    "section" : "Save \/ reload",
+    "title" : "Reload KIT (NO + PLAY MODE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "NO + MUTE reloads on the machine; no verified remote reload command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "reload.sound",
+    "section" : "Save \/ reload",
+    "title" : "Reload SOUND (NO + MUTE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "NO + CHRO reloads on the machine; no verified remote reload command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "reload.track",
+    "section" : "Save \/ reload",
+    "title" : "Reload TRACK (NO + CHRO)"
+  },
+  {
+    "capability" : {
+      "evidence" : "NO + SCNE reloads on the machine; no verified remote reload command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "reload.pattern",
+    "section" : "Save \/ reload",
+    "title" : "Reload PATTERN (NO + SCNE)"
+  },
+  {
+    "capability" : {
+      "evidence" : "NO + PERF reloads on the machine; no verified remote reload command.",
+      "hardwareTested" : false,
+      "kind" : "E"
+    },
+    "id" : "reload.song",
+    "section" : "Save \/ reload",
+    "title" : "Reload SONG (NO + PERF)"
+  },
+  {
+    "capability" : {
+      "evidence" : "App setting \/ window.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "toggleCapture",
+    "section" : "App",
+    "title" : "Keyboard capture on \/ off"
+  },
+  {
+    "capability" : {
+      "evidence" : "App setting \/ window.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "toggleSequencer",
+    "section" : "App",
+    "title" : "Sequencer keyboard layer on \/ off"
+  },
+  {
+    "capability" : {
+      "evidence" : "App setting \/ window.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "showReference",
+    "section" : "App",
+    "title" : "Keyboard shortcut reference"
+  },
+  {
+    "capability" : {
+      "evidence" : "App setting \/ window.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "showPreferences",
+    "section" : "App",
+    "title" : "Keyboard preferences"
+  },
+  {
+    "capability" : {
+      "evidence" : "Note on\/off, note 36 on the track's MIDI channel (manual 8.6 \/ C.8: a track channel triggers its sound). Velocity = app pad velocity.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad@play",
+    "section" : "Pads",
+    "title" : "Pad in PLAY"
+  },
+  {
+    "capability" : {
+      "evidence" : "CC 94 Track Mute (manual C.3) on the track's channel, 127 = mute, 0 = unmute. Never sends a note.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad@mute",
+    "section" : "Pads",
+    "title" : "Pad in MUTE"
+  },
+  {
+    "capability" : {
+      "evidence" : "Notes 12–59 on the AUTO channel play the active track chromatically (manual C.8).",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad@chro",
+    "section" : "Pads",
+    "title" : "Pad in CHRO"
+  },
+  {
+    "capability" : {
+      "evidence" : "Inspects the scene's locks from the kit dump (read-only SysEx request). Scene activation over MIDI: see YES in SCNE.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "pad@scne",
+    "section" : "Pads",
+    "title" : "Pad in SCNE"
+  },
+  {
+    "capability" : {
+      "evidence" : "CC 35–37, 39–47 = Performance 1–12 (manual C.4) on the PERF CHANNEL read from GLOBAL; value = PERF amount, 0 on release.",
+      "hardwareTested" : false,
+      "kind" : "A"
+    },
+    "id" : "pad@perf",
+    "section" : "Pads",
+    "title" : "Pad in PERF"
+  }
+]

@@ -1,0 +1,4 @@
+Backups/
+*.app/
+*.zip
+.DS_Store

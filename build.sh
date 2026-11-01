@@ -1,0 +1,30 @@
+#!/bin/zsh
+set -euo pipefail
+app_source_dir=${0:A:h}
+app_build_dir=/private/tmp/rytm-mixer-build
+# The SAMPLER tab exports through the Octatrack Slicer's tested WAV/.ot exporter; compiled from its repo, never copied.
+slicer_core=~/Music/"Music Production/Hardware/Octatrack Slicer/Sources/Core"
+mkdir -p "$app_build_dir"
+cp "$app_source_dir/MonitorMain.swift" "$app_build_dir/main.swift"
+for unit in sysex global kit settings; do
+  clang -O2 -target arm64-apple-macosx13.0 -c "$app_source_dir/SDK/$unit.c" -o "$app_build_dir/$unit.o"
+done
+xcrun swiftc -O "$app_build_dir/main.swift" "$app_source_dir/Monitor.swift" "$app_source_dir/MonitorHost.swift" "$app_source_dir/RytmMixer.swift" "$app_source_dir/MIDIClock.swift" \
+  "$app_source_dir/OctaStyle.swift" "$app_source_dir/ElektronLogo.swift" "$app_source_dir/DelugeLogo.swift" "$app_source_dir/OctaPanel.swift" "$app_source_dir/OctaBAMDetector.swift" "$app_source_dir/RytmPanel.swift" "$app_source_dir/RytmFinish.swift" "$app_source_dir/RytmButtonArt.swift" "$app_source_dir/RytmPerformance.swift" "$app_source_dir/RytmPerformanceSwitch.swift" "$app_source_dir/RytmPower.swift" "$app_source_dir/RytmDisplay.swift" "$app_source_dir/RytmTransport.swift" "$app_source_dir/RytmRecorder.swift" "$app_source_dir/RytmRecorderWindow.swift" \
+  "$app_source_dir/DelugeSong.swift" "$app_source_dir/DelugeStyle.swift" "$app_source_dir/DelugePanel.swift" "$app_source_dir/DelugeInstrument.swift" "$app_source_dir/DelugeScreenMirror.swift" "$app_source_dir/DelugeFollowConfig.swift" "$app_source_dir/DelugeSynthPage.swift" \
+  "$app_source_dir/OctaRemoteModel.swift" "$app_source_dir/OctaRemoteLink.swift" "$app_source_dir/OctaRemoteViews.swift" "$app_source_dir/OctaRemoteWindow.swift" \
+  "$app_source_dir/OctaCardModel.swift" "$app_source_dir/OctaCardStore.swift" "$app_source_dir/OctaCardTable.swift" "$app_source_dir/OctaCardWindow.swift" \
+  "$app_source_dir/RytmMixerStrip.swift" "$app_source_dir/RytmMixerPanel.swift" "$app_source_dir/RytmSnapshots.swift" "$app_source_dir/RytmDriveProtocol.swift" "$app_source_dir/RytmDriveLink.swift" "$app_source_dir/RytmSamplerParams.swift" "$app_source_dir/RytmFXParams.swift" "$app_source_dir/RytmTrigParams.swift" "$app_source_dir/RytmSamplerLink.swift" "$app_source_dir/RytmSamplerViews.swift" "$app_source_dir/RytmSamplerWorkspace.swift" \
+  "$app_source_dir/RytmMacros.swift" "$app_source_dir/RytmMacroLink.swift" "$app_source_dir/RytmMacroViews.swift" \
+  "$app_source_dir/RytmKeyboardKeys.swift" "$app_source_dir/RytmKeyboardActions.swift" "$app_source_dir/RytmKeyboardBindings.swift" "$app_source_dir/RytmKeyboardEngine.swift" \
+  "$app_source_dir/RytmLocalSequencer.swift" "$app_source_dir/RytmKeyboardDispatcher.swift" "$app_source_dir/RytmKeyboardViews.swift" "$app_source_dir/RytmKeyboardHost.swift" \
+  "$app_source_dir/RytmKeyboardReference.swift" "$app_source_dir/RytmKeyboardGuide.swift" "$app_source_dir/RytmKeyboardReport.swift" "$app_source_dir/Tests/RytmKeyboardSelfTest.swift" \
+  "$app_source_dir/OctaSamplerModel.swift" "$app_source_dir/OctaSamplerAudio.swift" "$app_source_dir/OctaSliceEdit.swift" "$app_source_dir/OctaSamplerViews.swift" "$app_source_dir/OctaSamplerWorkspace.swift" \
+  "$slicer_core/WAV.swift" "$slicer_core/Slices.swift" "$slicer_core/OTFile.swift" "$slicer_core/Resampler.swift" "$slicer_core/OctatrackExport.swift" "$slicer_core/Onsets.swift" \
+  "$app_build_dir/sysex.o" "$app_build_dir/global.o" "$app_build_dir/kit.o" "$app_build_dir/settings.o" \
+  -import-objc-header "$app_source_dir/RytmBridge.h" -target arm64-apple-macosx13.0 \
+  -o /private/tmp/DelugeUSBMonitor-mixer -framework Cocoa -framework AVFoundation \
+  -framework AudioToolbox -framework CoreMIDI -framework CoreAudio -framework Accelerate \
+  -module-cache-path /private/tmp/deluge-swift-cache
+# The MKII button sprites (RytmButtonArt.swift) next to the binary, as the app bundle has them in Resources/Buttons.
+rsync -a --delete "$app_source_dir/Buttons/" /private/tmp/Buttons/

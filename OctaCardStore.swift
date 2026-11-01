@@ -1,0 +1,289 @@
+import Foundation
+
+/// Where the arranger's paths live; tunables in one place.
+enum OctaCardPaths {
+    static let cardVolume = URL(fileURLWithPath: "/Volumes/MICROCTA")
+    static let setName = "SET_DORCULA_MAIN"
+    static let hardware = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Music Production/Hardware")
+    /// Mac mirror kept by octa_send.py; browsed read-only while the card is not mounted.
+    static let mirrorRoot = hardware.appendingPathComponent("Octatrack Backup CARD")
+    static let sendScript = hardware.appendingPathComponent("octa_send.py")
+    static let audioExtensions: Set<String> = ["wav", "aif", "aiff"]
+}
+
+/// A sample on the card (or the mirror).
+struct OctaCardSample {
+    /// Relative to the set root, e.g. `AUDIO/LOOPS/128_DRM.wav`.
+    var path: String
+    var info: OctaSampleInfo?
+    var bytes: Int
+    var hasOT: Bool
+    /// "PROJECT FLEX 3"-style labels of every slot that loads this sample.
+    var usedBy: [String]
+    var name: String { (path as NSString).lastPathComponent }
+    var folder: String { (path as NSString).deletingLastPathComponent }
+}
+
+/// One scan of a set: its folders, samples and the project slots that reference them.
+struct OctaCardScan {
+    var folders: [String] = []
+    var samples: [OctaCardSample] = []
+    var projects: [String] = []
+    /// "PROJECT FLEX 3 → AUDIO/x.wav" for every slot whose sample is not in the set; the Octatrack shows those slots empty.
+    var missing: [String] = []
+}
+
+/// File operations on the Octatrack card's set folder. Every change is applied to the card first, then mirrored to the Mac
+/// backup, logged to `_card_arranger_log.csv`, and project files whose slots point at a moved sample are rewritten after a backup.
+final class OctaCardStore {
+    private let fileManager = FileManager.default
+    /// The set being shown: on the card when mounted, else the Mac mirror.
+    let setRoot: URL
+    let mirrorSet: URL
+    let isCard: Bool
+
+    /// - Parameter preferCard: false only for tests and the offline render.
+    init(preferCard: Bool = true) {
+        let card = OctaCardPaths.cardVolume.appendingPathComponent(OctaCardPaths.setName)
+        mirrorSet = OctaCardPaths.mirrorRoot.appendingPathComponent(OctaCardPaths.setName)
+        isCard = preferCard && fileManager.fileExists(atPath: card.path)
+        setRoot = isCard ? card : mirrorSet
+    }
+    /// Explicit roots, for checks against a copy of the card.
+    init(setRoot: URL, mirrorSet: URL, isCard: Bool) {
+        self.setRoot = setRoot; self.mirrorSet = mirrorSet; self.isCard = isCard
+    }
+    /// Holds the mirror set, the arranger log, edit backups and removed samples.
+    private var mirrorRoot: URL { mirrorSet.deletingLastPathComponent() }
+
+    // MARK: Reading
+
+    /// Lists folders and samples; project folders are those holding a `project.work`.
+    func scan() -> OctaCardScan {
+        var scan = OctaCardScan()
+        scan.projects = projectNames()
+        let usage = slotUsage(projects: scan.projects)
+        for root in ["AUDIO"] + scan.projects {
+            guard let walker = fileManager.enumerator(atPath: setRoot.appendingPathComponent(root).path) else { continue }
+            if root == "AUDIO" { scan.folders.append(root) }
+            while let item = walker.nextObject() as? String {
+                let path = root + "/" + item, name = (item as NSString).lastPathComponent, url = setRoot.appendingPathComponent(path)
+                if name.hasPrefix(".") { continue }
+                var isDirectory: ObjCBool = false
+                fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory)
+                if isDirectory.boolValue { if root == "AUDIO" { scan.folders.append(path) }; continue }
+                guard OctaCardPaths.audioExtensions.contains(url.pathExtension.lowercased()) else { continue }
+                let header = (try? FileHandle(forReadingFrom: url)).map { handle in defer { try? handle.close() }; return handle.readData(ofLength: 65_536) }
+                let otURL = url.deletingPathExtension().appendingPathExtension("ot")
+                scan.samples.append(OctaCardSample(path: path, info: header.flatMap(octaSampleInfo),
+                                                   bytes: (try? fileManager.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0,
+                                                   hasOT: fileManager.fileExists(atPath: otURL.path), usedBy: usage[path.lowercased()]?.labels ?? []))
+            }
+        }
+        let present = Set(scan.samples.map { $0.path.lowercased() })
+        scan.missing = usage.filter { !present.contains($0.key) }
+            .flatMap { entry in entry.value.labels.map { "\($0) → \(entry.value.path)" } }.sorted()
+        scan.folders.sort(); scan.samples.sort { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+        return scan
+    }
+    /// Folders of the set holding a `project.work`.
+    private func projectNames() -> [String] {
+        let top = (try? fileManager.contentsOfDirectory(atPath: setRoot.path)) ?? []
+        return top.filter { fileManager.fileExists(atPath: setRoot.appendingPathComponent("\($0)/project.work").path) }.sorted()
+    }
+    /// Lower-cased set-relative sample path → the path as stored and its slot labels, from every project's
+    /// `project.work` and `project.strd`.
+    private func slotUsage(projects: [String]) -> [String: (path: String, labels: [String])] {
+        var usage: [String: (path: String, labels: [String])] = [:]
+        for project in projects {
+            for file in ["project.work", "project.strd"] {
+                guard let (text, _) = readProjectText(setRoot.appendingPathComponent("\(project)/\(file)")) else { continue }
+                for reference in octaSlotReferences(in: text) {
+                    let path = resolve(reference.path, project: project), key = path.lowercased()
+                    let label = "\(project) \(reference.type) \(reference.slot)\(file.hasSuffix("strd") ? " (saved)" : "")"
+                    var entry = usage[key] ?? (path, [])
+                    if !entry.labels.contains(label) { entry.labels.append(label) }
+                    usage[key] = entry
+                }
+            }
+        }
+        return usage
+    }
+    /// Set-relative path of a slot PATH stored in `project`.
+    private func resolve(_ stored: String, project: String) -> String {
+        stored.hasPrefix("../") ? String(stored.dropFirst(3)) : project + "/" + stored
+    }
+    /// Project text and the encoding it decoded with, so a rewrite gives back the same bytes everywhere else.
+    private func readProjectText(_ url: URL) -> (String, String.Encoding)? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        if let text = String(data: data, encoding: .utf8) { return (text, .utf8) }
+        return String(data: data, encoding: .isoLatin1).map { ($0, .isoLatin1) }
+    }
+
+    // MARK: Changing
+
+    enum Failure: LocalizedError {
+        case readOnly, exists(String), invalidName(String), inUse([String]), missing(String)
+        var errorDescription: String? {
+            switch self {
+            case .readOnly: return "The card is not mounted. Put the Octatrack in USB DISK MODE to edit."
+            case let .exists(name): return "\(name) already exists there."
+            case let .invalidName(name): return "\"\(name)\" is not a safe card name (ASCII, no / \\ : * ? \" < > |)."
+            case let .inUse(slots): return "Used by \(slots.count) project slot(s): \(slots.prefix(4).joined(separator: ", "))."
+            case let .missing(path): return "\(path) is no longer on the card."
+            }
+        }
+    }
+
+    /// Renames and/or moves a sample with its `.ot`, on the card and the mirror, and repoints project slots.
+    /// - Parameters:
+    ///   - sample: the sample as scanned.
+    ///   - folder: destination folder relative to the set root.
+    ///   - name: new file name, extension included.
+    /// - Returns: a one-line summary for the status line.
+    func move(_ sample: OctaCardSample, to folder: String, name: String) throws -> String {
+        guard isCard else { throw Failure.readOnly }
+        guard octaValidName(name) else { throw Failure.invalidName(name) }
+        let newPath = folder + "/" + name
+        guard newPath != sample.path else { return "Nothing changed." }
+        let caseOnly = newPath.lowercased() == sample.path.lowercased()
+        guard fileManager.fileExists(atPath: setRoot.appendingPathComponent(sample.path).path) else { throw Failure.missing(sample.path) }
+        if !caseOnly, fileManager.fileExists(atPath: setRoot.appendingPathComponent(newPath).path) { throw Failure.exists(name) }
+        let slots = try repoint(from: sample.path, to: newPath)
+        for root in [setRoot, mirrorSet] {
+            try moveFile(root.appendingPathComponent(sample.path), to: root.appendingPathComponent(newPath), required: root == setRoot)
+            let oldOT = (sample.path as NSString).deletingPathExtension + ".ot", newOT = (newPath as NSString).deletingPathExtension + ".ot"
+            try moveFile(root.appendingPathComponent(oldOT), to: root.appendingPathComponent(newOT), required: false)
+        }
+        cleanSidecars(in: setRoot.appendingPathComponent(folder))
+        log("move", sample.path, newPath, slots: slots)
+        return "\(sample.name) → \(newPath)" + (slots > 0 ? " · \(slots) project slot(s) repointed" : "")
+    }
+    /// Deletes a sample and its `.ot` from the card; the mirror copy moves to `_removed from card <date>`.
+    /// Refuses while any project slot loads it.
+    func delete(_ sample: OctaCardSample) throws -> String {
+        guard isCard else { throw Failure.readOnly }
+        guard sample.usedBy.isEmpty else { throw Failure.inUse(sample.usedBy) }
+        let otPath = (sample.path as NSString).deletingPathExtension + ".ot"
+        let removed = mirrorRoot.appendingPathComponent("_removed from card \(Self.day())/\(sample.folder)")
+        try fileManager.createDirectory(at: removed, withIntermediateDirectories: true)
+        for path in [sample.path, otPath] {
+            try moveFile(mirrorSet.appendingPathComponent(path), to: removed.appendingPathComponent((path as NSString).lastPathComponent), required: false)
+            let url = setRoot.appendingPathComponent(path)
+            if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
+        }
+        log("delete", sample.path, "", slots: 0)
+        return "Deleted \(sample.name) from the card (Mac copy in _removed from card \(Self.day()))."
+    }
+    /// Creates a folder under AUDIO on the card and the mirror.
+    func makeFolder(named name: String, in parent: String) throws -> String {
+        guard isCard else { throw Failure.readOnly }
+        guard octaValidName(name) else { throw Failure.invalidName(name) }
+        let path = parent + "/" + name
+        guard !fileManager.fileExists(atPath: setRoot.appendingPathComponent(path).path) else { throw Failure.exists(name) }
+        for root in [setRoot, mirrorSet] { try fileManager.createDirectory(at: root.appendingPathComponent(path), withIntermediateDirectories: true) }
+        cleanSidecars(in: setRoot.appendingPathComponent(parent))
+        log("mkdir", "", path, slots: 0)
+        return "New folder \(path)"
+    }
+    /// Sends files with octa_send.py (24-bit/44.1k rule, .ot, Mac mirror, orange tag); BPM-named loops land in AUDIO/LOOPS.
+    /// - Returns: the script's output.
+    func send(_ urls: [URL]) throws -> String {
+        guard isCard else { throw Failure.readOnly }
+        let process = Process(), pipe = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        process.arguments = [OctaCardPaths.sendScript.path] + urls.map(\.path)
+        process.standardOutput = pipe; process.standardError = pipe
+        try process.run()
+        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        process.waitUntilExit()
+        log("send", urls.map(\.lastPathComponent).joined(separator: "|"), "AUDIO", slots: 0)
+        return output.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    /// Copies a ready WAV + .ot pair (a sampler chain) into `folder` on the card, then the mirror. octa_send.py is not used:
+    /// it writes its own one-shot .ot and would drop the slices. Refuses when either name exists; a pair that fails halfway
+    /// is removed from the card, so a WAV never lands without its slices.
+    /// - Parameters: wav, ot: the local pair; folder: destination relative to the set root.
+    func sendPair(wav: URL, ot: URL, to folder: String) throws {
+        guard isCard else { throw Failure.readOnly }
+        let files = [wav, ot], destination = setRoot.appendingPathComponent(folder)
+        for name in files.map(\.lastPathComponent) {
+            guard octaValidName(name) else { throw Failure.invalidName(name) }
+            guard !fileManager.fileExists(atPath: destination.appendingPathComponent(name).path) else { throw Failure.exists(name) }
+        }
+        try fileManager.createDirectory(at: destination, withIntermediateDirectories: true)
+        var copied: [URL] = []
+        do {
+            for file in files {
+                let target = destination.appendingPathComponent(file.lastPathComponent)
+                try fileManager.copyItem(at: file, to: target); copied.append(target)
+                let size = { (url: URL) in (try? self.fileManager.attributesOfItem(atPath: url.path))?[.size] as? Int }
+                guard size(target) == size(file) else { throw Failure.missing(folder + "/" + file.lastPathComponent) }
+            }
+        } catch {
+            copied.forEach { try? fileManager.removeItem(at: $0) }
+            throw error
+        }
+        let mirror = mirrorSet.appendingPathComponent(folder)
+        try? fileManager.createDirectory(at: mirror, withIntermediateDirectories: true)
+        for file in files { try? fileManager.copyItem(at: file, to: mirror.appendingPathComponent(file.lastPathComponent)) }
+        cleanSidecars(in: destination)
+        log("send chain", files.map(\.lastPathComponent).joined(separator: "|"), folder, slots: 0)
+    }
+    /// URL of a sample in the shown set (card or mirror), for audition and Finder.
+    func url(of sample: OctaCardSample) -> URL { setRoot.appendingPathComponent(sample.path) }
+
+    // MARK: Helpers
+
+    /// Rewrites every project's slot PATHs from one sample path to another, card and mirror, after backing each file up.
+    /// - Returns: the number of slots repointed on the card.
+    private func repoint(from old: String, to new: String) throws -> Int {
+        var total = 0
+        let backup = mirrorRoot.appendingPathComponent("_card_arranger_backups/\(Self.stamp())")
+        for project in projectNames() {
+            let storedOld = octaProjectRelativePath(sample: old, project: project), storedNew = octaProjectRelativePath(sample: new, project: project)
+            for root in [setRoot, mirrorSet] {
+                for file in ["project.work", "project.strd"] {
+                    let url = root.appendingPathComponent("\(project)/\(file)")
+                    guard let (text, encoding) = readProjectText(url) else { continue }
+                    let result = octaRewriteSlotPaths(text, from: storedOld, to: storedNew)
+                    guard result.count > 0 else { continue }
+                    let copy = backup.appendingPathComponent("\(root == setRoot ? "card" : "mirror")/\(project)/\(file)")
+                    try fileManager.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try fileManager.copyItem(at: url, to: copy)
+                    guard let bytes = result.text.data(using: encoding) else { continue }
+                    try bytes.write(to: url)
+                    if root == setRoot { total += result.count }
+                }
+            }
+            cleanSidecars(in: setRoot.appendingPathComponent(project))
+        }
+        return total
+    }
+    /// Moves a file, creating the destination folder; a case-only rename goes through a temporary name (FAT ignores case).
+    private func moveFile(_ from: URL, to: URL, required: Bool) throws {
+        guard fileManager.fileExists(atPath: from.path) else { if required { throw Failure.missing(from.lastPathComponent) }; return }
+        try fileManager.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if from.path.lowercased() == to.path.lowercased() {
+            let temporary = from.deletingLastPathComponent().appendingPathComponent(".arranger-\(UUID().uuidString)")
+            try fileManager.moveItem(at: from, to: temporary); try fileManager.moveItem(at: temporary, to: to)
+        } else {
+            try fileManager.moveItem(at: from, to: to)
+        }
+    }
+    /// macOS leaves `._` AppleDouble files on FAT for every write; the Octatrack lists them as samples. FileManager's
+    /// listing includes them, so remove by raw name.
+    private func cleanSidecars(in folder: URL) {
+        guard isCard, let names = try? fileManager.contentsOfDirectory(atPath: folder.path) else { return }
+        names.filter { $0.hasPrefix("._") }.forEach { try? fileManager.removeItem(at: folder.appendingPathComponent($0)) }
+    }
+    private func log(_ action: String, _ from: String, _ to: String, slots: Int) {
+        let url = mirrorRoot.appendingPathComponent("_card_arranger_log.csv")
+        let quote = { (field: String) in "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
+        let line = [ISO8601DateFormatter().string(from: Date()), action, from, to, String(slots)].map(quote).joined(separator: ",") + "\n"
+        if let handle = try? FileHandle(forWritingTo: url) { handle.seekToEndOfFile(); handle.write(Data(line.utf8)); try? handle.close() }
+        else { try? Data(("time,action,from,to,slots_repointed\n" + line).utf8).write(to: url) }
+    }
+    private static func day() -> String { let format = DateFormatter(); format.dateFormat = "yyyy-MM-dd"; return format.string(from: Date()) }
+    private static func stamp() -> String { let format = DateFormatter(); format.dateFormat = "yyyy-MM-dd_HHmmss"; return format.string(from: Date()) }
+}
