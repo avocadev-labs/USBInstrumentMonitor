@@ -123,10 +123,12 @@ final class OctaCardStore {
     // MARK: Changing
 
     enum Failure: LocalizedError {
-        case readOnly, exists(String), invalidName(String), inUse([String]), missing(String)
+        case readOnly, exists(String), invalidName(String), inUse([String]), missing(String), notEmpty(String), outsideAudio(String)
         var errorDescription: String? {
             switch self {
             case .readOnly: return "The card is not mounted. Put the Octatrack in USB DISK MODE to edit."
+            case let .notEmpty(path): return "\(path) is not empty."
+            case let .outsideAudio(path): return "\(path) is not an AUDIO folder; project folders are left as the Octatrack wrote them."
             case let .exists(name): return "\(name) already exists there."
             case let .invalidName(name): return "\"\(name)\" is not a safe card name (ASCII, no / \\ : * ? \" < > |)."
             case let .inUse(slots): return "Used by \(slots.count) project slot(s): \(slots.prefix(4).joined(separator: ", "))."
@@ -185,6 +187,47 @@ final class OctaCardStore {
         cleanSidecars(in: setRoot.appendingPathComponent(parent))
         log("mkdir", "", path, slots: 0)
         return "New folder \(path)"
+    }
+    /// Removes an empty folder under AUDIO from the card, and from the mirror when it is empty there too.
+    /// - Parameter path: folder relative to the set root; AUDIO itself and project folders are refused.
+    func removeFolder(_ path: String) throws -> String {
+        guard isCard else { throw Failure.readOnly }
+        guard path.hasPrefix("AUDIO/") else { throw Failure.outsideAudio(path) }
+        // An unreadable folder counts as not empty: removeItem would delete whatever it holds.
+        let isEmpty = { (url: URL) in
+            (try? self.fileManager.contentsOfDirectory(atPath: url.path))?.allSatisfy { $0.hasPrefix("._") || $0 == ".DS_Store" } ?? false
+        }
+        let card = setRoot.appendingPathComponent(path), mirror = mirrorSet.appendingPathComponent(path)
+        guard fileManager.fileExists(atPath: card.path) else { throw Failure.missing(path) }
+        guard isEmpty(card) else { throw Failure.notEmpty(path) }
+        try fileManager.removeItem(at: card)
+        if fileManager.fileExists(atPath: mirror.path), isEmpty(mirror) { try? fileManager.removeItem(at: mirror) }
+        log("rmdir", path, "", slots: 0)
+        return "Removed folder \(path)"
+    }
+    /// Copies a sample and its `.ot` into an AUDIO folder on the card and the mirror; no project slot changes.
+    /// - Parameters:
+    ///   - sample: the sample as scanned.
+    ///   - folder: destination under AUDIO, relative to the set root.
+    /// - Returns: the copy's set-relative path.
+    func copy(_ sample: OctaCardSample, to folder: String) throws -> String {
+        guard isCard else { throw Failure.readOnly }
+        guard folder == "AUDIO" || folder.hasPrefix("AUDIO/") else { throw Failure.outsideAudio(folder) }
+        let newPath = folder + "/" + sample.name
+        guard fileManager.fileExists(atPath: setRoot.appendingPathComponent(sample.path).path) else { throw Failure.missing(sample.path) }
+        guard !fileManager.fileExists(atPath: setRoot.appendingPathComponent(newPath).path) else { throw Failure.exists(sample.name) }
+        let oldOT = (sample.path as NSString).deletingPathExtension + ".ot", newOT = (newPath as NSString).deletingPathExtension + ".ot"
+        for root in [setRoot, mirrorSet] {
+            for (from, to) in [(sample.path, newPath), (oldOT, newOT)] {
+                let source = root.appendingPathComponent(from), target = root.appendingPathComponent(to)
+                guard fileManager.fileExists(atPath: source.path), !fileManager.fileExists(atPath: target.path) else { continue }
+                try fileManager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fileManager.copyItem(at: source, to: target)
+            }
+        }
+        cleanSidecars(in: setRoot.appendingPathComponent(folder))
+        log("copy", sample.path, newPath, slots: 0)
+        return newPath
     }
     /// Sends files with octa_send.py (24-bit/44.1k rule, .ot, Mac mirror, orange tag); BPM-named loops land in AUDIO/LOOPS.
     /// - Returns: the script's output.

@@ -329,6 +329,8 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     precondition(healthy.text == "Signal on USB 3 → UCX II." && !healthy.problem)
     print(octaRemoteSelfTest())
     print(octaCardSelfTest())
+    print(octaCardShortcutSelfTest())
+    print(octaCardKeysSelfTest())
     print(octaSamplerSelfTest())
     print(octaSliceEditSelfTest())
     print("PASS: Deluge panel: firmware pixel logo, Main Mix only as reported, track matrix hit-testing, signal diagnosis")

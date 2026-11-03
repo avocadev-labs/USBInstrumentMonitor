@@ -20,9 +20,33 @@ enum OctaCardColumn: String, CaseIterable {
     }
 }
 
+/// A card list. Keys AppKit leaves alone (Space, ←/→, Return, Esc) go to `onKey` first; ↑/↓, ⇧-arrow and ⇧-click stay native
+/// (they scroll the selection into view). `onSelectAll` lets ⌘A in the folder list select every sample.
+final class OctaCardTableView: NSTableView {
+    var onKey: ((NSEvent) -> Bool)?
+    var onSelectAll: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        if onKey?(event) != true { super.keyDown(with: event) }
+    }
+    override func selectAll(_ sender: Any?) {
+        if let onSelectAll { onSelectAll() } else { super.selectAll(sender) }
+    }
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        item.action == #selector(selectAll(_:)) && onSelectAll != nil ? true : super.validateUserInterfaceItem(item)
+    }
+    /// Right-click acts on the clicked row: it joins the selection first, as in Finder.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let row = row(at: convert(event.locationInWindow, from: nil))
+        if row >= 0, !selectedRowIndexes.contains(row) { selectRowIndexes([row], byExtendingSelection: false) }
+        window?.makeFirstResponder(self)
+        return super.menu(for: event)
+    }
+}
+
 /// Builds a plain, pixel-font table in the panel's colours.
-func makeOctaCardTable(columns: [(id: String, title: String, width: CGFloat)]) -> NSTableView {
-    let table = NSTableView()
+func makeOctaCardTable(columns: [(id: String, title: String, width: CGFloat)]) -> OctaCardTableView {
+    let table = OctaCardTableView()
     table.backgroundColor = NSColor(white: 0.06, alpha: 1)
     table.gridStyleMask = []; table.intercellSpacing = NSSize(width: 6, height: 2); table.rowHeight = 20
     table.usesAlternatingRowBackgroundColors = false; table.style = .plain; table.focusRingType = .none
