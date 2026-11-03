@@ -1078,12 +1078,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let channels = NSMenuItem(title: "Channels…", action: #selector(openChannels(_:)), keyEquivalent: "")
         channels.target = self; channels.tag = index
         menu.addItem(channels)
-        let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(openOctaRemote), keyEquivalent: "")
-        remote.target = self
-        menu.addItem(remote)
-        let card = NSMenuItem(title: "Octatrack Card…", action: #selector(openOctaCard), keyEquivalent: "")
-        card.target = self
-        menu.addItem(card)
+        if Monitor.bundledMachines[index].2 == "octa" {
+            let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(openOctaRemote), keyEquivalent: "")
+            remote.target = self
+            menu.addItem(remote)
+            let card = NSMenuItem(title: "Octatrack Card…", action: #selector(openOctaCard), keyEquivalent: "")
+            card.target = self
+            menu.addItem(card)
+        }
         menu.addItem(.separator())
         let header = NSMenuItem(title: "Show in Menu Bar", action: nil, keyEquivalent: "")
         header.isEnabled = false
