@@ -132,20 +132,16 @@ func octaClickToggling(_ choice: ChannelChoice, single: ChannelChoice?, channels
     return []
 }
 
-/// Whether a machine's status item shows its short name next to the mark; the Rytm's AR badge already names it.
-func statusItemShowsName(_ machine: String) -> Bool { machine != "rytm" }
+/// Whether a machine's status item shows its short name next to the mark; the AR / OT badges already name theirs,
+/// and dropping the name saves menu-bar space.
+func statusItemShowsName(_ machine: String) -> Bool { MachineBadge.letters(for: machine) == nil }
 
-// Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo), the Rytm's AR badge and the Elektron mark.
+// Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo) and the square AR / OT machine badges.
 func brandImage(machine: String) -> NSImage {
-    if machine == "deluge" { return delugeLogoImage() }
-    let rytm = machine == "rytm"
-    let image = NSImage(size: NSSize(width: rytm ? 18 : 26, height: 18), flipped: false) { _ in
+    guard let letters = MachineBadge.letters(for: machine) else { return delugeLogoImage() }
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
         NSColor.labelColor.setFill()
-        if rytm {
-            RytmBadge.path(topLeft: NSPoint(x: 0.5, y: 17.5), scale: 17 / RytmBadge.bounds.width).fill()
-        } else {
-            ElektronLogo.path(topLeft: NSPoint(x: 3, y: 16), scale: 0.18).fill()
-        }
+        MachineBadge.path(letters, topLeft: NSPoint(x: 0.5, y: 17.5), scale: 17 / MachineBadge.bounds.width).fill()
         return true
     }
     image.isTemplate = true
