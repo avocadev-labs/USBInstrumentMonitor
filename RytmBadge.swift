@@ -1,15 +1,15 @@
 import Cocoa
 
-/// The Analog Rytm "AR" badge: a pill outline around the letters A and R, traced from the user's artwork on its
-/// 1536 × 1024 grid (pill 491…1046 × 392…631, y down).
+/// The Analog Rytm "AR" badge: a rounded-square outline around the letters A and R. The letters are traced from the
+/// user's artwork on its 1536 × 1024 grid (y down); the square is centred on them, as the menu bar asked for a square mark.
 enum RytmBadge {
-    static let bounds = NSRect(x: 491, y: 392, width: 555, height: 239)
-    static let stroke: CGFloat = 21
-    static let outerRadius: CGFloat = 60
+    static let bounds = NSRect(x: 520, y: 266.5, width: 490, height: 490)
+    static let stroke: CGFloat = 32
+    static let outerRadius: CGFloat = 96
 
     /// The badge as an even-odd path.
     /// - Parameters:
-    ///   - origin: where the grid's top-left corner (491, 392) lands, in an unflipped view.
+    ///   - origin: where the square's top-left corner (520, 266.5) lands, in an unflipped view.
     ///   - scale: points per grid unit.
     /// - Returns: a path ready to fill.
     static func path(topLeft origin: NSPoint, scale: CGFloat) -> NSBezierPath {

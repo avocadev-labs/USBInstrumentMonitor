@@ -132,14 +132,17 @@ func octaClickToggling(_ choice: ChannelChoice, single: ChannelChoice?, channels
     return []
 }
 
+/// Whether a machine's status item shows its short name next to the mark; the Rytm's AR badge already names it.
+func statusItemShowsName(_ machine: String) -> Bool { machine != "rytm" }
+
 // Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo), the Rytm's AR badge and the Elektron mark.
 func brandImage(machine: String) -> NSImage {
     if machine == "deluge" { return delugeLogoImage() }
     let rytm = machine == "rytm"
-    let image = NSImage(size: NSSize(width: rytm ? 28 : 26, height: 18), flipped: false) { _ in
+    let image = NSImage(size: NSSize(width: rytm ? 18 : 26, height: 18), flipped: false) { _ in
         NSColor.labelColor.setFill()
         if rytm {
-            RytmBadge.path(topLeft: NSPoint(x: 0.5, y: 14.8), scale: 0.0486).fill()
+            RytmBadge.path(topLeft: NSPoint(x: 0.5, y: 17.5), scale: 17 / RytmBadge.bounds.width).fill()
         } else {
             ElektronLogo.path(topLeft: NSPoint(x: 3, y: 16), scale: 0.18).fill()
         }
@@ -980,9 +983,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
             shortNames.append(spec.0)
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             if let button = item.button {
-                button.title = spec.0
+                let showsName = statusItemShowsName(spec.2)
+                button.title = showsName ? spec.0 : ""
                 button.image = brandImage(machine: spec.2)
-                button.imagePosition = .imageLeading
+                button.imagePosition = showsName ? .imageLeading : .imageOnly
                 button.toolTip = "\(spec.1) USB audio — logo: listen/stop; name or right-click: channels"
                 button.target = self
                 button.action = #selector(showControls(_:))
@@ -1043,12 +1047,13 @@ final class Monitor: NSObject, NSApplicationDelegate {
             row.updateTransportStatus()
             if row.preferred == "deluge" { row.updateDelugeSignals() }
             let playing = row.transport?.snapshot().0.playing == true
-            items[index].button?.title = shortNames[index] + (playing ? " ▶" : "")
+            let showsName = statusItemShowsName(row.preferred)
+            items[index].button?.title = showsName ? shortNames[index] + (playing ? " ▶" : "") : ""
             let image = row.lane.map { waveformImage($0.visualEnvelope()) } ?? idleImages[index]
             items[index].button?.image = image
             row.playbackMark.image = image
             row.playbackMark.toolTip = row.lane == nil ? "Click to listen" : "Click to stop"
-            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); name or right-click for channels"
+            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); \(showsName ? "name or right-click" : "right-click or ⌥-click") for channels"
         }
     }
     @objc func showControls(_ sender: NSStatusBarButton) {
