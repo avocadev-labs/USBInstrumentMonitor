@@ -1,12 +1,13 @@
 import Cocoa
 
-/// The square menu-bar badges of the Elektron machines: a rounded-square outline around two letters, AR for the
-/// Analog Rytm and OT for the Octatrack. The AR letters are traced from the user's artwork on its 1536 × 1024 grid
-/// (y down); OT is drawn on the same cap line (450…573) with the same stroke weights, so the two badges match.
+/// The round knob badges of the Elektron machines, after Overbridge's app icons: a solid knob with two letters and an
+/// indicator dot, AR for the Analog Rytm and OT for the Octatrack. The AR letters are traced from the user's artwork on
+/// its 1536 × 1024 grid (y down); OT is drawn on the same cap line (450…573) with the same stroke weights, so the two
+/// badges match. The letters are centred on the knob, so they can be scaled about its centre on their own.
 enum MachineBadge {
     static let bounds = NSRect(x: 520, y: 266.5, width: 490, height: 490)
-    static let stroke: CGFloat = 32
-    static let outerRadius: CGFloat = 96
+    /// The indicator dot near the rim at one o'clock, as on the Overbridge knobs.
+    static let indicator = NSRect(x: 840, y: 333, width: 44, height: 44)
 
     enum Letters { case ar, ot }
 
@@ -21,28 +22,49 @@ enum MachineBadge {
         }
     }
 
-    /// The badge as an even-odd path.
+    /// The whole badge as one even-odd path: the knob with the letters and the indicator dot cut out (menu-bar template).
     /// - Parameters:
-    ///   - letters: which machine's letters sit inside the square.
-    ///   - origin: where the square's top-left corner (520, 266.5) lands, in an unflipped view.
+    ///   - letters: which machine's letters sit on the knob.
+    ///   - origin: where the knob's square top-left corner (520, 266.5) lands, in an unflipped view.
     ///   - scale: points per grid unit.
     /// - Returns: a path ready to fill.
     static func path(_ letters: Letters, topLeft origin: NSPoint, scale: CGFloat) -> NSBezierPath {
+        let badge = NSBezierPath(ovalIn: rect(bounds, topLeft: origin, scale: scale))
+        badge.windingRule = .evenOdd
+        badge.append(NSBezierPath(ovalIn: rect(indicator, topLeft: origin, scale: scale)))
+        badge.append(letterPath(letters, topLeft: origin, scale: scale))
+        return badge
+    }
+
+    /// Only the letters, in the same frame as `path`, for drawing them in their own colour on a painted knob.
+    /// - Parameters:
+    ///   - letters: which machine's letters.
+    ///   - origin: where the knob's square top-left corner lands, in an unflipped view.
+    ///   - scale: points per grid unit.
+    /// - Returns: an even-odd path whose counters stay open.
+    static func letterPath(_ letters: Letters, topLeft origin: NSPoint, scale: CGFloat) -> NSBezierPath {
         let p = { (x: CGFloat, y: CGFloat) in NSPoint(x: origin.x + (x - bounds.minX) * scale, y: origin.y - (y - bounds.minY) * scale) }
         let r = { (x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) in
-            NSRect(x: origin.x + (x - bounds.minX) * scale, y: origin.y - (y + height - bounds.minY) * scale, width: width * scale, height: height * scale)
+            rect(NSRect(x: x, y: y, width: width, height: height), topLeft: origin, scale: scale)
         }
-        let badge = NSBezierPath()
-        badge.windingRule = .evenOdd
-        let outer = r(bounds.minX, bounds.minY, bounds.width, bounds.height)
-        badge.append(NSBezierPath(roundedRect: outer, xRadius: outerRadius * scale, yRadius: outerRadius * scale))
-        let inner = outer.insetBy(dx: stroke * scale, dy: stroke * scale)
-        badge.append(NSBezierPath(roundedRect: inner, xRadius: (outerRadius - stroke) * scale, yRadius: (outerRadius - stroke) * scale))
+        let glyphs = NSBezierPath()
+        glyphs.windingRule = .evenOdd
         switch letters {
-        case .ar: appendAR(to: badge, p)
-        case .ot: appendOT(to: badge, r)
+        case .ar: appendAR(to: glyphs, p)
+        case .ot: appendOT(to: glyphs, r)
         }
-        return badge
+        return glyphs
+    }
+
+    /// A grid rect (y down) in view coordinates.
+    /// - Parameters:
+    ///   - grid: the rect on the artwork grid.
+    ///   - origin: where the knob's square top-left corner lands, in an unflipped view.
+    ///   - scale: points per grid unit.
+    /// - Returns: the rect in the view.
+    static func rect(_ grid: NSRect, topLeft origin: NSPoint, scale: CGFloat) -> NSRect {
+        NSRect(x: origin.x + (grid.minX - bounds.minX) * scale, y: origin.y - (grid.maxY - bounds.minY) * scale,
+               width: grid.width * scale, height: grid.height * scale)
     }
 
     private static func appendPolygon(_ polygon: [(CGFloat, CGFloat)], to badge: NSBezierPath, _ p: (CGFloat, CGFloat) -> NSPoint) {

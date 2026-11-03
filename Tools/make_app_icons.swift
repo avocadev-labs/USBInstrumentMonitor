@@ -1,6 +1,6 @@
 import Cocoa
 
-// Renders the Octatrack and Rytm (Elektron mark) and DLG (Deluge mark) icons from the same marks the menu bar draws.
+// Renders the Octatrack and Rytm (Overbridge-style knob) and DLG (Deluge mark) icons from the same marks the menu bar draws.
 // Build: see package_apps.sh. Argument: output folder.
 
 /// Draws one icon at `side` pixels: macOS body (824/1024, radius 0.2), background, mark.
@@ -24,15 +24,38 @@ func renderIcon(side: Int, background: (NSBezierPath, NSRect) -> Void, mark: (NS
     return rep.representation(using: .png, properties: [:])!
 }
 
-let elektron: (Int) -> Data = { side in
-    renderIcon(side: side, background: { shape, body in
-        NSGradient(starting: NSColor(white: 0.16, alpha: 1), ending: NSColor(white: 0.05, alpha: 1))?.draw(in: shape, angle: -90)
-    }, mark: { body in
-        let scale = body.width * 0.62 / ElektronLogo.bounds.width
-        let size = NSSize(width: ElektronLogo.bounds.width * scale, height: ElektronLogo.bounds.height * scale)
-        NSColor.white.setFill()
-        ElektronLogo.path(topLeft: NSPoint(x: body.midX - size.width / 2, y: body.midY + size.height / 2), scale: scale).fill()
-    })
+/// Overbridge-style icon: light grey tile, a black knob with a faint inner ring, the machine's white letters and the
+/// indicator dot (MachineBadge), so the app icon and the menu-bar knob are the same mark.
+func overbridge(_ letters: MachineBadge.Letters) -> (Int) -> Data {
+    { side in
+        renderIcon(side: side, background: { shape, body in
+            NSGradient(starting: NSColor(white: 0.93, alpha: 1), ending: NSColor(white: 0.74, alpha: 1))?.draw(in: shape, angle: -90)
+            NSColor(white: 1, alpha: 0.7).setStroke()
+            let rim = NSBezierPath(roundedRect: body.insetBy(dx: body.width * 0.006, dy: body.width * 0.006),
+                                   xRadius: body.width * 0.194, yRadius: body.width * 0.194)
+            rim.lineWidth = body.width * 0.008; rim.stroke()
+        }, mark: { body in
+            let diameter = body.width * 0.58
+            let knob = NSRect(x: body.midX - diameter / 2, y: body.midY - diameter / 2, width: diameter, height: diameter)
+            let knobScale = diameter / MachineBadge.bounds.width
+            NSGraphicsContext.saveGraphicsState()
+            let shadow = NSShadow(); shadow.shadowColor = NSColor(white: 0, alpha: 0.45); shadow.shadowBlurRadius = diameter * 0.05
+            shadow.shadowOffset = NSSize(width: 0, height: -diameter * 0.02); shadow.set()
+            NSColor(white: 0.06, alpha: 1).setFill(); NSBezierPath(ovalIn: knob).fill()
+            NSGraphicsContext.restoreGraphicsState()
+            NSGradient(starting: NSColor(white: 0.22, alpha: 1), ending: NSColor(white: 0.03, alpha: 1))?
+                .draw(in: NSBezierPath(ovalIn: knob.insetBy(dx: diameter * 0.015, dy: diameter * 0.015)), angle: -90)
+            let ring = NSBezierPath(ovalIn: knob.insetBy(dx: diameter * 0.075, dy: diameter * 0.075))
+            ring.lineWidth = diameter * 0.012
+            NSColor(white: 0.32, alpha: 1).setStroke(); ring.stroke()
+            NSColor.white.setFill()
+            NSBezierPath(ovalIn: MachineBadge.rect(MachineBadge.indicator, topLeft: NSPoint(x: knob.minX, y: knob.maxY), scale: knobScale)).fill()
+            // Letters at ~42 % of the knob width, scaled about the knob centre (the glyphs are centred on it).
+            let letterScale = knobScale * 0.57
+            let half = MachineBadge.bounds.width / 2 * letterScale
+            MachineBadge.letterPath(letters, topLeft: NSPoint(x: knob.midX - half, y: knob.midY + half), scale: letterScale).fill()
+        })
+    }
 }
 
 let deluge: (Int) -> Data = { side in
@@ -52,7 +75,7 @@ let deluge: (Int) -> Data = { side in
 }
 
 let output = URL(fileURLWithPath: CommandLine.arguments[1])
-for (name, draw) in [("Octatrack", elektron), ("Rytm", elektron), ("DLG", deluge)] {
+for (name, draw) in [("Octatrack", overbridge(.ot)), ("Rytm", overbridge(.ar)), ("DLG", deluge)] {
     let set = output.appendingPathComponent("\(name).iconset")
     try? FileManager.default.removeItem(at: set)
     try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)

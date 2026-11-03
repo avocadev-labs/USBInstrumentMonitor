@@ -52,7 +52,8 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `OctaRemoteLink.swift` | Octatrack Remote's own CoreMIDI client on the "Octatrack" port (send + feedback in) |
 | `OctaRemoteViews.swift` | `OctaRemoteKnob` (drag / scroll, ⇧ fine, ⌥-click centre), `OctaRemoteFader`, `OctaRemoteScreen` LCD |
 | `OctaRemoteSurface.swift` | `OctaRemoteSurface`: the Octatrack Remote as the panel's REMOTE tab (built on first show); right-click > Octatrack Remote… opens that tab |
-| `ElektronLogo.swift`, `DelugeLogo.swift` | the two brand marks, shared by the menu bar and `Tools/make_app_icons.swift` |
+| `ElektronLogo.swift`, `DelugeLogo.swift` | the Elektron and Deluge brand marks; the Deluge mark is shared by the menu bar and `Tools/make_app_icons.swift` |
+| `MachineBadge.swift` | the round AR / OT knob (letters + indicator dot): menu-bar template for Rytm / Octatrack and, via `letterPath`, the Overbridge-style app icons in `Tools/make_app_icons.swift` |
 | `package_apps.sh` | icons + Info.plist + copy + sign + relaunch for Octatrack.app, Rytm.app and DLG.app |
 | `SDK/`, `RytmBridge.h` | libanalogrytm C structures used by the mixer |
 | `build.sh` | builds `/private/tmp/DelugeUSBMonitor-mixer`; also compiles the Octatrack Slicer exporter from `~/Music/Music Production/Hardware/Octatrack Slicer/Sources/Core` (needs that repo) |
