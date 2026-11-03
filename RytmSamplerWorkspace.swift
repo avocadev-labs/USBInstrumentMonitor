@@ -16,14 +16,15 @@ enum RytmSamplerMetrics {
 
 /// SOUND pages. The first six are the Rytm's own track pages in its key order (TRIG, SRC, SMPL, FLTR, AMP, LFO): TRIG is
 /// pattern / sequencer data, the other five the track's sound. SAMPLING (global sampler), LIBRARY (project slots and +Drive)
-/// and FX (the kit's FX track) are not track pages and sit in their own group.
+/// and FX (the kit's FX track) are not track pages and sit in their own group. SECTIONS (RytmSectionViews.swift) stacks the
+/// pages' knobs in ten collapsible sections; it leads the row but was added last, so stored page numbers keep their meaning.
 enum RytmSamplerPage: Int, CaseIterable {
-    case trig, src, sample, filter, amp, lfo, sampling, library, fx
-    var title: String { ["TRIG", "SRC", "SMPL", "FLTR", "AMP", "LFO", "SAMPLING", "LIBRARY", "FX"][rawValue] }
-    static let editing: [RytmSamplerPage] = [.trig, .src, .sample, .filter, .amp, .lfo]
+    case trig, src, sample, filter, amp, lfo, sampling, library, fx, sections
+    var title: String { ["TRIG", "SRC", "SMPL", "FLTR", "AMP", "LFO", "SAMPLING", "LIBRARY", "FX", "SECTIONS"][rawValue] }
+    static let editing: [RytmSamplerPage] = [.sections, .trig, .src, .sample, .filter, .amp, .lfo]
     static let tools: [RytmSamplerPage] = [.sampling, .library, .fx]
     /// Pages that are eight knobs of one track (or of the FX track).
-    var isKnobPage: Bool { ![.sampling, .library].contains(self) }
+    var isKnobPage: Bool { ![.sampling, .library, .sections].contains(self) }
     /// The open page, from `rytmSoundTab`; before TRIG existed it was `rytmSmplTab`, numbered one lower.
     static var stored: RytmSamplerPage {
         let defaults = monitorDefaults
@@ -38,6 +39,17 @@ let rytmTransferStaging = FileManager.default.homeDirectoryForCurrentUser
 
 private final class FlippedView: NSView { override var isFlipped: Bool { true } }
 
+/// A momentary panel key in the Rytm's lettering (SOUND workspace, SECTIONS).
+/// - Parameters: title: key text; target / action: click handler; tag: the button's tag; size: font size.
+/// - Returns: the configured button, not yet placed.
+func rytmPanelKey(_ title: String, target: AnyObject, action: Selector, tag: Int = 0, size: CGFloat = 10) -> NSButton {
+    let button = NSButton(title: title, target: target, action: action)
+    button.tag = tag
+    let cell = OctaKeyCell(); cell.fontSize = size; cell.lightColor = rytmWhite
+    applyOctaCell(button, cell); button.setButtonType(.momentaryPushIn)
+    return button
+}
+
 /// The RYTM › SAMPLER view: a remote for one track's sound at a time. Values come from the kit work buffer and the
 /// Rytm's own knob output; edits go out as CC / NRPN on the track's channel. Sample names and audio are read from the
 /// +Drive over the Elektron transfer protocol (`RytmDriveLink`); it never sends a kit, sound or sample to the Rytm.
@@ -47,6 +59,8 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     let drive = RytmDriveLink()
     /// Opens another RYTM view (SAMPLING page → RECORDER).
     var showView: ((RytmView) -> Void)?
+    /// SECTIONS › PERFORMANCE asked for a PADS mode (its focused view).
+    var showPadMode: ((RytmPadMode) -> Void)?
     /// A track key was clicked here; the PADS view moves its red PLAY pad to match.
     var trackChanged: ((Int) -> Void)?
     private var track = monitorDefaults.integer(forKey: "rytmSamplerTrack") {
@@ -85,6 +99,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     private let waveNote = NSTextField(labelWithString: "")
     private var knobs: [RytmKnob] = []
     private let machineButton = NSPopUpButton()
+    private var sections: RytmSectionStack!
     private let samplingView = FlippedView(), libraryView = FlippedView(), driveView = FlippedView()
     private let sourceButton = NSPopUpButton(), monitorKey = NSButton()
     private let thresholdKnob = RytmKnob(), lengthKnob = RytmKnob()
@@ -120,11 +135,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     // MARK: Building
 
     private func key(_ title: String, _ action: Selector, tag: Int = 0, size: CGFloat = 10) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        button.tag = tag
-        let cell = OctaKeyCell(); cell.fontSize = size; cell.lightColor = rytmWhite
-        applyOctaCell(button, cell); button.setButtonType(.momentaryPushIn)
-        return button
+        rytmPanelKey(title, target: self, action: action, tag: tag, size: size)
     }
     private func label(_ field: NSTextField, size: CGFloat = 10) { field.font = octaFont(size); field.textColor = .secondaryLabelColor; field.isSelectable = false }
     /// A full-width row of equal keys, tagged 0…n−1.
@@ -167,9 +178,11 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             + keyRow(RytmSamplerPage.tools.map(\.title), #selector(pageClicked(_:)), y: m.pagesTop, height: 30, in: view,
                      x: toolsX, width: m.width - m.margin - toolsX)
         for (button, page) in zip(pageKeys, RytmSamplerPage.editing + RytmSamplerPage.tools) { button.tag = page.rawValue }
+        (pageKeys.first { $0.tag == RytmSamplerPage.sections.rawValue }?.cell as? OctaKeyCell)?.fontSize = 8 // the longest title in the row
         let groupMark = NSBox(frame: NSRect(x: m.margin + editingWidth + 10, y: m.pagesTop + 4, width: 1, height: 22))
         groupMark.boxType = .separator; view.addSubview(groupMark)
         let help: [RytmSamplerPage: String] = [
+            .sections: "SECTIONS: the track's parameters in ten sections you open or close; double-click or Return shows one full size.",
             .trig: "TRIG: what the track's note trigs do (pattern data, not the sound): note, velocity, length, probability, SYN / SMP / ENV / LFO trigs, EUCLID and RETRIG.",
             .src: "SRC: the track's machine and its synthesis parameters (not the sampler's recording source; that is on SAMPLING).",
             .sample: "SMPL: sample slot, waveform, start / end, tune, fine tune, bit reduction, loop and level.",
@@ -198,6 +211,10 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         label(pageNote); pageNote.frame = NSRect(x: m.margin, y: m.knobsTop + m.knobHeight + m.referenceHeight + 8, width: inner, height: 140)
         view.addSubview(pageNote)
         buildSampling(); buildLibrary(); buildDrive()
+        sections = RytmSectionStack(link: link, frame: NSRect(x: m.margin, y: m.contentTop, width: inner, height: m.contentHeight))
+        sections.onFocus = { [weak self] section in self?.focus(section) }
+        sections.onStatus = { [weak self] text in self?.say(text) }
+        view.addSubview(sections)
         label(status); status.frame = NSRect(x: m.margin, y: m.statusTop, width: inner, height: 28); view.addSubview(status)
     }
     private func buildSampling() {
@@ -286,7 +303,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         case .amp: return rytmAmpParams
         case .lfo: return rytmLFOParams
         case .fx: return rytmFXPages[safe: fxPage]?.params ?? []
-        case .sampling, .library: return []
+        case .sampling, .library, .sections: return []
         }
     }
     /// The slot the track plays and its settings-table entry (nil when SMP is OFF or not read yet).
@@ -325,6 +342,8 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         if page == .src { refreshMachineMenu(machine: machine, blocker: blocker) }
         sampleTools.forEach { $0.isHidden = page != .sample }
         samplingView.isHidden = page != .sampling
+        sections.isHidden = page != .sections
+        if page == .sections { sections.refresh(track: track) }
         libraryView.isHidden = page != .library || libraryShowsDrive; driveView.isHidden = page != .library || !libraryShowsDrive
         pageNote.isHidden = !page.isKnobPage || page == .sample
         pageNote.stringValue = octaPixelText(pageFacts)
@@ -373,7 +392,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         case .amp: return "AMP = amp envelope, overdrive, FX sends, pan, volume (sound, kit work buffer). CC on the track channel, read back from the kit dump. " + soundSettingsText
         case .lfo: return "LFO = the track's own LFO (sound, kit work buffer). DST is sent as the CC 105 index; the dump stores another code (both tables measured)."
         case .fx: return rytmFXNote + " FX MIDI channel: \(fxChannel)."
-        case .sample, .sampling, .library: return ""
+        case .sample, .sampling, .library, .sections: return ""
         }
     }
     /// TRIG page note: what kind of data the open block is, and the track's per-step sequencer data.
@@ -546,11 +565,25 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         guard newTrack != track || shown != .track else { return }
         track = newTrack; shown = .track; status.stringValue = ""; refresh()
     }
-    @objc private func pageClicked(_ sender: NSButton) {
-        page = RytmSamplerPage(rawValue: sender.tag) ?? .sample
+    @objc private func pageClicked(_ sender: NSButton) { open(RytmSamplerPage(rawValue: sender.tag) ?? .sample) }
+    private func open(_ newPage: RytmSamplerPage) {
+        page = newPage
         if page != .library { shown = .track }
         if page == .trig { link.requestPattern() }
         loadDriveIfNeeded(); refresh()
+    }
+    /// Opens or closes every section; used by the offscreen renders.
+    func setAllSectionsExpanded(_ open: Bool) { sections.setAllExpanded(open); refresh() }
+    /// A section's focused view: its full SOUND page (and block), or the PADS mode that inspects it.
+    func focus(_ section: RytmSection) {
+        switch section.focus {
+        case .page(let target, let block):
+            if target == .trig { trigPage = block } else if target == .fx { fxPage = block }
+            if target == .library { libraryShowsDrive = false }
+            open(target)
+            say("\(section.title) full size on \(target.title). The SECTIONS key returns to all sections.")
+        case .padMode(let mode): showPadMode?(mode)
+        }
     }
     /// Opens a page (and its TRIG / FX block or LIBRARY sub-page) without a click; used by the offscreen renders.
     func showPage(_ newPage: RytmSamplerPage, block: Int = 0, drive: Bool = false) {

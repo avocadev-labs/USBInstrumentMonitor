@@ -1,0 +1,3623 @@
+[
+  {
+    "controls" : [
+
+    ],
+    "id" : "sound_kit",
+    "title" : "SOUND · KIT"
+  },
+  {
+    "id" : "synth",
+    "machines" : {
+      "BD ACOUSTIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "TUN",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HLD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HLD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "WAV",
+          "max" : 11,
+          "min" : 0,
+          "name" : "WAV",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "IMP",
+          "max" : 127,
+          "min" : 0,
+          "name" : "IMP",
+          "nrpn" : [
+            1,
+            6
+          ]
+        }
+      ],
+      "BD CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HLD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HLD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "WAV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "WAV",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TRA",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TRA",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "BD FM" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "FMA",
+          "max" : 127,
+          "min" : 0,
+          "name" : "FMA",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "FMS",
+          "max" : 127,
+          "min" : 0,
+          "name" : "FMS",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "FMD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "FMD",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "FMT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "FMT",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "BD HARD" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HLD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HLD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SNP",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SNP",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "WAV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "WAV",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TIC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TIC",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "BD PLASTIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        }
+      ],
+      "BD SHARP" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HLD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HLD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "WAV",
+          "max" : 11,
+          "min" : 0,
+          "name" : "WAV",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TIC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TIC",
+          "nrpn" : [
+            1,
+            6
+          ]
+        }
+      ],
+      "BD SILKY" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HLD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HLD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DUS",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DUS",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "CLK",
+          "max" : 127,
+          "min" : 0,
+          "name" : "CLK",
+          "nrpn" : [
+            1,
+            6
+          ]
+        }
+      ],
+      "BT CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SNP",
+          "max" : 3,
+          "min" : 0,
+          "name" : "SNP",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        }
+      ],
+      "CB CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DET",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DET",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "PW1",
+          "max" : 127,
+          "min" : 0,
+          "name" : "PW1",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "PW2",
+          "max" : 127,
+          "min" : 0,
+          "name" : "PW2",
+          "nrpn" : [
+            1,
+            5
+          ]
+        }
+      ],
+      "CB METALLIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DET",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DET",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "PW1",
+          "max" : 127,
+          "min" : 0,
+          "name" : "PW1",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "PW2",
+          "max" : 127,
+          "min" : 0,
+          "name" : "PW2",
+          "nrpn" : [
+            1,
+            5
+          ]
+        }
+      ],
+      "CH CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "COL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "COL",
+          "nrpn" : [
+            1,
+            3
+          ]
+        }
+      ],
+      "CH METALLIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        }
+      ],
+      "CP CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TON",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TON",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOD",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NUM",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NUM",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "RAT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "RAT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "RND",
+          "max" : 127,
+          "min" : 0,
+          "name" : "RND",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "CPD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "CPD",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "CY CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "COL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "COL",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TON",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TON",
+          "nrpn" : [
+            1,
+            4
+          ]
+        }
+      ],
+      "CY METALLIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TON",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TON",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TRD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TRD",
+          "nrpn" : [
+            1,
+            4
+          ]
+        }
+      ],
+      "CY RIDE" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TYP",
+          "max" : 3,
+          "min" : 0,
+          "name" : "TYP",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HIT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HIT",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "C1",
+          "max" : 127,
+          "min" : 0,
+          "name" : "C1",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "C2",
+          "max" : 127,
+          "min" : 0,
+          "name" : "C2",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "C3",
+          "max" : 127,
+          "min" : 0,
+          "name" : "C3",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "DISABLE" : [
+
+      ],
+      "HH BASIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TON",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TON",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TRD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TRD",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "RST",
+          "max" : 1,
+          "min" : 0,
+          "name" : "RST",
+          "nrpn" : [
+            1,
+            5
+          ]
+        }
+      ],
+      "HH LAB" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "OSC1",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "OSC1",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "OSC2",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "OSC2",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "OSC3",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "OSC3",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "OSC4",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "OSC4",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "OSC5",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "OSC5",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "OSC6",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "OSC6",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "OH CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "COL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "COL",
+          "nrpn" : [
+            1,
+            3
+          ]
+        }
+      ],
+      "OH METALLIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        }
+      ],
+      "RS CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "T1",
+          "max" : 127,
+          "min" : 0,
+          "name" : "T1",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BAL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BAL",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "T2",
+          "max" : 127,
+          "min" : 0,
+          "name" : "T2",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SYM",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SYM",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TIC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TIC",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "RS HARD" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TIC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TIC",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SYN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SYN",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "SD ACOUSTIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "TUN",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BDY",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BDY",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HLD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HLD",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "IMP",
+          "max" : 127,
+          "min" : 0,
+          "name" : "IMP",
+          "nrpn" : [
+            1,
+            6
+          ]
+        }
+      ],
+      "SD CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DET",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DET",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SNP",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SNP",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BAL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BAL",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "SD FM" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "FMT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "FMT",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "FMD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "FMD",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "FMA",
+          "max" : 127,
+          "min" : 0,
+          "name" : "FMA",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "SD HARD" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TIC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TIC",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "SD NATURAL" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BDY",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BDY",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BAL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BAL",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LPF",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LPF",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HPF",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HPF",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "RES",
+          "max" : 127,
+          "min" : 0,
+          "name" : "RES",
+          "nrpn" : [
+            1,
+            6
+          ]
+        }
+      ],
+      "SY CHIP" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "TUN",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DCY",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DCY",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "OF2",
+          "max" : 127,
+          "min" : 0,
+          "name" : "OF2",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "OF3",
+          "max" : 127,
+          "min" : 0,
+          "name" : "OF3",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "OF4",
+          "max" : 127,
+          "min" : 0,
+          "name" : "OF4",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "WAV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "WAV",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SPD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SPD",
+          "nrpn" : [
+            1,
+            4
+          ]
+        }
+      ],
+      "SY DUAL VCO" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC1",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC1",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DET",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DET",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC2",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC2",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BAL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BAL",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BND",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BND",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "CFG",
+          "max" : 127,
+          "min" : 0,
+          "name" : "CFG",
+          "nrpn" : [
+            1,
+            5
+          ]
+        }
+      ],
+      "SY RAW" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "TUN",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DCY",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DCY",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : true,
+          "label" : "DET",
+          "max" : 16383,
+          "min" : 0,
+          "name" : "DET",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "WAV1",
+          "max" : 6,
+          "min" : 0,
+          "name" : "WAV1",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "WAV2",
+          "max" : 3,
+          "min" : 0,
+          "name" : "WAV2",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "BAL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "BAL",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ],
+      "UT IMPULSE" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "ATK",
+          "max" : 127,
+          "min" : 0,
+          "name" : "ATK",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "POL",
+          "max" : 1,
+          "min" : 0,
+          "name" : "POL",
+          "nrpn" : [
+            1,
+            3
+          ]
+        }
+      ],
+      "UT NOISE" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LPF",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LPF",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "HPF",
+          "max" : 127,
+          "min" : 0,
+          "name" : "HPF",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LPQ",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LPQ",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "ATK",
+          "max" : 127,
+          "min" : 0,
+          "name" : "ATK",
+          "nrpn" : [
+            1,
+            7
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        }
+      ],
+      "XT CLASSIC" : [
+        {
+          "cc" : 16,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "LEV",
+          "max" : 127,
+          "min" : 0,
+          "name" : "LEV",
+          "nrpn" : [
+            1,
+            0
+          ]
+        },
+        {
+          "cc" : 17,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TUN",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TUN",
+          "nrpn" : [
+            1,
+            1
+          ]
+        },
+        {
+          "cc" : 18,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "DEC",
+          "max" : 127,
+          "min" : 0,
+          "name" : "DEC",
+          "nrpn" : [
+            1,
+            2
+          ]
+        },
+        {
+          "cc" : 19,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWD",
+          "nrpn" : [
+            1,
+            3
+          ]
+        },
+        {
+          "cc" : 20,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "SWT",
+          "max" : 127,
+          "min" : 0,
+          "name" : "SWT",
+          "nrpn" : [
+            1,
+            4
+          ]
+        },
+        {
+          "cc" : 21,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOD",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOD",
+          "nrpn" : [
+            1,
+            5
+          ]
+        },
+        {
+          "cc" : 22,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "NOL",
+          "max" : 127,
+          "min" : 0,
+          "name" : "NOL",
+          "nrpn" : [
+            1,
+            6
+          ]
+        },
+        {
+          "cc" : 23,
+          "channel" : "track",
+          "fine" : false,
+          "label" : "TON",
+          "max" : 127,
+          "min" : 0,
+          "name" : "TON",
+          "nrpn" : [
+            1,
+            7
+          ]
+        }
+      ]
+    },
+    "title" : "SYNTH"
+  },
+  {
+    "controls" : [
+      {
+        "cc" : 24,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "TUN",
+        "max" : 88,
+        "min" : 40,
+        "name" : "Tune",
+        "nrpn" : [
+          1,
+          8
+        ]
+      },
+      {
+        "cc" : 25,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "FIN",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Fine Tune",
+        "nrpn" : [
+          1,
+          9
+        ]
+      },
+      {
+        "cc" : 26,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "BR",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Bit Reduction",
+        "nrpn" : [
+          1,
+          10
+        ]
+      },
+      {
+        "cc" : 27,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "SMP",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Sample Slot",
+        "nrpn" : [
+          1,
+          11
+        ]
+      },
+      {
+        "cc" : 28,
+        "channel" : "track",
+        "fine" : true,
+        "label" : "STA",
+        "max" : 15360,
+        "min" : 0,
+        "name" : "Start",
+        "nrpn" : [
+          1,
+          12
+        ]
+      },
+      {
+        "cc" : 29,
+        "channel" : "track",
+        "fine" : true,
+        "label" : "END",
+        "max" : 15360,
+        "min" : 0,
+        "name" : "End",
+        "nrpn" : [
+          1,
+          13
+        ]
+      },
+      {
+        "cc" : 30,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "LOP",
+        "max" : 1,
+        "min" : 0,
+        "name" : "Loop",
+        "nrpn" : [
+          1,
+          14
+        ]
+      },
+      {
+        "cc" : 31,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "LEV",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Level",
+        "nrpn" : [
+          1,
+          15
+        ]
+      }
+    ],
+    "id" : "sample",
+    "title" : "SAMPLE"
+  },
+  {
+    "controls" : [
+      {
+        "cc" : 74,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "FRQ",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Filter Frequency",
+        "nrpn" : [
+          1,
+          20
+        ]
+      },
+      {
+        "cc" : 75,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "RES",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Filter Resonance",
+        "nrpn" : [
+          1,
+          21
+        ]
+      },
+      {
+        "cc" : 76,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "TYP",
+        "max" : 6,
+        "min" : 0,
+        "name" : "Filter Type",
+        "nrpn" : [
+          1,
+          22
+        ]
+      },
+      {
+        "cc" : 77,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "ENV",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Filter Envelope Depth",
+        "nrpn" : [
+          1,
+          23
+        ]
+      }
+    ],
+    "id" : "filter",
+    "title" : "FILTER"
+  },
+  {
+    "controls" : [
+      {
+        "cc" : 70,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "ATK",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Filter Attack",
+        "nrpn" : [
+          1,
+          16
+        ]
+      },
+      {
+        "cc" : 71,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "DEC",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Filter Decay",
+        "nrpn" : [
+          1,
+          17
+        ]
+      },
+      {
+        "cc" : 72,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "SUS",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Filter Sustain",
+        "nrpn" : [
+          1,
+          18
+        ]
+      },
+      {
+        "cc" : 73,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "REL",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Filter Release",
+        "nrpn" : [
+          1,
+          19
+        ]
+      }
+    ],
+    "id" : "filter_envelope",
+    "title" : "FILTER ENV"
+  },
+  {
+    "controls" : [
+      {
+        "cc" : 78,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "ATK",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Amp Attack",
+        "nrpn" : [
+          1,
+          24
+        ]
+      },
+      {
+        "cc" : 79,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "HLD",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Amp Hold",
+        "nrpn" : [
+          1,
+          25
+        ]
+      },
+      {
+        "cc" : 80,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "DEC",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Amp Decay",
+        "nrpn" : [
+          1,
+          26
+        ]
+      },
+      {
+        "cc" : 81,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "OVR",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Overdrive",
+        "nrpn" : [
+          1,
+          27
+        ]
+      },
+      {
+        "cc" : 10,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "PAN",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Pan",
+        "nrpn" : [
+          1,
+          30
+        ]
+      },
+      {
+        "cc" : 7,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "VOL",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Volume",
+        "nrpn" : [
+          1,
+          31
+        ]
+      }
+    ],
+    "id" : "amp",
+    "title" : "AMP"
+  },
+  {
+    "controls" : [
+      {
+        "cc" : 102,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "SPD",
+        "max" : 127,
+        "min" : 0,
+        "name" : "LFO Speed",
+        "nrpn" : [
+          1,
+          32
+        ]
+      },
+      {
+        "cc" : 103,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "MUL",
+        "max" : 23,
+        "min" : 0,
+        "name" : "LFO Multiplier",
+        "nrpn" : [
+          1,
+          33
+        ]
+      },
+      {
+        "cc" : 104,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "FAD",
+        "max" : 127,
+        "min" : 0,
+        "name" : "LFO Fade",
+        "nrpn" : [
+          1,
+          34
+        ]
+      },
+      {
+        "cc" : 105,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "DST",
+        "max" : 41,
+        "min" : 0,
+        "name" : "LFO Destination",
+        "nrpn" : [
+          1,
+          35
+        ]
+      },
+      {
+        "cc" : 106,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "WAV",
+        "max" : 6,
+        "min" : 0,
+        "name" : "LFO Waveform",
+        "nrpn" : [
+          1,
+          36
+        ]
+      },
+      {
+        "cc" : 107,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "SPH",
+        "max" : 127,
+        "min" : 0,
+        "name" : "LFO Start Phase",
+        "nrpn" : [
+          1,
+          37
+        ]
+      },
+      {
+        "cc" : 108,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "MOD",
+        "max" : 4,
+        "min" : 0,
+        "name" : "LFO Trig Mode",
+        "nrpn" : [
+          1,
+          38
+        ]
+      },
+      {
+        "cc" : 109,
+        "channel" : "track",
+        "fine" : true,
+        "label" : "DEP",
+        "max" : 16383,
+        "min" : 0,
+        "name" : "LFO Depth",
+        "nrpn" : [
+          1,
+          39
+        ]
+      }
+    ],
+    "id" : "modulation",
+    "title" : "MODULATION"
+  },
+  {
+    "controls" : [
+      {
+        "cc" : 82,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "DEL",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Delay Send",
+        "nrpn" : [
+          1,
+          28
+        ]
+      },
+      {
+        "cc" : 83,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "REV",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Reverb Send",
+        "nrpn" : [
+          1,
+          29
+        ]
+      },
+      {
+        "block" : "DELAY",
+        "cc" : 23,
+        "channel" : "fx",
+        "fine" : false,
+        "label" : "VOL",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Delay Mix Volume",
+        "nrpn" : [
+          2,
+          7
+        ]
+      },
+      {
+        "block" : "REVERB",
+        "cc" : 31,
+        "channel" : "fx",
+        "fine" : false,
+        "label" : "VOL",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Reverb Mix Volume",
+        "nrpn" : [
+          2,
+          15
+        ]
+      },
+      {
+        "block" : "DIST",
+        "cc" : 70,
+        "channel" : "fx",
+        "fine" : false,
+        "label" : "AMT",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Distortion Amount",
+        "nrpn" : [
+          2,
+          16
+        ]
+      },
+      {
+        "block" : "COMP",
+        "cc" : 78,
+        "channel" : "fx",
+        "fine" : false,
+        "label" : "THR",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Compressor Threshold",
+        "nrpn" : [
+          2,
+          24
+        ]
+      },
+      {
+        "block" : "COMP",
+        "cc" : 84,
+        "channel" : "fx",
+        "fine" : false,
+        "label" : "MIX",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Dry \/ Wet Mix",
+        "nrpn" : [
+          2,
+          30
+        ]
+      },
+      {
+        "block" : "COMP",
+        "cc" : 85,
+        "channel" : "fx",
+        "fine" : false,
+        "label" : "VOL",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Compressor Output Volume",
+        "nrpn" : [
+          2,
+          31
+        ]
+      }
+    ],
+    "id" : "fx",
+    "title" : "FX"
+  },
+  {
+    "controls" : [
+
+    ],
+    "id" : "performance",
+    "title" : "PERFORMANCE"
+  },
+  {
+    "controls" : [
+      {
+        "cc" : 3,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "NOT",
+        "max" : 84,
+        "min" : 36,
+        "name" : "Trig Note (60 = 0)",
+        "nrpn" : [
+          3,
+          0
+        ]
+      },
+      {
+        "cc" : 4,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "VEL",
+        "max" : 127,
+        "min" : 1,
+        "name" : "Trig Velocity",
+        "nrpn" : [
+          3,
+          1
+        ]
+      },
+      {
+        "cc" : 5,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "LEN",
+        "max" : 127,
+        "min" : 0,
+        "name" : "Trig Length",
+        "nrpn" : [
+          3,
+          2
+        ]
+      },
+      {
+        "cc" : 11,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "SYN",
+        "max" : 1,
+        "min" : 0,
+        "name" : "Synth Trig",
+        "nrpn" : [
+          3,
+          3
+        ]
+      },
+      {
+        "cc" : 12,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "SMP",
+        "max" : 1,
+        "min" : 0,
+        "name" : "Sample Trig",
+        "nrpn" : [
+          3,
+          4
+        ]
+      },
+      {
+        "cc" : 13,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "ENV",
+        "max" : 1,
+        "min" : 0,
+        "name" : "Filter Envelope Trig",
+        "nrpn" : [
+          3,
+          5
+        ]
+      },
+      {
+        "cc" : 14,
+        "channel" : "track",
+        "fine" : false,
+        "label" : "LFO",
+        "max" : 1,
+        "min" : 0,
+        "name" : "LFO Trig",
+        "nrpn" : [
+          3,
+          6
+        ]
+      }
+    ],
+    "id" : "sequencer",
+    "title" : "SEQUENCER"
+  }
+]

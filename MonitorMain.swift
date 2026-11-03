@@ -12,6 +12,8 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     delugeRenderInstrument(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
 } else if let index = CommandLine.arguments.firstIndex(of: "--keyboard-capabilities"), CommandLine.arguments.count > index + 1 {
     try? rytmCapabilityMatrixJSON().write(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
+} else if let index = CommandLine.arguments.firstIndex(of: "--rytm-sections-spec"), CommandLine.arguments.count > index + 1 {
+    try? rytmWriteSectionControllerSpec(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
 } else if CommandLine.arguments.contains("--keyboard-reference") {
     print(rytmKeyboardReferenceMarkdown())
 } else if CommandLine.arguments.contains("--self-test") {
@@ -345,6 +347,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     print(rytmSamplerSelfTest())
     print(rytmFXSelfTest())
     print(rytmTrigSelfTest())
+    print(rytmSectionsSelfTest())
     print(rytmMacroSelfTest())
     print(rytmPadEditSelfTest())
     print(rytmKeyboardSelfTest())
