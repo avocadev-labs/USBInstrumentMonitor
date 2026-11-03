@@ -132,12 +132,17 @@ func octaClickToggling(_ choice: ChannelChoice, single: ChannelChoice?, channels
     return []
 }
 
-// Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo) and the Elektron mark.
-func brandImage(deluge: Bool) -> NSImage {
-    if deluge { return delugeLogoImage() }
-    let image = NSImage(size: NSSize(width: 26, height: 18), flipped: false) { _ in
+// Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo), the Rytm's AR badge and the Elektron mark.
+func brandImage(machine: String) -> NSImage {
+    if machine == "deluge" { return delugeLogoImage() }
+    let rytm = machine == "rytm"
+    let image = NSImage(size: NSSize(width: rytm ? 28 : 26, height: 18), flipped: false) { _ in
         NSColor.labelColor.setFill()
-        ElektronLogo.path(topLeft: NSPoint(x: 3, y: 16), scale: 0.18).fill()
+        if rytm {
+            RytmBadge.path(topLeft: NSPoint(x: 0.5, y: 14.8), scale: 0.0486).fill()
+        } else {
+            ElektronLogo.path(topLeft: NSPoint(x: 3, y: 16), scale: 0.18).fill()
+        }
         return true
     }
     image.isTemplate = true
@@ -624,7 +629,7 @@ final class LaneControls: NSObject {
         button.setButtonType(.pushOnPushOff)
         button.toolTip = "Monitor the selected audio. Turning CUE off manually also sends MIDI Stop."
         playbackMark.frame = NSRect(x: 242, y: 129, width: 32, height: 24)
-        playbackMark.image = brandImage(deluge: preferred == "deluge")
+        playbackMark.image = brandImage(machine: preferred)
         playbackMark.imageScaling = .scaleProportionallyUpOrDown
         playbackMark.isBordered = false; playbackMark.imagePosition = .imageOnly
         playbackMark.target = self; playbackMark.action = #selector(toggle)
@@ -976,7 +981,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             if let button = item.button {
                 button.title = spec.0
-                button.image = brandImage(deluge: spec.2 == "deluge")
+                button.image = brandImage(machine: spec.2)
                 button.imagePosition = .imageLeading
                 button.toolTip = "\(spec.1) USB audio — logo: listen/stop; name or right-click: channels"
                 button.target = self
@@ -1012,7 +1017,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             popover.contentSize = controller.view.frame.size
             popover.behavior = .transient
             row.sizeChanged = { [weak popover] size in popover?.contentSize = size }
-            idleImages.append(brandImage(deluge: spec.2 == "deluge"))
+            idleImages.append(brandImage(machine: spec.2))
             items.append(item); popovers.append(popover)
         }
         if items.allSatisfy({ !$0.isVisible }) { showAllItems() }
