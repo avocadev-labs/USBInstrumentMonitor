@@ -190,20 +190,13 @@ extension LaneControls {
         }
         updateOctaPairLabels()
     }
-    /// REMOTE key at the right end of the MIDI tracks label row.
-    func buildOctaRemoteKey(in view: NSView) {
-        let key = octaKey(title: "REMOTE", action: #selector(octaRemoteClicked), fontSize: 10)
-        key.setButtonType(.momentaryPushIn)
-        key.toolTip = "Octatrack Remote: knobs, mutes, scenes, patterns and trigs over MIDI"
-        view.addSubview(key); octaRemoteKey = key
-    }
-    @objc func octaRemoteClicked() { showOctaRemote() }
     func updateOctaMIDIKeys() {
         for key in octaMIDIKeys { setOctaChannelLight(key, .midiKey(selected: octaMIDITracks.contains(key.tag), connected: octaMIDIConnected)) }
     }
-    /// AUDIO / MIDI / SAMPLER page keys in the header; the routing grid, the MIDI track row and the sampler share the space under it.
+    /// AUDIO / MIDI / SAMPLER / REMOTE page keys in the header; the routing grid, the MIDI track row, the sampler and the remote
+    /// share the space under it.
     func buildOctaTabs(in view: NSView) {
-        for (tag, title) in ["AUDIO", "MIDI", "SAMPLER"].enumerated() {
+        for (tag, title) in ["AUDIO", "MIDI", "SAMPLER", "REMOTE"].enumerated() {
             let key = octaKey(title: title, action: #selector(octaTabClicked(_:)))
             key.tag = tag
             key.setButtonType(.momentaryPushIn)
@@ -214,17 +207,18 @@ extension LaneControls {
         view.addSubview(octaRightChannelLabel)
     }
     var octaTabTips: [String] {
-        ["Audio routing: track, pair and mono channel keys", "MIDI tracks M1–M8 and the Octatrack Remote",
-         "Sample browser, slicing, slice chain and WAV + .ot export to the card"]
+        ["Audio routing: track, pair and mono channel keys", "MIDI tracks M1–M8",
+         "Sample browser, slicing, slice chain and WAV + .ot export to the card",
+         "Octatrack Remote: knobs, mutes, scenes, patterns and trigs over MIDI"]
     }
-    /// OctaBAM USB audio is connected: the AUDIO tab and its routing keys work. MIDI and SAMPLER never depend on it.
+    /// OctaBAM USB audio is connected: the AUDIO tab and its routing keys work. MIDI, SAMPLER and REMOTE never depend on it.
     var octaAudioAvailable: Bool { selectedDevice != nil }
     /// The page on screen: a saved AUDIO page shows MIDI while OctaBAM is missing and comes back by itself on reconnect.
     var octaVisiblePage: Int { octaPage == 0 && !octaAudioAvailable ? 1 : octaPage }
     @objc func octaTabClicked(_ sender: NSButton) {
         guard octaVisiblePage != sender.tag, sender.tag != 0 || octaAudioAvailable else { return }
         octaPage = sender.tag
-        // The sampler page is taller than the routing grid, so the panel is laid out again, not only shown.
+        // The sampler and remote pages are taller than the routing grid, so the panel is laid out again, not only shown.
         layoutOcta()
     }
     /// The sampler workspace, built on first use and fed the panel's own MIDI / USB audio detection and clock tempo.
@@ -237,17 +231,26 @@ extension LaneControls {
         octaSampler = workspace
         return workspace
     }
+    /// The remote surface, built on first use so its CoreMIDI client opens only once REMOTE is shown.
+    func octaRemoteSurface(in view: NSView) -> OctaRemoteSurface {
+        if let existing = octaRemote { return existing }
+        let surface = OctaRemoteSurface()
+        view.addSubview(surface.view)
+        octaRemote = surface
+        return surface
+    }
     /// Shows the selected page's controls and lights its tab; routing state is untouched either way.
     func showOctaPage() {
         let page = octaVisiblePage
         let audio: [NSView] = [channelGrid, channelLabel, octaRightChannelLabel, track8Label, cueLabel] + octaTrackKeys + octaModeKeys
-        let midi: [NSView] = [octaMIDILabel] + octaMIDIKeys + [octaRemoteKey].compactMap { $0 }
+        let midi: [NSView] = [octaMIDILabel] + octaMIDIKeys
         audio.forEach { $0.isHidden = page != 0 }
         midi.forEach { $0.isHidden = page != 1 }
         octaSampler?.view.isHidden = page != 2
         octaSampler?.setActive(page == 2)
+        octaRemote?.view.isHidden = page != 3
         for key in octaTabKeys { setOctaLit(key, key.tag == page) }
-        octaSubtitle.stringValue = ["AUDIO ROUTING", "MIDI TRACKS", "SAMPLER"][min(max(page, 0), 2)]
+        octaSubtitle.stringValue = ["AUDIO ROUTING", "MIDI TRACKS", "SAMPLER", "REMOTE"][min(max(page, 0), 3)]
         showOctaAudioAvailability()
     }
     /// Enables or dims the AUDIO tab and every routing key from the OctaBAM check; the keys are rebuilt on each reload,
@@ -266,9 +269,10 @@ extension LaneControls {
         let m = OctaMetrics.self
         let pairs = octaKeys.count / 3
         let gridHeight = octaGridHeight(pairs: pairs)
-        let gridTop: CGFloat = 104, samplerTop: CGFloat = 76
+        let gridTop: CGFloat = 104, pageTop: CGFloat = 76
         let page = octaVisiblePage
-        let below = page == 2 ? samplerTop + OctaSamplerWorkspace.height + 8 : gridTop + gridHeight + 12
+        let pageHeights: [Int: CGFloat] = [2: OctaSamplerWorkspace.height, 3: OctaRemoteSurface.height]
+        let below = pageHeights[page].map { pageTop + $0 + 8 } ?? gridTop + gridHeight + 12
         let height = below + machineControlsHeight, right = m.width - m.margin, gridWidth = right - m.margin
         func box(_ x: CGFloat, _ top: CGFloat, _ width: CGFloat, _ boxHeight: CGFloat) -> NSRect { panelRect(x, top, width, boxHeight, panelHeight: height) }
         // Two-line title so the AUDIO / MIDI tabs can sit in the true centre of the 720 pt panel.
@@ -276,12 +280,17 @@ extension LaneControls {
         titleLabel.frame = box(m.margin, 16, titleWidth + 4, 22)
         octaSubtitle.frame = box(m.margin, 38, 220, 24)
         for (index, key) in octaTabKeys.enumerated() {
-            key.frame = box(m.width / 2 - CGFloat(octaTabKeys.count) * 40 + 2 + CGFloat(index) * 80, 14, 76, 40)
+            key.frame = box(m.width / 2 - CGFloat(octaTabKeys.count) * 43 + 2 + CGFloat(index) * 86, 14, 82, 40)
         }
         if page == 2, let view = container {
             let sampler = octaSamplerWorkspace(in: view)
             sampler.layout(width: gridWidth)
-            sampler.view.frame = box(m.margin, samplerTop, gridWidth, OctaSamplerWorkspace.height)
+            sampler.view.frame = box(m.margin, pageTop, gridWidth, OctaSamplerWorkspace.height)
+        }
+        if page == 3, let view = container {
+            let remote = octaRemoteSurface(in: view)
+            remote.layout(width: gridWidth)
+            remote.view.frame = box(m.margin, pageTop, gridWidth, OctaRemoteSurface.height)
         }
         // Each half's header names its own column order: pair L R on the left, L R pair on the mirrored right.
         let headerWidth = m.sideWidth - m.trackColumnWidth - m.trackColumnGap
@@ -305,12 +314,12 @@ extension LaneControls {
             label.frame = frame.offsetBy(dx: origin.x, dy: origin.y)
         }
         octaMIDILabel.frame = box(m.margin, gridTop - 28, 300, 20)
-        octaRemoteKey?.frame = box(right - 110, gridTop - 32, 110, 28)
         let midiRow = box(m.margin, gridTop + 8, gridWidth, OctaMetrics.keyHeight)
         zip(octaMIDIKeys, octaMIDIKeyFrames(width: midiRow.width)).forEach { $0.frame = $1.offsetBy(dx: midiRow.minX, dy: midiRow.minY) }
         let dividers = layoutMachineControls(below: below, panelHeight: height)
         let divider = grid.divider.offsetBy(dx: origin.x, dy: origin.y)
-        octaBackground.dividers = dividers + [box(m.margin, 66, gridWidth, 1)] + (page == 0 ? [divider] : [])
+        let remoteDividers = page == 3 ? OctaRemoteSurface.dividerTops.map { box(m.margin, pageTop + $0, gridWidth, 1) } : []
+        octaBackground.dividers = dividers + [box(m.margin, 66, gridWidth, 1)] + (page == 0 ? [divider] : []) + remoteDividers
         showOctaPage()
     }
     /// The panel title in the pixel font at the top left.

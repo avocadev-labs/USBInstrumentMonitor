@@ -1,17 +1,22 @@
 import Cocoa
 
-/// Layout of the remote window, measured from the top-left.
+/// Layout of the remote surface, measured from its top-left; it fills the REMOTE tab of the 720 pt Octatrack panel.
 private enum RemoteMetrics {
-    static let width: CGFloat = 1000, height: CGFloat = 600, margin: CGFloat = 24
-    static let trackKey: CGFloat = 64
-    static let screen = NSRect(x: 104, y: 70, width: 332, height: 176)
+    static let trackKey: CGFloat = 64, rowKey: CGFloat = 44, gap: CGFloat = 6
+    static let screen = NSRect(x: 80, y: 44, width: 332, height: 176)
     static let knob = NSSize(width: 78, height: 96)
-    static let trigTop: CGFloat = 512, trigHeight: CGFloat = 60
+    static let knobTop: CGFloat = 300, sceneTop: CGFloat = 408, trigTop: CGFloat = 486, trigHeight: CGFloat = 52
 }
 
 /// "Octatrack Remote": the MKII's performance surface over stock MIDI — track select, five parameter pages with
-/// LEVEL + six knobs, crossfader with scenes, 16 trig keys in TRACKS / pattern / bank / mute / scene modes, transport.
-final class OctaRemoteWindowController: NSWindowController {
+/// LEVEL + six knobs, crossfader with scenes, 16 trig keys in TRACKS / pattern / bank / mute / scene modes.
+/// Lives in the Octatrack panel's REMOTE tab, whose shared transport row under it plays and stops the unit;
+/// built on first use, so its MIDI client opens only once the tab is shown.
+final class OctaRemoteSurface: NSObject {
+    static let height: CGFloat = 538
+    /// Section rules under the screen block and above the trig row, as distances from the surface top.
+    static let dividerTops: [CGFloat] = [290, 474]
+    let view = OctaFlippedView()
     private let link = OctaRemoteLink()
     private var state = OctaRemoteState()
     private var channels = OctaRemoteChannels()
@@ -23,25 +28,17 @@ final class OctaRemoteWindowController: NSWindowController {
     private let sceneOffset = monitorDefaults.integer(forKey: "octaRemoteSceneOffset")
     private var lastSent = ""
 
-    private let panel = OctaPanelView()
     private let screen = OctaRemoteScreen()
-    private let titleLabel = NSTextField(labelWithString: "Octatrack Remote")
     private let setupLabel = NSTextField(wrappingLabelWithString: "")
+    private var cardKey: NSButton!, syncKey: NSButton!, autoKey: NSButton!
     private var trackKeys: [NSButton] = [], pageKeys: [NSButton] = [], modeKeys: [NSButton] = [], trigKeys: [NSButton] = []
     private var knobs: [OctaRemoteKnob] = []
     private let levelKnob = OctaRemoteKnob()
     private let fader = OctaRemoteFader()
     private var sceneKeys: [NSButton] = []
-    private var autoKey: NSButton!
 
-    init() {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: RemoteMetrics.width, height: RemoteMetrics.height),
-                              styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "Octatrack Remote"
-        window.appearance = NSAppearance(named: .darkAqua)
-        window.isReleasedWhenClosed = false
-        window.setFrameAutosaveName("OctaRemoteWindow")
-        super.init(window: window)
+    override init() {
+        super.init()
         let auto = monitorDefaults.integer(forKey: "octaRemoteAutoChannel")
         if (1...16).contains(auto) { channels.auto = auto; channels.program = auto }
         buildViews()
@@ -50,7 +47,6 @@ final class OctaRemoteWindowController: NSWindowController {
         link.onConnection = { [weak self] _ in self?.refresh() }
         refresh()
     }
-    required init?(coder: NSCoder) { nil }
 
     // MARK: Building
 
@@ -60,79 +56,70 @@ final class OctaRemoteWindowController: NSWindowController {
         let cell = OctaKeyCell(); cell.fontSize = fontSize
         applyOctaCell(button, cell)
         button.setButtonType(.momentaryPushIn)
-        panel.addSubview(button)
+        view.addSubview(button)
         return button
     }
-    private func box(_ x: CGFloat, _ top: CGFloat, _ width: CGFloat, _ height: CGFloat) -> NSRect {
-        panelRect(x, top, width, height, panelHeight: RemoteMetrics.height)
-    }
     private func buildViews() {
-        let m = RemoteMetrics.self
-        panel.frame = NSRect(x: 0, y: 0, width: m.width, height: m.height)
-        window?.contentView = panel
-        titleLabel.font = octaFont(25); titleLabel.textColor = .labelColor
-        titleLabel.frame = box(m.margin, 14, 320, 32); panel.addSubview(titleLabel)
         setupLabel.font = octaFont(10); setupLabel.textColor = .secondaryLabelColor
-        setupLabel.frame = box(360, 12, m.width - 360 - m.margin - 100, 44); panel.addSubview(setupLabel)
-        key("CARD", #selector(cardClicked), tag: 0, fontSize: 10).frame = box(m.width - m.margin - 86, 10, 86, 44)
-        screen.frame = box(m.screen.minX, m.screen.minY, m.screen.width, m.screen.height); panel.addSubview(screen)
+        view.addSubview(setupLabel)
+        cardKey = key("CARD", #selector(cardClicked), tag: 0, fontSize: 10)
+        view.addSubview(screen)
         for track in 0..<8 {
             let button = key("T\(track + 1)", #selector(trackClicked(_:)), tag: track)
             (button.cell as? OctaKeyCell)?.isTrackKey = true
-            let x = track < 4 ? m.margin : m.screen.maxX + 16, top = m.screen.minY + CGFloat(track % 4) * 46 - 6
-            button.frame = box(x, top, m.trackKey, 46)
             trackKeys.append(button)
         }
-        for page in OctaRemotePage.allCases {
-            let button = key(page.title, #selector(pageClicked(_:)), tag: page.rawValue)
-            button.frame = box(m.screen.minX + CGFloat(page.rawValue) * 67, m.screen.maxY + 12, 64, 44)
-            pageKeys.append(button)
-        }
-        layoutKnobs()
-        for mode in OctaRemoteTrigMode.allCases {
-            let button = key(mode.title, #selector(modeClicked(_:)), tag: mode.rawValue, fontSize: 10)
-            button.frame = box(m.margin + CGFloat(mode.rawValue) * 74, 336, 70, 44)
-            modeKeys.append(button)
-        }
-        let play = key("PLAY", #selector(transportClicked(_:)), tag: 0xFA, fontSize: 10)
-        (play.cell as? OctaKeyCell)?.symbolName = "play"
-        play.frame = box(m.margin, 400, 70, 64)
-        let stop = key("STOP", #selector(transportClicked(_:)), tag: 0xFC, fontSize: 10)
-        (stop.cell as? OctaKeyCell)?.symbolName = "stop"
-        stop.frame = box(m.margin + 74, 400, 70, 64)
-        key("SYNC", #selector(requestClicked), tag: 0, fontSize: 10).frame = box(m.margin + 74 * 2, 410, 70, 44)
+        pageKeys = OctaRemotePage.allCases.map { key($0.title, #selector(pageClicked(_:)), tag: $0.rawValue) }
+        modeKeys = OctaRemoteTrigMode.allCases.map { key($0.title, #selector(modeClicked(_:)), tag: $0.rawValue, fontSize: 10) }
+        syncKey = key("SYNC", #selector(requestClicked), tag: 0, fontSize: 10)
         autoKey = key("AUTO CH", #selector(autoClicked), tag: 0, fontSize: 10)
-        autoKey.frame = box(m.margin + 74 * 3, 410, 70, 44)
-        for trig in 0..<16 {
-            let width = (m.width - 2 * m.margin - 15 * 6) / 16
-            let button = key("\(trig + 1)", #selector(trigClicked(_:)), tag: trig)
-            button.frame = box(m.margin + CGFloat(trig) * (width + 6), m.trigTop, width, m.trigHeight)
-            trigKeys.append(button)
-        }
-        panel.dividers = [box(m.margin, 62, m.width - 2 * m.margin, 1), box(m.margin, m.trigTop - 18, m.width - 2 * m.margin, 1),
-                          box(500, 74, 1, 400)]
-    }
-    /// LEVEL + A B C on the top row, D E F under A B C, crossfader with scene keys below, as on the MKII.
-    private func layoutKnobs() {
-        let m = RemoteMetrics.self, left: CGFloat = 540, pitch: CGFloat = 104
         levelKnob.caption = "LEVEL"
-        levelKnob.frame = box(left, 74, m.knob.width, m.knob.height)
         levelKnob.onChange = { [weak self] value in self?.sendLevel(value) }
-        panel.addSubview(levelKnob)
+        view.addSubview(levelKnob)
         for index in 0..<6 {
             let knob = OctaRemoteKnob()
-            knob.frame = box(left + pitch * CGFloat(1 + index % 3), 74 + CGFloat(index / 3) * 112, m.knob.width, m.knob.height)
             knob.onChange = { [weak self] value in self?.sendKnob(index, value) }
-            panel.addSubview(knob); knobs.append(knob)
+            view.addSubview(knob); knobs.append(knob)
         }
-        for (index, title) in ["A", "B"].enumerated() {
-            let button = key(title, #selector(sceneKeyClicked(_:)), tag: index, fontSize: 20)
-            button.frame = box(index == 0 ? left : m.width - m.margin - 70, 330, 70, 60)
-            sceneKeys.append(button)
-        }
-        fader.frame = box(left + 80, 336, m.width - m.margin - 70 - left - 90, 48)
+        sceneKeys = ["A", "B"].enumerated().map { key($1, #selector(sceneKeyClicked(_:)), tag: $0, fontSize: 20) }
         fader.onChange = { [weak self] value in self?.sendGlobal(OctaRemoteCC.crossfader, value) }
-        panel.addSubview(fader)
+        view.addSubview(fader)
+        trigKeys = (0..<16).map { key("\($0 + 1)", #selector(trigClicked(_:)), tag: $0) }
+    }
+    /// Places every control for a surface `width` wide (top-down coordinates): T1–T4 | screen | T5–T8 with the page keys
+    /// under the screen and the trig-mode / transport keys beside it, then LEVEL + six knobs in one row,
+    /// the crossfader between scene keys A and B, and the 16 trig keys.
+    func layout(width: CGFloat) {
+        let m = RemoteMetrics.self
+        view.setFrameSize(NSSize(width: width, height: Self.height))
+        setupLabel.frame = NSRect(x: 0, y: 0, width: width - 98, height: 36)
+        cardKey.frame = NSRect(x: width - 86, y: 0, width: 86, height: 36)
+        screen.frame = m.screen
+        for (track, button) in trackKeys.enumerated() {
+            let x = track < 4 ? 0 : m.screen.maxX + 16
+            button.frame = NSRect(x: x, y: m.screen.minY + CGFloat(track % 4) * m.rowKey, width: m.trackKey, height: m.rowKey)
+        }
+        for (index, button) in pageKeys.enumerated() {
+            button.frame = NSRect(x: m.screen.minX + CGFloat(index) * 67, y: m.screen.maxY + 12, width: 64, height: m.rowKey)
+        }
+        // Right column: the six trig-mode keys in pairs, then SYNC / AUTO CH.
+        let column = m.screen.maxX + 16 + m.trackKey + 16, columnKey = (width - column - m.gap) / 2
+        let columnKeys: [NSButton] = modeKeys + [syncKey, autoKey]
+        for (index, button) in columnKeys.enumerated() {
+            button.frame = NSRect(x: column + CGFloat(index % 2) * (columnKey + m.gap), y: m.screen.minY + CGFloat(index / 2) * (m.rowKey + m.gap),
+                                  width: columnKey, height: m.rowKey)
+        }
+        let knobPitch = (width - m.knob.width) / 6
+        for (index, knob) in ([levelKnob] + knobs).enumerated() {
+            knob.frame = NSRect(x: CGFloat(index) * knobPitch, y: m.knobTop, width: m.knob.width, height: m.knob.height)
+        }
+        sceneKeys[0].frame = NSRect(x: 0, y: m.sceneTop, width: 70, height: 52)
+        sceneKeys[1].frame = NSRect(x: width - 70, y: m.sceneTop, width: 70, height: 52)
+        fader.frame = NSRect(x: 80, y: m.sceneTop + 2, width: width - 160, height: 48)
+        let trigWidth = (width - 15 * m.gap) / 16
+        for (trig, button) in trigKeys.enumerated() {
+            button.frame = NSRect(x: CGFloat(trig) * (trigWidth + m.gap), y: m.trigTop, width: trigWidth, height: m.trigHeight)
+        }
     }
 
     // MARK: Actions
@@ -149,9 +136,6 @@ final class OctaRemoteWindowController: NSWindowController {
     }
     @objc private func sceneKeyClicked(_ sender: NSButton) {
         state.trigMode = sender.tag == 0 ? .sceneA : .sceneB; refresh()
-    }
-    @objc private func transportClicked(_ sender: NSButton) {
-        send([UInt8(sender.tag)], describe: sender.tag == 0xFA ? "START" : "STOP")
     }
     /// CC 61 value 0 on every channel in use: the unit answers with its audio CC values (needs AUDIO CC OUT = INT+EXT).
     @objc private func requestClicked() {
@@ -265,15 +249,4 @@ final class OctaRemoteWindowController: NSWindowController {
             page: state.page, values: values,
             footer: link.isConnected ? (lastSent.isEmpty ? "CONNECTED" : lastSent) : "OCTATRACK NOT CONNECTED")
     }
-}
-
-private var octaRemoteController: OctaRemoteWindowController?
-
-/// Shows the Octatrack Remote window, creating it (and its MIDI client) on first use.
-func showOctaRemote() {
-    let controller = octaRemoteController ?? OctaRemoteWindowController()
-    octaRemoteController = controller
-    controller.showWindow(nil)
-    controller.window?.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
 }

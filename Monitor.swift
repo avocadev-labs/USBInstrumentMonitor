@@ -505,8 +505,6 @@ final class LaneControls: NSObject {
     var octaMIDIKeys: [NSButton] = []
     /// Square T1–T8 track keys (tag = the track's pair choice); state comes from `updateOctaPairLabels`.
     var octaTrackKeys: [NSButton] = []
-    /// Opens the Octatrack Remote window (MIDI control surface).
-    var octaRemoteKey: NSButton?
     /// Rytm only: the open internal view (PADS / RECORDER / MIXER), its header keys and the RECORDER view (made on first use).
     var rytmView = RytmView.pads
     /// PADS view PLAY | MUTE | CHRO | SCNE | PERF mode and the SCNE / PERF inspector (RytmMacroViews.swift).
@@ -540,15 +538,17 @@ final class LaneControls: NSObject {
     let octaMIDILabel = NSTextField(labelWithString: "MIDI tracks")
     /// Column header over the right (T5–T8) half of the mirrored grid; `channelLabel` heads the left half.
     let octaRightChannelLabel = NSTextField(labelWithString: "")
-    /// AUDIO / MIDI / SAMPLER page keys in the Octatrack header (tag = `octaPage`).
+    /// AUDIO / MIDI / SAMPLER / REMOTE page keys in the Octatrack header (tag = `octaPage`).
     var octaTabKeys: [NSButton] = []
-    /// Octatrack page: 0 = audio routing, 1 = MIDI tracks, 2 = sampler; first launch follows the old MIDI-page setting.
+    /// Octatrack page: 0 = audio routing, 1 = MIDI tracks, 2 = sampler, 3 = remote; first launch follows the old MIDI-page setting.
     var octaPage = monitorDefaults.object(forKey: "octaPage") as? Int ?? (monitorDefaults.bool(forKey: "octaShowsMIDI") ? 1 : 0) {
         didSet { monitorDefaults.set(octaPage, forKey: "octaPage") }
     }
     var octaShowsMIDI: Bool { octaPage == 1 }
     /// The SAMPLER page, created the first time it is shown (it scans the sample library).
     var octaSampler: OctaSamplerWorkspace?
+    /// The REMOTE page (Octatrack Remote), created the first time it is shown so its MIDI client opens only then.
+    var octaRemote: OctaRemoteSurface?
     var octaMIDITracks: Set<Int> = Set(monitorDefaults.array(forKey: "octaMIDITracks") as? [Int] ?? []) {
         didSet { monitorDefaults.set(octaMIDITracks.sorted(), forKey: "octaMIDITracks") }
     }
@@ -619,7 +619,6 @@ final class LaneControls: NSObject {
             buildOctaModeKeys(in: view)
             buildOctaMIDIKeys(in: view)
             buildOctaTrackKeys(in: view)
-            buildOctaRemoteKey(in: view)
             buildOctaTabs(in: view)
         }
         channelGrid.frame = NSRect(x: 24, y: 166, width: 560, height: 206)
@@ -1114,7 +1113,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
         menu.addItem(quit)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
     }
-    @objc func openOctaRemote() { showOctaRemote() }
+    /// Right-click "Octatrack Remote…": opens the Octatrack panel on its REMOTE tab.
+    @objc func openOctaRemote() {
+        guard let index = rows.firstIndex(where: { $0.preferred == "octa" }) else { return }
+        rows[index].octaPage = 3
+        rows[index].layoutOcta()
+        items[index].isVisible = true
+        showPopover(index)
+    }
     @objc func openOctaCard() { showOctaCard() }
     @objc func openChannels(_ sender: NSMenuItem) { showPopover(sender.tag) }
     func showPopover(_ index: Int) {
