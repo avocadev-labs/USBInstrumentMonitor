@@ -475,6 +475,7 @@ final class LaneControls: NSObject {
     var delugeKit: DelugeKitSection?
     var delugeSynth: DelugeSynthPage?
     var delugeParams: DelugeParamsWindowController?
+    var delugePreset: DelugePresetWindowController?
     var choices: [ChannelChoice] = []
     var selectedPair = 0
     var mono = false

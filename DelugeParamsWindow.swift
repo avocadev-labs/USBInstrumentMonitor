@@ -237,7 +237,7 @@ final class DelugeParamsWindowController: NSWindowController {
 func delugeParamsSelfTest() -> String {
     let link = DelugeFollowLink()
     let settings = DelugeFollowConfigReader { _ in false }
-    let editor = DelugeParamsEditor(link: link, settings: settings, enabler: DelugeFollowEnabler { _ in false })
+    let editor = DelugeParamsEditor(link: link, settings: settings, enabler: DelugeFollowEnabler(card: DelugeCard { _ in false }))
     precondition(DelugeParamsEditor.knobCount == 16 && DelugeParamsEditor.knobCount <= DelugeParamsLayout.columns * 2, "16 knobs, two rows")
     let saved = editor.group
     defer { editor.group = saved }

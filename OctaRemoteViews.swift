@@ -12,18 +12,21 @@ final class OctaRemoteKnob: NSView {
     var captionFont: NSFont?
     /// Called with every new value while turning.
     var onChange: ((Int) -> Void)?
+    /// The values the knob turns through; MIDI's 0–127 unless a page edits another scale (a Deluge preset's 0–50).
+    var range = 0...127 { didSet { needsDisplay = true } }
+    private var centre: Int { (range.lowerBound + range.upperBound + 1) / 2 }
     private var dragStart: (y: CGFloat, value: Int)?
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func turn(to newValue: Int) {
-        let clamped = max(0, min(127, newValue))
+        let clamped = max(range.lowerBound, min(range.upperBound, newValue))
         guard clamped != value else { return }
         value = clamped; onChange?(clamped)
     }
     override func mouseDown(with event: NSEvent) {
-        if event.modifierFlags.contains(.option) { turn(to: 64); return }
-        dragStart = (event.locationInWindow.y, value ?? 64)
+        if event.modifierFlags.contains(.option) { turn(to: centre); return }
+        dragStart = (event.locationInWindow.y, value ?? centre)
     }
     override func mouseDragged(with event: NSEvent) {
         guard let start = dragStart else { return }
@@ -35,7 +38,7 @@ final class OctaRemoteKnob: NSView {
     override func scrollWheel(with event: NSEvent) {
         let delta = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / 4 : event.scrollingDeltaY
         guard abs(delta) >= 0.5 else { return }
-        turn(to: (value ?? 64) + Int(delta.rounded()))
+        turn(to: (value ?? centre) + Int(delta.rounded()))
     }
     override func draw(_ dirtyRect: NSRect) {
         let side = min(bounds.width, bounds.height - 16)
@@ -53,7 +56,7 @@ final class OctaRemoteKnob: NSView {
         NSGradient(starting: NSColor(white: 0.2, alpha: 1), ending: NSColor(white: 0.04, alpha: 1))?.draw(in: body, angle: 90)
         NSColor(white: 1, alpha: 0.15).setStroke(); body.lineWidth = 1; body.stroke()
         if let value {
-            let end = start + sweep * CGFloat(value) / 127
+            let end = start + sweep * CGFloat(value - range.lowerBound) / CGFloat(max(1, range.count - 1))
             let arc = NSBezierPath(); arc.appendArc(withCenter: centre, radius: radius + 2, startAngle: start, endAngle: end)
             if pending { arc.setLineDash([3, 3], count: 2, phase: 0) }
             accent.withAlphaComponent(pending ? 0.55 : 1).setStroke(); arc.lineWidth = 3; arc.lineCapStyle = pending ? .butt : .round; arc.stroke()

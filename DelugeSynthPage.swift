@@ -79,6 +79,8 @@ final class DelugeSynthPage: NSView {
     var onTransport: ((Bool) -> Void)?
     /// Opens the Deluge Params window; set by the panel.
     var onParams: (() -> Void)?
+    /// Opens the Deluge Preset window; set by the panel.
+    var onPreset: (() -> Void)?
     private(set) var values = DelugeParamValues()
     private var burst = DelugeFeedbackBurst()
     private var lastFeedback: Date?
@@ -100,6 +102,7 @@ final class DelugeSynthPage: NSView {
     private let targetText = NSTextField(wrappingLabelWithString: "")
     private let readSettings = NSButton(title: "READ SETTINGS", target: nil, action: nil)
     private let paramsKey = NSButton(title: "PARAMS", target: nil, action: nil)
+    private let presetKey = NSButton(title: "PRESET", target: nil, action: nil)
     private let play = NSButton(title: "PLAY", target: nil, action: nil)
     private let playNote = NSTextField(wrappingLabelWithString: "")
     private let topKnob = OctaRemoteKnob()
@@ -148,6 +151,9 @@ final class DelugeSynthPage: NSView {
         applyDelugePad(paramsKey, fontSize: 9).lightColor = delugeRed
         paramsKey.target = self; paramsKey.action = #selector(paramsClicked)
         paramsKey.toolTip = "All 81 MIDI Follow parameters, by group, and ENABLE MIDI FOLLOW"
+        applyDelugePad(presetKey, fontSize: 9).lightColor = delugeRed
+        presetKey.target = self; presetKey.action = #selector(presetClicked)
+        presetKey.toolTip = "Edit a whole synth preset (oscillator / filter / LFO / FX types, envelopes) and save a copy to the card"
         let playCell = applyDelugePad(play, fontSize: 18, symbol: "play.fill")
         playCell.lightColor = delugeSignal
         play.target = self; play.action = #selector(playClicked)
@@ -168,7 +174,7 @@ final class DelugeSynthPage: NSView {
             return key
         }
         legend.stringValue = "Knob arcs: solid = value the Deluge sent back · dashed = sent from this Mac, not confirmed · none = unknown."
-        ([screenTitle, screen, previous, next, presetNote, targetTitle, songKey, clipKey, affectKey, targetText, readSettings, paramsKey,
+        ([screenTitle, screen, previous, next, presetNote, targetTitle, songKey, clipKey, affectKey, targetText, readSettings, paramsKey, presetKey,
           play, playNote, topKnob, bottomKnob, topValue, bottomValue, emptyBottom, keyboard, legend] + pairKeys).forEach(addSubview)
 
         mirror.wanted = { [weak self] in self?.isOnScreen ?? false }
@@ -187,6 +193,7 @@ final class DelugeSynthPage: NSView {
 
     @objc private func readSettingsClicked() { settings.reload() }
     @objc private func paramsClicked() { paramsKey.state = .off; onParams?() }
+    @objc private func presetClicked() { presetKey.state = .off; onPreset?() }
     @objc private func playClicked() {
         play.state = .off // only showTransport lights it
         onTransport?(machinePlaying != true)
@@ -335,6 +342,7 @@ final class DelugeSynthPage: NSView {
         targetTitle.frame = NSRect(x: column, y: 0, width: 120, height: 14)
         readSettings.frame = NSRect(x: right - 98, y: -7, width: 98, height: 26)
         paramsKey.frame = NSRect(x: right - 168, y: -7, width: 66, height: 26)
+        presetKey.frame = NSRect(x: right - 238, y: -7, width: 66, height: 26)
         songKey.frame = NSRect(x: column, y: 20, width: 58, height: 30)
         clipKey.frame = NSRect(x: column + 62, y: 20, width: 58, height: 30)
         affectKey.frame = NSRect(x: column + 124, y: 20, width: right - column - 124, height: 30)

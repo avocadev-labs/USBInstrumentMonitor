@@ -273,15 +273,17 @@ extension LaneControls {
     func installDelugeInstrument(in view: NSView) {
         let link = DelugeFollowLink()
         let kit = DelugeKitSection(link: link), synth = DelugeSynthPage(link: link)
-        let enabler = DelugeFollowEnabler(send: { [weak link] in link?.sendSysEx($0) ?? false })
+        let card = DelugeCard(send: { [weak link] in link?.sendSysEx($0) ?? false })
+        let enabler = DelugeFollowEnabler(card: card)
         let params = DelugeParamsWindowController(editor: DelugeParamsEditor(link: link, settings: synth.settings, enabler: enabler))
+        let preset = DelugePresetWindowController(editor: DelugePresetEditor(card: card))
         let editor = params.editor
         link.ccReceived = { [weak kit, weak synth, weak link] channel, cc, value in
             if channel == link?.channel { kit?.show(cc: cc, value: value) }
             synth?.received(channel: channel, cc: cc, value: value)
             editor.received(channel: channel, cc: cc, value: value)
         }
-        link.sysexReceived = { [weak synth] in synth?.mirror.receive($0); synth?.settings.receive($0); enabler.receive($0) }
+        link.sysexReceived = { [weak synth] in synth?.mirror.receive($0); synth?.settings.receive($0); card.receive($0) }
         link.connectionChanged = { [weak kit, weak synth] connected in
             kit?.showChannel(); synth?.connectionChanged(connected)
             editor.forgetValues()
@@ -297,8 +299,9 @@ extension LaneControls {
             if enabler.state == .needsRestart { synth?.settings.reload() }
         }
         synth.onParams = { params.show() }
+        synth.onPreset = { preset.show() }
         kit.onParams = { params.show() }
-        delugeParams = params
+        delugeParams = params; delugePreset = preset
         link.start()
         synth.onTransport = { [weak self] start in self?.sendTransport(tag: start ? 0 : 2) }
         [synth, kit].forEach(view.addSubview)
@@ -360,7 +363,7 @@ func delugeRenderInstrument(to folder: URL) {
     try? bitmap.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("deluge-instrument.png"))
     print("rendered deluge-instrument.png")
 
-    let editor = DelugeParamsEditor(link: link, settings: synth.settings, enabler: DelugeFollowEnabler { _ in false })
+    let editor = DelugeParamsEditor(link: link, settings: synth.settings, enabler: DelugeFollowEnabler(card: DelugeCard { _ in false }))
     let params = DelugeParamsWindowController(editor: editor)
     let savedGroup = editor.group
     editor.group = .arp; editor.showGroup()
@@ -373,6 +376,21 @@ func delugeRenderInstrument(to folder: URL) {
         print("rendered deluge-params.png")
     }
     editor.group = savedGroup
+
+    let presetEditor = DelugePresetEditor(card: DelugeCard { _ in false })
+    let presetWindow = DelugePresetWindowController(editor: presetEditor)
+    let savedSection = presetEditor.section
+    let sample = "<sound mode=\"subtractive\" lpfMode=\"24dB\" filterRoute=\"H2L\"><defaultParams lpfFrequency=\"0x10000000\" "
+        + "lpfResonance=\"0xA2000000\" hpfFrequency=\"0x80000000\" hpfResonance=\"0x80000000\" lpfMorph=\"0x80000000\"/></sound>"
+    presetEditor.load(Data(sample.utf8), from: .file(URL(fileURLWithPath: "/RENDER/03 - INIT SAW.XML")))
+    presetEditor.section = .filter; presetEditor.showSection()
+    if let view = presetWindow.window?.contentView, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+        view.layoutSubtreeIfNeeded()
+        view.cacheDisplay(in: view.bounds, to: image)
+        try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("deluge-preset.png"))
+        print("rendered deluge-preset.png")
+    }
+    presetEditor.section = savedSection
 }
 
 /// A 128 × 48 frame with `lines` drawn in the system font, for the render harness only (never shown as the Deluge's screen).
