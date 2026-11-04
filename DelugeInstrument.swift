@@ -115,7 +115,11 @@ final class DelugeFollowLink {
         if pinger != nil { health.ports(found: connected).forEach { sendSysEx($0) } }
     }
     private func ping() { health.tick().forEach { sendSysEx($0) } }
-    func note(_ note: Int, on: Bool) { sendMIDIBytes(delugeNoteMessage(note, on: on, channel: channel), port: output, to: destination) }
+    func note(_ note: Int, on: Bool) { self.note(note, on: on, channel: channel) }
+    /// A note on a channel other than Follow A (the MIDI page's learned commands).
+    func note(_ note: Int, on: Bool, channel: Int) {
+        sendMIDIBytes(delugeNoteMessage(note, on: on, channel: channel), port: output, to: destination)
+    }
     func cc(_ cc: UInt8, value: Int) {
         guard repeats.shouldSend(channel: channel, cc: cc, value: value, at: ProcessInfo.processInfo.systemUptime) else { return }
         sendMIDIBytes(delugeCCMessage(cc, value: value, channel: channel), port: output, to: destination)
@@ -272,7 +276,7 @@ extension LaneControls {
     /// Adds the SYNTH and KIT pages; both share one MIDI link. PLAY on the SYNTH page uses the panel's transport.
     func installDelugeInstrument(in view: NSView) {
         let link = DelugeFollowLink()
-        let kit = DelugeKitSection(link: link), synth = DelugeSynthPage(link: link)
+        let kit = DelugeKitSection(link: link), synth = DelugeSynthPage(link: link), commands = DelugeCommandsSection(link: link)
         let card = DelugeCard(send: { [weak link] in link?.sendSysEx($0) ?? false })
         let enabler = DelugeFollowEnabler(card: card)
         let params = DelugeParamsWindowController(editor: DelugeParamsEditor(link: link, settings: synth.settings, enabler: enabler))
@@ -304,8 +308,8 @@ extension LaneControls {
         delugeParams = params; delugePreset = preset
         link.start()
         synth.onTransport = { [weak self] start in self?.sendTransport(tag: start ? 0 : 2) }
-        [synth, kit].forEach(view.addSubview)
-        delugeKit = kit; delugeSynth = synth
+        [synth, kit, commands].forEach(view.addSubview)
+        delugeKit = kit; delugeSynth = synth; delugeCommands = commands
     }
 }
 
@@ -391,6 +395,20 @@ func delugeRenderInstrument(to folder: URL) {
         print("rendered deluge-preset.png")
     }
     presetEditor.section = savedSection
+
+    let commands = DelugeCommandsSection(link: link)
+    let commandsPanel = OctaPanelView(frame: NSRect(x: 0, y: 0, width: width, height: DelugeCommandsSection.height + 40))
+    commandsPanel.baseColor = delugeCharcoal
+    commands.frame = NSRect(x: 20, y: 20, width: width - 40, height: DelugeCommandsSection.height)
+    commandsPanel.addSubview(commands)
+    let commandsWindow = NSWindow(contentRect: commandsPanel.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    commandsWindow.appearance = NSAppearance(named: .darkAqua); commandsWindow.contentView = commandsPanel
+    commandsPanel.layoutSubtreeIfNeeded()
+    if let image = commandsPanel.bitmapImageRepForCachingDisplay(in: commandsPanel.bounds) {
+        commandsPanel.cacheDisplay(in: commandsPanel.bounds, to: image)
+        try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("deluge-commands.png"))
+        print("rendered deluge-commands.png")
+    }
 }
 
 /// A 128 × 48 frame with `lines` drawn in the system font, for the render harness only (never shown as the Deluge's screen).
