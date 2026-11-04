@@ -474,6 +474,7 @@ final class LaneControls: NSObject {
     /// KIT section and SYNTH page; both play the clip selected on the Deluge via MIDI Follow.
     var delugeKit: DelugeKitSection?
     var delugeSynth: DelugeSynthPage?
+    var delugeParams: DelugeParamsWindowController?
     var choices: [ChannelChoice] = []
     var selectedPair = 0
     var mono = false

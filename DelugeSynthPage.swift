@@ -8,32 +8,21 @@ import Cocoa
 // What the installed firmware can't do remotely (load presets, select a clip, press SONG / CLIP / AFFECT ENTIRE) is shown
 // disabled, with the reason, instead of being imitated.
 
-/// One synth parameter: its knob caption, its name in MIDIFollow.XML `<cc_mappings>` and the firmware's default CC
-/// (src/deluge/io/midi/midi_follow.cpp `initDefaultMappings`).
-struct DelugeSynthParam: Equatable {
-    let caption: String
-    let fileName: String
-    let defaultCC: UInt8
-
-    /// The CC the Deluge maps to this parameter: its card file when read, else the firmware default.
-    func cc(in config: DelugeFollowConfig?) -> UInt8 {
-        guard let config else { return defaultCC }
-        // A file that lists mappings but not this one means the user unmapped it.
-        if config.ccByParam.isEmpty { return defaultCC }
-        return config.ccByParam[fileName].map { UInt8($0) } ?? 0xFF
-    }
-}
-
+/// The page's knobs, taken from the Follow table (DelugeFollowParams.swift) with the page's shorter captions.
 enum DelugeSynthParams {
-    static let level = DelugeSynthParam(caption: "LEVEL", fileName: "volumePostFX", defaultCC: 7)
-    static let pan = DelugeSynthParam(caption: "PAN", fileName: "pan", defaultCC: 10)
-    static let cutoff = DelugeSynthParam(caption: "CUTOFF", fileName: "lpfFrequency", defaultCC: 74)
-    static let resonance = DelugeSynthParam(caption: "RESONANCE", fileName: "lpfResonance", defaultCC: 71)
-    static let fm1 = DelugeSynthParam(caption: "FM MOD 1", fileName: "modulator1Volume", defaultCC: 54)
-    static let fm2 = DelugeSynthParam(caption: "FM MOD 2", fileName: "modulator2Volume", defaultCC: 56)
-    static let attack = DelugeSynthParam(caption: "ATTACK", fileName: "env1Attack", defaultCC: 73)
-    static let release = DelugeSynthParam(caption: "RELEASE", fileName: "env1Release", defaultCC: 72)
-    static let delayTime = DelugeSynthParam(caption: "DELAY TIME", fileName: "delayRate", defaultCC: 53)
+    private static func knob(_ fileName: String, _ caption: String? = nil) -> DelugeSynthParam {
+        let param = DelugeFollowParams.named(fileName)
+        return DelugeSynthParam(caption: caption ?? param.caption, fileName: param.fileName, defaultCC: param.defaultCC, group: param.group)
+    }
+    static let level = knob("volumePostFX")
+    static let pan = knob("pan")
+    static let cutoff = knob("lpfFrequency")
+    static let resonance = knob("lpfResonance")
+    static let fm1 = knob("modulator1Volume")
+    static let fm2 = knob("modulator2Volume")
+    static let attack = knob("env1Attack", "ATTACK")
+    static let release = knob("env1Release", "RELEASE")
+    static let delayTime = knob("delayRate")
 
     /// The selectable knob pairs, top knob first.
     static let pairs: [(top: DelugeSynthParam, bottom: DelugeSynthParam?)] = [
@@ -88,6 +77,8 @@ final class DelugeSynthPage: NSView {
     let settings: DelugeFollowConfigReader
     /// Sends Start (true) or Stop (false); set by the panel, which owns the transport.
     var onTransport: ((Bool) -> Void)?
+    /// Opens the Deluge Params window; set by the panel.
+    var onParams: (() -> Void)?
     private(set) var values = DelugeParamValues()
     private var burst = DelugeFeedbackBurst()
     private var lastFeedback: Date?
@@ -108,6 +99,7 @@ final class DelugeSynthPage: NSView {
     private let affectKey = NSButton(title: "AFFECT ENTIRE", target: nil, action: nil)
     private let targetText = NSTextField(wrappingLabelWithString: "")
     private let readSettings = NSButton(title: "READ SETTINGS", target: nil, action: nil)
+    private let paramsKey = NSButton(title: "PARAMS", target: nil, action: nil)
     private let play = NSButton(title: "PLAY", target: nil, action: nil)
     private let playNote = NSTextField(wrappingLabelWithString: "")
     private let topKnob = OctaRemoteKnob()
@@ -153,6 +145,9 @@ final class DelugeSynthPage: NSView {
         applyDelugePad(readSettings, fontSize: 9)
         readSettings.target = self; readSettings.action = #selector(readSettingsClicked)
         readSettings.toolTip = "Read the Deluge's MIDI Follow settings from its card (\(DelugeFollowFile.path))"
+        applyDelugePad(paramsKey, fontSize: 9).lightColor = delugeRed
+        paramsKey.target = self; paramsKey.action = #selector(paramsClicked)
+        paramsKey.toolTip = "All 81 MIDI Follow parameters, by group, and ENABLE MIDI FOLLOW"
         let playCell = applyDelugePad(play, fontSize: 18, symbol: "play.fill")
         playCell.lightColor = delugeSignal
         play.target = self; play.action = #selector(playClicked)
@@ -173,7 +168,7 @@ final class DelugeSynthPage: NSView {
             return key
         }
         legend.stringValue = "Knob arcs: solid = value the Deluge sent back · dashed = sent from this Mac, not confirmed · none = unknown."
-        ([screenTitle, screen, previous, next, presetNote, targetTitle, songKey, clipKey, affectKey, targetText, readSettings,
+        ([screenTitle, screen, previous, next, presetNote, targetTitle, songKey, clipKey, affectKey, targetText, readSettings, paramsKey,
           play, playNote, topKnob, bottomKnob, topValue, bottomValue, emptyBottom, keyboard, legend] + pairKeys).forEach(addSubview)
 
         mirror.wanted = { [weak self] in self?.isOnScreen ?? false }
@@ -191,6 +186,7 @@ final class DelugeSynthPage: NSView {
     // MARK: outgoing
 
     @objc private func readSettingsClicked() { settings.reload() }
+    @objc private func paramsClicked() { paramsKey.state = .off; onParams?() }
     @objc private func playClicked() {
         play.state = .off // only showTransport lights it
         onTransport?(machinePlaying != true)
@@ -231,6 +227,7 @@ final class DelugeSynthPage: NSView {
         values.forgetAll(); lastFeedback = nil; lastContextChange = nil; selectedTrack = nil
         showPair(); showTarget()
     }
+    func linkStateChanged() { showTarget() }
     func connectionChanged(_ connected: Bool) {
         forgetValues()
         if connected, isOnScreen { settings.reload() }
@@ -298,7 +295,8 @@ final class DelugeSynthPage: NSView {
         }
     }
     private func showTarget() {
-        var lines = ["Sends on MIDI Follow A, ch \(link.channel). Notes → the clip last opened on the Deluge; knobs → the clip open, "
+        var lines = [link.summary,
+                     "Sends on MIDI Follow A, ch \(link.channel). Notes → the clip last opened on the Deluge; knobs → the clip open, "
                      + "or the one held in SONG view."]
         switch settings.state {
         case .idle: lines.append("Deluge settings not read yet.")
@@ -310,7 +308,7 @@ final class DelugeSynthPage: NSView {
                 lines.append("Deluge listens on A = ch \(channel) (read \(time)). "
                              + (config.feedsBackOnA ? "Feedback on A: knobs show its values." : "Feedback is off for A: knob values are only what this Mac sent."))
             } else {
-                lines.append("MIDI Follow channel A is not set on the Deluge (read \(time)): nothing sent here reaches it.")
+                lines.append("MIDI Follow is OFF on the Deluge (read \(time)): nothing sent here reaches it. Press PARAMS › ENABLE MIDI FOLLOW.")
             }
         }
         if let selected = selectedTrack, Date().timeIntervalSince(selected.at) < 30 {
@@ -336,6 +334,7 @@ final class DelugeSynthPage: NSView {
         let column: CGFloat = 284
         targetTitle.frame = NSRect(x: column, y: 0, width: 120, height: 14)
         readSettings.frame = NSRect(x: right - 98, y: -7, width: 98, height: 26)
+        paramsKey.frame = NSRect(x: right - 168, y: -7, width: 66, height: 26)
         songKey.frame = NSRect(x: column, y: 20, width: 58, height: 30)
         clipKey.frame = NSRect(x: column + 62, y: 20, width: 58, height: 30)
         affectKey.frame = NSRect(x: column + 124, y: 20, width: right - column - 124, height: 30)
