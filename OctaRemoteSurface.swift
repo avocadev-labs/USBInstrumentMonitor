@@ -13,9 +13,11 @@ private enum RemoteMetrics {
 /// Lives in the Octatrack panel's REMOTE tab, whose shared transport row under it plays and stops the unit;
 /// built on first use, so its MIDI client opens only once the tab is shown.
 final class OctaRemoteSurface: NSObject {
-    static let height: CGFloat = 538
-    /// Section rules under the screen block and above the trig row, as distances from the surface top.
-    static let dividerTops: [CGFloat] = [290, 474]
+    /// Top of the unit-setup lines under the trig row (three lines of 15 pt pixel font).
+    private static let setupTop = RemoteMetrics.trigTop + RemoteMetrics.trigHeight + 20
+    static let height: CGFloat = setupTop + 66
+    /// Section rules under the screen block, above the trig row and above the setup lines, as distances from the surface top.
+    static let dividerTops: [CGFloat] = [290, 474, setupTop - 10]
     let view = OctaFlippedView()
     private let link = OctaRemoteLink()
     private var state = OctaRemoteState()
@@ -72,7 +74,7 @@ final class OctaRemoteSurface: NSObject {
         return button
     }
     private func buildViews() {
-        setupLabel.font = octaFont(10); setupLabel.textColor = .secondaryLabelColor
+        setupLabel.font = octaFont(15); setupLabel.textColor = .secondaryLabelColor
         view.addSubview(setupLabel)
         cardKey = key("CARD", #selector(cardClicked), tag: 0, fontSize: 10)
         view.addSubview(screen)
@@ -108,7 +110,7 @@ final class OctaRemoteSurface: NSObject {
     func layout(width: CGFloat) {
         let m = RemoteMetrics.self
         view.setFrameSize(NSSize(width: width, height: Self.height))
-        setupLabel.frame = NSRect(x: 0, y: 0, width: width - 98, height: 36)
+        setupLabel.frame = NSRect(x: 0, y: Self.setupTop, width: width, height: Self.height - Self.setupTop)
         cardKey.frame = NSRect(x: width - 86, y: 0, width: 86, height: 36)
         screen.frame = m.screen
         for (track, button) in trackKeys.enumerated() {
@@ -284,8 +286,8 @@ final class OctaRemoteSurface: NSObject {
             .map { (1...16).contains($0) ? $0 : nil }
         channels.tracks = autoOnly ? Array(repeating: nil, count: 8) : stored ?? (1...8).map { $0 }
         setupLabel.stringValue = octaPixelText(autoOnly
-            ? "AUTO CH \(channels.auto): every message reaches the unit's ACTIVE track only. Set PROJECT > MIDI > CHANNELS T1–T8 = 1–8 and turn AUTO CH off for per-track control."
-            : "Unit setup: CHANNELS T1–T8 = 1–8, AUTO \(channels.auto) · CONTROL: AUDIO CC IN on, CC OUT INT+EXT · SYNC: PROG CH RECEIVE on.")
+            ? "AUTO CH \(channels.auto): every message reaches the unit's ACTIVE track only.\nFor per-track control set PROJECT > MIDI > CHANNELS T1–T8 = 1–8\nand turn AUTO CH off."
+            : "CHANNELS: T1–T8 = 1–8, AUTO \(channels.auto)\nCONTROL: AUDIO CC IN on, AUDIO CC OUT INT+EXT\nSYNC: PROG CH SEND + RECEIVE on")
     }
     private func refresh() {
         let track = state.selectedTrack
