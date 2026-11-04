@@ -24,13 +24,21 @@ final class OctaRemoteSurface: NSObject {
     private var autoOnly = monitorDefaults.bool(forKey: "octaRemoteAutoOnly") {
         didSet { monitorDefaults.set(autoOnly, forKey: "octaRemoteAutoOnly"); applyChannels() }
     }
-    /// Value of scene 1 in CC 55/56; the community reports both 0 and 1, so it is a setting until checked on the unit.
-    private let sceneOffset = monitorDefaults.integer(forKey: "octaRemoteSceneOffset")
+    /// Value of scene 1 in CC 55/56. The firmware clamps 0…15 (octabam disassembly), so 0; kept a setting until checked on the unit.
+    private var sceneOffset = monitorDefaults.integer(forKey: "octaRemoteSceneOffset") {
+        didSet { monitorDefaults.set(sceneOffset, forKey: "octaRemoteSceneOffset") }
+    }
     private var lastSent = ""
+    private var log = OctaMIDILog()
+    /// MON key: the screen lists the last messages in and out instead of the page values.
+    private var showMonitor = false
+    /// Uptimes of the last message in, out and clock tick, for the IN / OUT / CLK lamps.
+    private var lastIn: TimeInterval = 0, lastOut: TimeInterval = 0, lastClock: TimeInterval = 0
+    private var lampRefreshPending = false
 
     private let screen = OctaRemoteScreen()
     private let setupLabel = NSTextField(wrappingLabelWithString: "")
-    private var cardKey: NSButton!, syncKey: NSButton!, autoKey: NSButton!
+    private var cardKey: NSButton!, syncKey: NSButton!, autoKey: NSButton!, portKey: NSButton!, monitorKey: NSButton!
     private var trackKeys: [NSButton] = [], pageKeys: [NSButton] = [], modeKeys: [NSButton] = [], trigKeys: [NSButton] = []
     private var knobs: [OctaRemoteKnob] = []
     private let levelKnob = OctaRemoteKnob()
@@ -41,9 +49,13 @@ final class OctaRemoteSurface: NSObject {
         super.init()
         let auto = monitorDefaults.integer(forKey: "octaRemoteAutoChannel")
         if (1...16).contains(auto) { channels.auto = auto; channels.program = auto }
+        let programSend = monitorDefaults.integer(forKey: "octaRemoteProgramSendChannel")
+        channels.programSend = (1...16).contains(programSend) ? programSend : nil
         buildViews()
         applyChannels()
         link.onMessage = { [weak self] message in self?.receive(message) }
+        link.onSent = { [weak self] bytes in self?.logSent(bytes) }
+        link.onClock = { [weak self] in self?.lastClock = ProcessInfo.processInfo.systemUptime; self?.flashLamps() }
         link.onConnection = { [weak self] _ in self?.refresh() }
         refresh()
     }
@@ -73,6 +85,10 @@ final class OctaRemoteSurface: NSObject {
         modeKeys = OctaRemoteTrigMode.allCases.map { key($0.title, #selector(modeClicked(_:)), tag: $0.rawValue, fontSize: 10) }
         syncKey = key("SYNC", #selector(requestClicked), tag: 0, fontSize: 10)
         autoKey = key("AUTO CH", #selector(autoClicked), tag: 0, fontSize: 10)
+        portKey = key("PORT", #selector(portClicked), tag: 0, fontSize: 10)
+        portKey.toolTip = "MIDI IN / OUT ports (AUTO = OctaBAM USB, or a DIN interface), Offline, PROG CH SEND channel, scene value"
+        monitorKey = key("MON", #selector(monitorClicked), tag: 0, fontSize: 10)
+        monitorKey.toolTip = "MIDI monitor on the screen: the last messages in and out (clock is shown by the CLK lamp)"
         levelKnob.caption = "LEVEL"
         levelKnob.onChange = { [weak self] value in self?.sendLevel(value) }
         view.addSubview(levelKnob)
@@ -102,9 +118,9 @@ final class OctaRemoteSurface: NSObject {
         for (index, button) in pageKeys.enumerated() {
             button.frame = NSRect(x: m.screen.minX + CGFloat(index) * 67, y: m.screen.maxY + 12, width: 64, height: m.rowKey)
         }
-        // Right column: the six trig-mode keys in pairs, then SYNC / AUTO CH.
+        // Right column: the six trig-mode keys in pairs, then SYNC / AUTO CH and PORT / MON.
         let column = m.screen.maxX + 16 + m.trackKey + 16, columnKey = (width - column - m.gap) / 2
-        let columnKeys: [NSButton] = modeKeys + [syncKey, autoKey]
+        let columnKeys: [NSButton] = modeKeys + [syncKey, autoKey, portKey, monitorKey]
         for (index, button) in columnKeys.enumerated() {
             button.frame = NSRect(x: column + CGFloat(index % 2) * (columnKey + m.gap), y: m.screen.minY + CGFloat(index / 2) * (m.rowKey + m.gap),
                                   width: columnKey, height: m.rowKey)
@@ -143,6 +159,46 @@ final class OctaRemoteSurface: NSObject {
         used.forEach { send(OctaRemoteMessage.cc(OctaRemoteCC.sendRequest, 0, channel: $0), describe: "SYNC REQUEST") }
     }
     @objc private func cardClicked() { showOctaCard() }
+    @objc private func monitorClicked() { showMonitor.toggle(); refresh() }
+    /// PORT menu: MIDI IN and OUT (AUTO = OctaBAM USB by name, or any port, e.g. a DIN interface), Offline,
+    /// the unit's PROG CH SEND channel and the scene-1 value.
+    @objc private func portClicked() {
+        let menu = NSMenu(), choice = link.choice
+        func item(_ title: String, checked: Bool, _ apply: @escaping (inout OctaMIDIPortChoice) -> Void) -> NSMenuItem {
+            OctaRemoteMenuItem(title, checked: checked) { [weak self] in
+                guard let self else { return }
+                var next = self.link.choice; apply(&next); self.link.choice = next; self.refresh()
+            }
+        }
+        for (title, endpoints, current, isInput) in [("MIDI IN (from the Octatrack)", OctaMIDIPorts.sources, choice.source, true),
+                                                    ("MIDI OUT (to the Octatrack)", OctaMIDIPorts.destinations, choice.destination, false)] {
+            let header = NSMenuItem(title: title, action: nil, keyEquivalent: ""); header.isEnabled = false
+            menu.addItem(header)
+            menu.addItem(item("AUTO · OctaBAM USB", checked: current == nil) { isInput ? ($0.source = nil) : ($0.destination = nil) })
+            for endpoint in endpoints {
+                let id = OctaMIDIPorts.uniqueID(endpoint)
+                menu.addItem(item(OctaMIDIPorts.label(endpoint), checked: current == id) { isInput ? ($0.source = id) : ($0.destination = id) })
+            }
+        }
+        menu.addItem(.separator())
+        menu.addItem(item("Offline · send nothing to the Octatrack", checked: choice.offline) { $0.offline.toggle() })
+        menu.addItem(.separator())
+        let program = NSMenuItem(title: "PROG CH SEND channel (pattern reports)", action: nil, keyEquivalent: ""), programMenu = NSMenu()
+        for channel in [0] + Array(1...16) {
+            programMenu.addItem(OctaRemoteMenuItem(channel == 0 ? "AUTO · lowest track channel (\(channels.programSendChannel))" : "\(channel)",
+                                                   checked: (channels.programSend ?? 0) == channel) { [weak self] in
+                monitorDefaults.set(channel, forKey: "octaRemoteProgramSendChannel")
+                self?.channels.programSend = channel == 0 ? nil : channel; self?.refresh()
+            })
+        }
+        program.submenu = programMenu; menu.addItem(program)
+        let scene = NSMenuItem(title: "Scene 1 = CC 55/56 value", action: nil, keyEquivalent: ""), sceneMenu = NSMenu()
+        for offset in [0, 1] {
+            sceneMenu.addItem(OctaRemoteMenuItem("\(offset)", checked: sceneOffset == offset) { [weak self] in self?.sceneOffset = offset; self?.refresh() })
+        }
+        scene.submenu = sceneMenu; menu.addItem(scene)
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: portKey.bounds.maxY), in: portKey)
+    }
     @objc private func autoClicked() { autoOnly.toggle(); refresh() }
     @objc private func trigClicked(_ sender: NSButton) {
         let trig = sender.tag
@@ -154,7 +210,7 @@ final class OctaRemoteSurface: NSObject {
                 self?.link.send(OctaRemoteMessage.note(note, on: false, channel: channel))
             }
         case .pattern:
-            state.pattern = trig
+            state.pattern = trig; state.noteSent(.pattern)
             send(OctaRemoteMessage.pattern(bank: state.bank, pattern: trig, channel: channels.program),
                  describe: "PATTERN \(OctaRemoteMessage.patternName(bank: state.bank, pattern: trig))")
         case .bank:
@@ -164,6 +220,7 @@ final class OctaRemoteSurface: NSObject {
         case .sceneA, .sceneB:
             let isA = state.trigMode == .sceneA
             if isA { state.sceneA = trig } else { state.sceneB = trig }
+            state.noteSent(isA ? .sceneA : .sceneB)
             sendGlobal(isA ? OctaRemoteCC.sceneA : OctaRemoteCC.sceneB, trig + sceneOffset)
         }
         refresh()
@@ -172,26 +229,41 @@ final class OctaRemoteSurface: NSObject {
     // MARK: Sending
 
     private func send(_ bytes: [UInt8], describe: String) {
-        lastSent = link.send(bytes) ? describe : "NOT SENT · OCTATRACK NOT CONNECTED"
+        lastSent = link.send(bytes) ? describe : link.choice.offline ? "OFFLINE · NOT SENT" : "NOT SENT · NO MIDI OUT PORT"
         refresh()
+    }
+    private func logSent(_ bytes: [UInt8]) {
+        OctaRemoteParser.decode(bytes).forEach { log.add($0, outgoing: true) }
+        lastOut = ProcessInfo.processInfo.systemUptime; flashLamps()
+    }
+    /// Redraws now and once more after the lamp hold time, so IN / OUT / CLK go dark again; one pending redraw at a time.
+    private func flashLamps() {
+        if showMonitor || !lampRefreshPending { refresh() }
+        guard !lampRefreshPending else { return }
+        lampRefreshPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + OctaRemoteScreen.lampHold + 0.05) { [weak self] in
+            self?.lampRefreshPending = false; self?.refresh()
+        }
     }
     private func sendKnob(_ index: Int, _ value: Int) {
         let track = state.selectedTrack, channel = channels.channel(for: track), cc = state.page.firstCC + UInt8(index)
         state.knobs[track][state.page.rawValue][index] = value
+        state.noteSent(.knob(track: track, page: state.page.rawValue, knob: index))
         send(OctaRemoteMessage.cc(cc, value, channel: channel), describe: "ch\(channel) CC\(cc) = \(value)")
     }
     private func sendLevel(_ value: Int) {
         let channel = channels.channel(for: state.selectedTrack)
         state.levels[state.selectedTrack] = value
+        state.noteSent(.level(track: state.selectedTrack))
         send(OctaRemoteMessage.cc(OctaRemoteCC.level, value, channel: channel), describe: "ch\(channel) LEVEL = \(value)")
     }
     /// Crossfader and scene slots are global; the unit takes them on the auto channel.
     private func sendGlobal(_ cc: UInt8, _ value: Int) {
-        if cc == OctaRemoteCC.crossfader { state.crossfader = value }
+        if cc == OctaRemoteCC.crossfader { state.crossfader = value; state.noteSent(.crossfader) }
         send(OctaRemoteMessage.cc(cc, value, channel: channels.auto), describe: "ch\(channels.auto) CC\(cc) = \(value)")
     }
     private func toggleMute(_ track: Int) {
-        state.muted[track].toggle()
+        state.muted[track].toggle(); state.noteSent(.mute(track: track))
         let channel = channels.channel(for: track)
         send(OctaRemoteMessage.cc(OctaRemoteCC.mute, state.muted[track] ? 127 : 0, channel: channel),
              describe: "T\(track + 1) \(state.muted[track] ? "MUTED" : "UNMUTED")")
@@ -200,7 +272,9 @@ final class OctaRemoteSurface: NSObject {
     // MARK: Feedback and display
 
     private func receive(_ message: OctaRemoteIncoming) {
-        guard state.apply(message, channels: channels) else { return }
+        log.add(message, outgoing: false)
+        lastIn = ProcessInfo.processInfo.systemUptime; flashLamps()
+        guard state.apply(message, channels: channels, sceneOffset: sceneOffset) else { return }
         if case let .control(channel, number, value) = message { lastSent = "IN ch\(channel) CC\(number) = \(value)" }
         if case let .program(_, number) = message { lastSent = "IN PROGRAM \(number)" }
         refresh()
@@ -223,6 +297,8 @@ final class OctaRemoteSurface: NSObject {
         modeKeys.forEach { setOctaLit($0, $0.tag == state.trigMode.rawValue) }
         sceneKeys.forEach { setOctaLit($0, ($0.tag == 0 && state.trigMode == .sceneA) || ($0.tag == 1 && state.trigMode == .sceneB)) }
         setOctaLit(autoKey, autoOnly)
+        setOctaLit(monitorKey, showMonitor)
+        setOctaLit(portKey, link.choice.offline || link.choice.source != nil || link.choice.destination != nil)
         for button in trigKeys {
             let trig = button.tag
             let lit: Bool
@@ -238,15 +314,46 @@ final class OctaRemoteSurface: NSObject {
             button.isEnabled = state.trigMode != .mute || trig < 8
         }
         let values = state.knobs[track][state.page.rawValue]
+        // Dashed arc = the value the remote sent, not yet reported back by the unit (stock firmware never confirms it).
         for (index, knob) in knobs.enumerated() {
             knob.value = values[index]; knob.caption = state.page.knobLabels[index]
+            knob.pending = values[index] != nil && !state.isConfirmed(.knob(track: track, page: state.page.rawValue, knob: index))
         }
         levelKnob.value = state.levels[track]
+        levelKnob.pending = state.levels[track] != nil && !state.isConfirmed(.level(track: track))
         fader.value = state.crossfader
-        let channel = channels.channel(for: track)
+        let channel = channels.channel(for: track), now = ProcessInfo.processInfo.systemUptime
+        let lamps = [now - lastIn, now - lastOut, now - lastClock].map { $0 < OctaRemoteScreen.lampHold }
         screen.content = .init(
             header: "T\(track + 1) · CH \(channel)\(channels.tracks[track] == nil ? " AUTO" : "") · \(OctaRemoteMessage.patternName(bank: state.bank, pattern: state.pattern)) · SCN \(state.sceneA + 1)/\(state.sceneB + 1)",
             page: state.page, values: values,
-            footer: link.isConnected ? (lastSent.isEmpty ? "CONNECTED" : lastSent) : "OCTATRACK NOT CONNECTED")
+            footer: connectionText(),
+            lamps: (lamps[0], lamps[1], lamps[2]),
+            monitor: showMonitor ? log.entries.map { "\($0.outgoing ? "OUT" : "IN ") \($0.text)" } : nil)
     }
+    /// Footer: last message while connected, otherwise which side is missing and why.
+    private func connectionText() -> String {
+        if link.choice.offline { return "OFFLINE · SENDING NOTHING" + (link.isListening ? " · IN " + link.inputLabel : "") }
+        switch (link.isListening, link.isConnected) {
+        case (true, true): return lastSent.isEmpty ? link.outputLabel : lastSent
+        case (false, true): return "NO MIDI IN · OUT " + link.outputLabel
+        case (true, false): return "NO MIDI OUT · IN " + link.inputLabel
+        case (false, false):
+            let picked = link.choice.source != nil || link.choice.destination != nil
+            return picked ? "PICKED PORT ABSENT · PORT > AUTO FOR USB" : "OCTATRACK NOT CONNECTED"
+        }
+    }
+}
+
+/// Menu item that runs a closure; the PORT menu builds one per port and setting.
+private final class OctaRemoteMenuItem: NSMenuItem {
+    private let run: () -> Void
+    init(_ title: String, checked: Bool, run: @escaping () -> Void) {
+        self.run = run
+        super.init(title: title, action: #selector(fire), keyEquivalent: "")
+        target = self
+        state = checked ? .on : .off
+    }
+    required init(coder: NSCoder) { fatalError("not used") }
+    @objc private func fire() { run() }
 }

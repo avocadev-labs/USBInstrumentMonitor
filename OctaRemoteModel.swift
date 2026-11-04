@@ -55,6 +55,11 @@ struct OctaRemoteChannels: Equatable {
     var auto = 10
     /// Program Change receive channel; the auto channel also works outside MIDI mode.
     var program = 10
+    /// PROG CH SEND channel the unit announces pattern changes on; nil = the unit's AUTO setting.
+    var programSend: Int?
+    /// Where incoming pattern changes are expected. AUTO on the unit = "the first MIDI channel used by the audio tracks, and
+    /// not used by any of the MIDI tracks" (manual 8.7.2); MIDI-track channels are unknown here, so the lowest track channel.
+    var programSendChannel: Int { programSend ?? tracks.compactMap { $0 }.min() ?? auto }
     /// Channel that addresses `track`: its TRIG CHANNEL, else the auto channel (which only reaches the unit's active track).
     func channel(for track: Int) -> Int { tracks[track] ?? auto }
     /// Track a received channel belongs to; the auto channel maps to the remote's selected track.
@@ -86,18 +91,33 @@ enum OctaRemoteMessage {
     }
 }
 
-/// A complete channel message decoded from the Octatrack's MIDI stream.
+/// A complete message decoded from the Octatrack's MIDI stream.
 enum OctaRemoteIncoming: Equatable {
     case control(channel: Int, number: UInt8, value: UInt8)
     case program(channel: Int, number: UInt8)
+    /// Trig-key notes the unit plays out (TRACKS mode); shown in the monitor only.
+    case note(channel: Int, number: UInt8, velocity: UInt8, on: Bool)
+    /// Start (0xFA), Continue (0xFB) or Stop (0xFC); clock ticks are counted by the link, never decoded one by one.
+    case transport(UInt8)
+
+    /// One monitor line, e.g. "ch10 CC48 = 64".
+    var text: String {
+        switch self {
+        case let .control(channel, number, value): return "ch\(channel) CC\(number) = \(value)"
+        case let .program(channel, number): return "ch\(channel) PC \(number)"
+        case let .note(channel, number, velocity, on): return "ch\(channel) NOTE \(on ? "ON" : "OFF") \(number)\(on ? " v\(velocity)" : "")"
+        case let .transport(byte): return [0xFA: "START", 0xFB: "CONTINUE", 0xFC: "STOP"][byte] ?? "REALTIME"
+        }
+    }
 }
 
-/// Running-status channel-message parser; realtime and SysEx bytes are skipped.
+/// Running-status parser; clock, other realtime bytes and SysEx are skipped.
 struct OctaRemoteParser {
     private var status: UInt8 = 0
     private var data: [UInt8] = []
     private var inSysEx = false
     mutating func receive(_ byte: UInt8) -> OctaRemoteIncoming? {
+        if (0xFA...0xFC).contains(byte) { return .transport(byte) }
         if byte >= 0xF8 { return nil }
         if byte == 0xF0 { inSysEx = true; return nil }
         if byte == 0xF7 { inSysEx = false; return nil }
@@ -112,13 +132,36 @@ struct OctaRemoteParser {
         switch kind {
         case 0xB0: return .control(channel: channel, number: data[0], value: data[1])
         case 0xC0: return .program(channel: channel, number: data[0])
+        case 0x80, 0x90: return .note(channel: channel, number: data[0], velocity: data[1], on: kind == 0x90 && data[1] > 0)
         default: return nil
         }
     }
+    /// Every message in `bytes`, e.g. to log what the remote sent.
+    static func decode(_ bytes: [UInt8]) -> [OctaRemoteIncoming] {
+        var parser = OctaRemoteParser()
+        return bytes.compactMap { parser.receive($0) }
+    }
+}
+
+/// The last messages in and out, newest last, for the remote's MON screen.
+struct OctaMIDILog {
+    struct Entry: Equatable { let outgoing: Bool; let text: String }
+    static let capacity = 64
+    private(set) var entries: [Entry] = []
+    mutating func add(_ message: OctaRemoteIncoming, outgoing: Bool) {
+        entries.append(Entry(outgoing: outgoing, text: message.text))
+        if entries.count > Self.capacity { entries.removeFirst(entries.count - Self.capacity) }
+    }
+}
+
+/// One value the remote shows, as a key for where that value came from.
+enum OctaRemoteValue: Hashable {
+    case knob(track: Int, page: Int, knob: Int), level(track: Int), mute(track: Int), crossfader, sceneA, sceneB, pattern
 }
 
 /// What the remote believes the Octatrack holds. Stock firmware reports only panel knob turns, the crossfader,
-/// scene keys and pattern changes, so values the unit never sent are the last ones the remote sent (or unknown).
+/// scene keys and pattern changes, so values the unit never sent are the last ones the remote sent (or unknown);
+/// `confirmed` tells the two apart so the panel never shows a sent value as the unit's state.
 struct OctaRemoteState {
     var selectedTrack = 0
     var page = OctaRemotePage.src
@@ -132,32 +175,68 @@ struct OctaRemoteState {
     var bank = 0, pattern = 0
     /// Bank half implied by the last CC 0 seen, so an incoming Program Change names the right bank.
     var bankHalf = 0
+    /// Values whose shown number was reported by the unit itself.
+    private(set) var confirmed: Set<OctaRemoteValue> = []
+    /// When the remote last sent each value; a unit message for it inside `echoWindow` is an echo (a CC FEEDBACK
+    /// firmware answers once) or a stale value racing the drag, and never moves the control back.
+    private var sentAt: [OctaRemoteValue: TimeInterval] = [:]
+    static let echoWindow: TimeInterval = 0.25
+
+    /// Records that the remote sent `value`: the shown number is now ours, not confirmed by the unit.
+    mutating func noteSent(_ value: OctaRemoteValue, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        confirmed.remove(value); sentAt[value] = time
+    }
+    func isConfirmed(_ value: OctaRemoteValue) -> Bool { confirmed.contains(value) }
 
     /// Applies one message from the unit.
+    /// - Parameters:
+    ///   - channels: the unit's channel setup.
+    ///   - sceneOffset: CC 55/56 value of scene 1.
+    ///   - time: arrival time, for the echo guard.
     /// - Returns: true when something visible changed.
-    @discardableResult mutating func apply(_ message: OctaRemoteIncoming, channels: OctaRemoteChannels) -> Bool {
+    @discardableResult mutating func apply(_ message: OctaRemoteIncoming, channels: OctaRemoteChannels, sceneOffset: Int = 0,
+                                           at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard let (key, value) = resolve(message, channels: channels, sceneOffset: sceneOffset) else { return false }
+        if let sent = sentAt[key], time - sent < Self.echoWindow { return false }
+        set(key, value)
+        confirmed.insert(key)
+        return true
+    }
+    /// The value a message reports, or nil when it addresses nothing the remote shows (CC 0 only updates `bankHalf`).
+    private mutating func resolve(_ message: OctaRemoteIncoming, channels: OctaRemoteChannels, sceneOffset: Int) -> (OctaRemoteValue, Int)? {
         switch message {
+        case .note, .transport: return nil
         case let .program(channel, number):
-            guard channel == channels.program else { return false }
-            (bank, pattern) = OctaRemoteMessage.pattern(program: number, half: bankHalf)
-            return true
-        case let .control(channel, number, value):
-            let value = Int(value)
+            guard channel == channels.programSendChannel else { return nil }
+            let (bank, pattern) = OctaRemoteMessage.pattern(program: number, half: bankHalf)
+            return (.pattern, bank * 16 + pattern)
+        case let .control(channel, number, raw):
+            let value = Int(raw)
             switch number {
-            case OctaRemoteCC.crossfader: crossfader = value; return true
-            case OctaRemoteCC.sceneA: sceneA = min(15, value); return true
-            case OctaRemoteCC.sceneB: sceneB = min(15, value); return true
-            case OctaRemoteCC.bankSelect where channel == channels.program: bankHalf = min(1, value); return false
+            case OctaRemoteCC.crossfader: return (.crossfader, value)
+            case OctaRemoteCC.sceneA: return (.sceneA, max(0, min(15, value - sceneOffset)))
+            case OctaRemoteCC.sceneB: return (.sceneB, max(0, min(15, value - sceneOffset)))
+            case OctaRemoteCC.bankSelect where channel == channels.programSendChannel: bankHalf = min(1, value); return nil
             default: break
             }
-            guard let track = channels.track(for: channel, selected: selectedTrack) else { return false }
-            if let (page, knob) = OctaRemotePage.locate(cc: number) { knobs[track][page.rawValue][knob] = value; return true }
+            guard let track = channels.track(for: channel, selected: selectedTrack) else { return nil }
+            if let (page, knob) = OctaRemotePage.locate(cc: number) { return (.knob(track: track, page: page.rawValue, knob: knob), value) }
             switch number {
-            case OctaRemoteCC.level: levels[track] = value
-            case OctaRemoteCC.mute: muted[track] = value > 0
-            default: return false
+            case OctaRemoteCC.level: return (.level(track: track), value)
+            case OctaRemoteCC.mute: return (.mute(track: track), value > 0 ? 1 : 0)
+            default: return nil
             }
-            return true
+        }
+    }
+    private mutating func set(_ key: OctaRemoteValue, _ value: Int) {
+        switch key {
+        case let .knob(track, page, knob): knobs[track][page][knob] = value
+        case let .level(track): levels[track] = value
+        case let .mute(track): muted[track] = value != 0
+        case .crossfader: crossfader = value
+        case .sceneA: sceneA = value
+        case .sceneB: sceneB = value
+        case .pattern: (bank, pattern) = (value / 16, value % 16)
         }
     }
 }
@@ -182,11 +261,42 @@ func octaRemoteSelfTest() -> String {
                  "running status survives clock and SysEx")
     var state = OctaRemoteState()
     channels = OctaRemoteChannels()
+    precondition(channels.programSendChannel == 1, "PROG CH SEND AUTO = lowest audio-track channel")
+    decoded.forEach { state.apply($0, channels: channels) }
+    precondition(state.pattern == 0, "a PC on the receive channel is not the unit's pattern report")
+    channels.programSend = 10
     decoded.forEach { state.apply($0, channels: channels) }
     precondition(state.knobs[1][0][1] == 90 && state.knobs[1][0][2] == 5 && state.bank == 0 && state.pattern == 4)
     state.selectedTrack = 6
     state.apply(.control(channel: 10, number: 49, value: 127), channels: channels)
     state.apply(.control(channel: 3, number: 46, value: 77), channels: channels)
     precondition(state.muted[6] && state.levels[2] == 77, "auto channel lands on the selected track")
-    return "PASS: Octatrack Remote: page CCs 16–45, pattern = CC0 + PC, TRACKS notes, channel fallback, feedback parsing"
+    var allOff = OctaRemoteChannels(); allOff.tracks = Array(repeating: nil, count: 8)
+    precondition(allOff.programSendChannel == 10, "no track channels: pattern reports expected on the auto channel")
+    return "PASS: Octatrack Remote: page CCs 16–45, pattern = CC0 + PC on PROG CH SEND, TRACKS notes, channel fallback, feedback parsing"
+}
+
+/// Offline checks of where shown values come from, the echo guard, scene offsets and the MIDI monitor log.
+/// - Returns: the PASS line.
+func octaRemoteSyncSelfTest() -> String {
+    let channels = OctaRemoteChannels()
+    var state = OctaRemoteState()
+    state.knobs[0][0][0] = 40; state.noteSent(.knob(track: 0, page: 0, knob: 0), at: 100)
+    precondition(!state.isConfirmed(.knob(track: 0, page: 0, knob: 0)), "a sent value is never shown as the unit's state")
+    precondition(!state.apply(.control(channel: 1, number: 16, value: 12), channels: channels, at: 100.1) && state.knobs[0][0][0] == 40,
+                 "a unit message inside the echo window never moves the control back")
+    precondition(state.apply(.control(channel: 1, number: 16, value: 12), channels: channels, at: 101) && state.knobs[0][0][0] == 12
+                 && state.isConfirmed(.knob(track: 0, page: 0, knob: 0)), "a later unit value wins and is confirmed")
+    state.apply(.control(channel: 4, number: OctaRemoteCC.sceneA, value: 1), channels: channels, sceneOffset: 1)
+    state.apply(.control(channel: 4, number: OctaRemoteCC.sceneB, value: 16), channels: channels, sceneOffset: 1)
+    precondition(state.sceneA == 0 && state.sceneB == 15, "incoming scene values subtract the same offset outgoing ones add")
+    state.apply(.control(channel: 9, number: OctaRemoteCC.crossfader, value: 99), channels: channels)
+    precondition(state.crossfader == 99 && state.isConfirmed(.crossfader), "crossfader is accepted on any channel")
+    precondition(!state.apply(.note(channel: 1, number: 24, velocity: 100, on: true), channels: channels) && !state.apply(.transport(0xFA), channels: channels))
+    let sent = OctaRemoteParser.decode([0xB9, 48, 64, 0xF8, 0xFA, 0x90, 24, 0, 0xC8, 3])
+    precondition(sent.map(\.text) == ["ch10 CC48 = 64", "START", "ch1 NOTE OFF 24", "ch9 PC 3"], "note-on velocity 0 = off; clock skipped")
+    var log = OctaMIDILog()
+    (0..<70).forEach { log.add(.control(channel: 1, number: 46, value: UInt8($0)), outgoing: $0 % 2 == 0) }
+    precondition(log.entries.count == OctaMIDILog.capacity && log.entries.last == .init(outgoing: false, text: "ch1 CC46 = 69"))
+    return "PASS: Octatrack sync: sent ≠ confirmed, 250 ms echo guard, scene offset both ways, XF any channel, monitor log"
 }

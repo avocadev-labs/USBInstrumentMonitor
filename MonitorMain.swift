@@ -14,6 +14,10 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     try? rytmCapabilityMatrixJSON().write(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
 } else if CommandLine.arguments.contains("--keyboard-reference") {
     print(rytmKeyboardReferenceMarkdown())
+} else if CommandLine.arguments.contains("--octa-loopback-test") {
+    let lines = octaMIDILoopbackTest()
+    lines.forEach { print($0) }
+    exit(lines.allSatisfy { $0.hasPrefix("PASS") } ? 0 : 1)
 } else if CommandLine.arguments.contains("--self-test") {
     testOctaBAMIdentification()
     let (l, r) = selectPair((0..<40).map(Float.init), channels: 20, pair: 8)
@@ -328,6 +332,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     let healthy = diagnose(true, true, three, [2, 3], 0.5, rme)
     precondition(healthy.text == "Signal on USB 3 → UCX II." && !healthy.problem)
     print(octaRemoteSelfTest())
+    print(octaRemoteSyncSelfTest())
     print(octaCardSelfTest())
     print(octaSamplerSelfTest())
     print(octaSliceEditSelfTest())

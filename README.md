@@ -49,7 +49,9 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `Tests/run_sampler_export_test.sh` | real-file export test: 7 library files in mixed formats → chain → WAV + .ot, checked with the Slicer's `otcheck` |
 | `OctaCardTable.swift`, `OctaCardWindow.swift` | "Octatrack Card" window + `showOctaCard()`; CARD key on the Remote, right-click > Octatrack Card… |
 | `OctaRemoteModel.swift` | Octatrack Remote logic: page CCs, pattern = CC 0 + PC, TRACKS notes, channels / auto fallback, feedback parser + state, `octaRemoteSelfTest` |
-| `OctaRemoteLink.swift` | Octatrack Remote's own CoreMIDI client on the "Octatrack" port (send + feedback in) |
+| `OctaRemoteLink.swift` | Octatrack Remote's own CoreMIDI client on the PORT choice (send + feedback in, clock lamp, sent log) |
+| `OctaMIDIPorts.swift` | Octatrack port choice (AUTO USB / picked DIN / Offline), shared by the remote and the panel's transport + clock |
+| `Tests/OctaMIDILoopbackTest.swift` | `--octa-loopback-test`: the remote link through two virtual CoreMIDI ports |
 | `OctaRemoteViews.swift` | `OctaRemoteKnob` (drag / scroll, ⇧ fine, ⌥-click centre), `OctaRemoteFader`, `OctaRemoteScreen` LCD |
 | `OctaRemoteSurface.swift` | `OctaRemoteSurface`: the Octatrack Remote as the panel's REMOTE tab (built on first show); right-click > Octatrack Remote… opens that tab |
 | `ElektronLogo.swift`, `DelugeLogo.swift` | the Elektron and Deluge brand marks; the Deluge mark is shared by the menu bar and `Tools/make_app_icons.swift` |
@@ -141,6 +143,16 @@ SYNC = CC 61 value 0 on every channel. AUTO CH = everything on the auto channel 
 UserDefaults: `octaRemoteTrackChannels` [8 Int, 0 = OFF], `octaRemoteAutoChannel` (10), `octaRemoteAutoOnly`, `octaRemoteSceneOffset`
 (0; scene 1 = value 0 or 1 is unverified). Unit setup: CHANNELS T1–T8 = 1–8, AUDIO CC IN on, AUDIO CC OUT INT+EXT (else no knob
 feedback), PROG CH RECEIVE on. Probe 2026-10-29: CC 61 got only `B0 3D 00` back = CC OUT still INT.
+
+**Ports and sync (2026-11-05, branch octa-midi-audit; audit + test plan in `docs/OCTATRACK_MIDI_AUDIT.md`).**
+PORT key: MIDI IN / OUT each AUTO (OctaBAM USB "Elektron Octatrack DPS-1") or any port picked by CoreMIDI unique ID (a DIN
+interface; an absent picked port resolves to none, never to USB), Offline (sends nothing, keeps listening), PROG CH SEND channel
+(incoming pattern reports; AUTO = lowest track channel, per manual 8.7.2) and the scene-1 value. `OctaMIDIPorts.swift` holds the
+choice; the panel's transport/clock (`MachineTransport(endpoints:)`) follows it, so remote and clock never split across ports.
+MON key = last 64 messages in/out on the LCD; IN / OUT / CLK lamps in the footer. Dashed knob arc = value the remote sent that the
+unit has not reported (`OctaRemoteState.confirmed`); unit messages for a value sent < 250 ms ago are ignored (echo guard).
+`--octa-loopback-test` drives the real link through two virtual "AvoLoop" ports (never the unit).
+UserDefaults: `octaMIDISource`, `octaMIDIDestination` (unique IDs, absent = AUTO), `octaMIDIOffline`, `octaRemoteProgramSendChannel` (0 = AUTO).
 
 ## Behaviour (v39)
 

@@ -108,7 +108,13 @@ final class OctaRemoteScreen: NSView {
         var page = OctaRemotePage.src
         var values: [Int?] = Array(repeating: nil, count: 6)
         var footer = ""
+        /// IN / OUT / CLK lamps: a message in, out or a clock tick within `lampHold`.
+        var lamps = (input: false, output: false, clock: false)
+        /// MON view: monitor lines (oldest first) in place of the page values; nil = page values.
+        var monitor: [String]?
     }
+    /// How long a lamp stays lit after traffic.
+    static let lampHold: TimeInterval = 0.15
     var content = Content() { didSet { needsDisplay = true } }
     override var isFlipped: Bool { true }
     private let ink = NSColor(srgbRed: 0.93, green: 0.94, blue: 0.95, alpha: 1)
@@ -124,12 +130,30 @@ final class OctaRemoteScreen: NSView {
         draw(content.header, size: 15, at: NSPoint(x: inner.minX, y: inner.minY))
         draw(content.page.title, size: 15, at: NSPoint(x: inner.maxX - 34, y: inner.minY))
         NSColor(white: 1, alpha: 0.3).setFill(); NSRect(x: inner.minX, y: inner.minY + 24, width: inner.width, height: 1).fill()
-        let cellWidth = inner.width / 3, labels = content.page.knobLabels
-        for knob in 0..<6 {
-            let origin = NSPoint(x: inner.minX + CGFloat(knob % 3) * cellWidth, y: inner.minY + 32 + CGFloat(knob / 3) * 40)
-            draw(labels[knob], size: 10, at: origin, dim: true)
-            draw(content.values[knob].map(String.init) ?? "--", size: 15, at: NSPoint(x: origin.x, y: origin.y + 14), dim: content.values[knob] == nil)
+        if let lines = content.monitor {
+            let rows = Int((inner.height - 32 - 18) / 12)
+            let shown = lines.suffix(rows)
+            if shown.isEmpty { draw("NO MIDI YET", size: 10, at: NSPoint(x: inner.minX, y: inner.minY + 30), dim: true) }
+            for (row, line) in shown.enumerated() {
+                draw(line, size: 10, at: NSPoint(x: inner.minX, y: inner.minY + 30 + CGFloat(row) * 12), dim: !line.hasPrefix("IN"))
+            }
+        } else {
+            let cellWidth = inner.width / 3, labels = content.page.knobLabels
+            for knob in 0..<6 {
+                let origin = NSPoint(x: inner.minX + CGFloat(knob % 3) * cellWidth, y: inner.minY + 32 + CGFloat(knob / 3) * 40)
+                draw(labels[knob], size: 10, at: origin, dim: true)
+                draw(content.values[knob].map(String.init) ?? "--", size: 15, at: NSPoint(x: origin.x, y: origin.y + 14), dim: content.values[knob] == nil)
+            }
         }
-        draw(content.footer, size: 10, at: NSPoint(x: inner.minX, y: inner.maxY - 14), dim: true)
+        let footerY = inner.maxY - 14
+        // The lamps take the right 84 pt; a longer footer is cut rather than drawn under them.
+        var footer = content.footer
+        while footer.count > 1, NSAttributedString(string: octaPixelText(footer), attributes: [.font: octaFont(10)]).size().width > inner.width - 92 {
+            footer = String(footer.dropLast(2)) + "…"
+        }
+        draw(footer, size: 10, at: NSPoint(x: inner.minX, y: footerY), dim: true)
+        for (index, (title, lit)) in [("IN", content.lamps.input), ("OUT", content.lamps.output), ("CLK", content.lamps.clock)].enumerated() {
+            draw(title, size: 10, at: NSPoint(x: inner.maxX - 84 + CGFloat(index) * 28, y: footerY), dim: !lit)
+        }
     }
 }

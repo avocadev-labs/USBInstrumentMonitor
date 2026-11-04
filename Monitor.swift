@@ -341,8 +341,11 @@ final class MachineTransport {
     private var clock: MIDIClockGenerator?
     /// True when another generator in this process already clocks the destination.
     private(set) var clockConflict = false
-    init(instrument: String) {
+    /// Endpoint lookup that replaces the name match (the Octatrack's PORT choice); nil = match `instrument` by name.
+    private let endpoints: (source: () -> MIDIEndpointRef, destination: () -> MIDIEndpointRef)?
+    init(instrument: String, endpoints: (source: () -> MIDIEndpointRef, destination: () -> MIDIEndpointRef)? = nil) {
         self.instrument = instrument
+        self.endpoints = endpoints
         guard MIDIClientCreateWithBlock("USB Instrument Monitor \(instrument)" as CFString, &client, { [weak self] _ in
             self?.refresh(force: true)
         }) == noErr else { return }
@@ -351,9 +354,15 @@ final class MachineTransport {
             self?.receive(list)
         }
         if port != 0 { clock = MIDIClockGenerator(port: port) }
+        if endpoints != nil {
+            NotificationCenter.default.addObserver(forName: OctaMIDIPortChoice.changed, object: nil, queue: nil) { [weak self] _ in
+                self?.refresh(force: true)
+            }
+        }
         refresh(force: true)
     }
     deinit {
+        NotificationCenter.default.removeObserver(self)
         clock?.stop()
         if source != 0 { MIDIPortDisconnectSource(input, source) }
         if input != 0 { MIDIPortDispose(input) }
@@ -369,8 +378,10 @@ final class MachineTransport {
     func refresh(force: Bool = false) {
         let now = Date.timeIntervalSinceReferenceDate
         guard force || now - lastRefresh > 2 else { return }; lastRefresh = now
-        let newSource = (0..<MIDIGetNumberOfSources()).map { MIDIGetSource($0) }.first { name($0).contains(instrument) } ?? 0
-        destination = (0..<MIDIGetNumberOfDestinations()).map { MIDIGetDestination($0) }.first { name($0).contains(instrument) } ?? 0
+        let newSource = endpoints?.source()
+            ?? (0..<MIDIGetNumberOfSources()).map { MIDIGetSource($0) }.first { name($0).contains(instrument) } ?? 0
+        destination = endpoints?.destination()
+            ?? (0..<MIDIGetNumberOfDestinations()).map { MIDIGetDestination($0) }.first { name($0).contains(instrument) } ?? 0
         clockConflict = clock?.setDestination(destination) == false
         if source != newSource {
             if source != 0 { MIDIPortDisconnectSource(input, source) }
@@ -564,7 +575,8 @@ final class LaneControls: NSObject {
         self.preferred = preferred
         super.init()
         container = view
-        transport = MachineTransport(instrument: preferred)
+        transport = MachineTransport(instrument: preferred, endpoints: preferred != "octa" ? nil : (
+            source: { OctaMIDIPorts.source(for: .load()) }, destination: { OctaMIDIPorts.destination(for: .load()) }))
         if preferred == "octa" { adoptOctaLook(in: view); installSpaceTransport() }
         if preferred == "rytm" {
             adoptRytmLook(in: view)
