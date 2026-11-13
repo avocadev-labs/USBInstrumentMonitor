@@ -304,7 +304,7 @@ extension LaneControls {
             sampler.auditioned = { [weak self] track in self?.autoCueRytm(track: track) }
             rytmSampler = sampler
         }
-        if next == .sidecar && rytmSidecar == nil { rytmSidecar = SidecarPanel(link: SidecarLink(defaults: monitorDefaults)) }
+        if next == .sidecar && rytmSidecar == nil { rytmSidecar = SidecarPanel(link: SidecarWatch.shared.link) }
         for panel in [mixer?.view, rytmRecorder?.view, rytmSampler?.view, rytmSidecar?.view].compactMap({ $0 }) where panel.superview == nil { view.addSubview(panel) }
         if rytmView != next {
             if rytmView == .mixer { mixer?.deactivate() }

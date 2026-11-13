@@ -14,6 +14,10 @@ enum SidecarDefaults {
     /// New underruns between two polls that count as audible dropouts.
     static let underrunBurst = 50
     static let hostKey = "sidecarHost"
+    /// The menu-bar dot stays orange this long after a warning, so a one-poll underrun burst is still seen.
+    static let warningHoldSeconds: TimeInterval = 30
+    /// One notification per kind of warning in this window.
+    static let alertCooldownSeconds: TimeInterval = 300
 }
 
 /// The part of the Sidecar's `/status` JSON the SIDECAR view shows. Every field is optional: an older or newer

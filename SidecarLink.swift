@@ -40,8 +40,10 @@ final class SidecarLink {
     private(set) var health: SidecarHealth = .offline
     private(set) var host: String
     private(set) var token: String?
-    /// Called on the main queue after every poll, with the new status (nil while the Pi does not answer).
-    var onUpdate: ((SidecarStatus?, SidecarHealth) -> Void)?
+    /// Posted on the main queue after every poll; read `status` and `health` from the link.
+    static let didUpdate = Notification.Name("SidecarLinkDidUpdate")
+    /// `/status` carries no version; `/health` does, asked once per connection.
+    private var version: String?
 
     private let session: URLSession
     private var timer: Timer?
@@ -55,7 +57,7 @@ final class SidecarLink {
         session = URLSession(configuration: config)
     }
 
-    /// Starts polling; safe to call again. Polling stops while the SIDECAR view and the menu-bar dot both are unused.
+    /// Starts polling; safe to call again. `SidecarWatch` keeps it running for the menu-bar dot.
     func start() {
         guard timer == nil else { return }
         poll()
@@ -70,13 +72,19 @@ final class SidecarLink {
         get("/status", as: SidecarStatus.self) { [weak self] result in
             guard let self else { return }
             self.polling = false
-            let next = try? result.get()
-            if next == nil { self.tryOtherHost() }
+            var next = try? result.get()
+            if next == nil { self.tryOtherHost(); self.version = nil }
             if next != nil, self.token == nil { self.resume() }
+            if next != nil, self.version == nil { self.askVersion() }
+            if next?.version == nil { next?.version = self.version }
             self.health = SidecarHealth.judge(next, previous: self.status)
             self.status = next
-            self.onUpdate?(next, self.health)
+            NotificationCenter.default.post(name: Self.didUpdate, object: self)
         }
+    }
+
+    private func askVersion() {
+        get("/health", as: SidecarStatus.self) { [weak self] result in self?.version = (try? result.get())?.version }
     }
 
     /// Alternates between the cable address and the mDNS name until one answers, so Wi-Fi works without a setting.

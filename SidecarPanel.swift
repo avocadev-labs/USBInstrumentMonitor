@@ -106,12 +106,14 @@ final class SidecarPanel: NSObject {
 
     // MARK: Showing
 
-    /// The view became visible: poll the Pi and redraw on every answer.
+    /// The view became visible: redraw on every poll. The link itself keeps polling for the menu-bar dot.
     func activate() {
-        link.onUpdate = { [weak self] status, health in self?.refresh(status, health) }
+        NotificationCenter.default.addObserver(self, selector: #selector(linkUpdated), name: SidecarLink.didUpdate, object: link)
         link.start()
+        refresh(link.status, link.health)
     }
-    func deactivate() { link.stop() }
+    func deactivate() { NotificationCenter.default.removeObserver(self, name: SidecarLink.didUpdate, object: link) }
+    @objc private func linkUpdated() { refresh(link.status, link.health) }
 
     /// Redraws from one status (internal so the offscreen render can show a sample).
     func refresh(_ status: SidecarStatus?, _ health: SidecarHealth) {

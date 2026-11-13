@@ -1017,6 +1017,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             items.append(item); popovers.append(popover)
         }
         if items.allSatisfy({ !$0.isVisible }) { showAllItems() }
+        if rows.contains(where: { $0.preferred == "rytm" }) { SidecarWatch.shared.start() }
         reload()
         rows.forEach { $0.keepCueOn() }
         OctaBAMDetector.observe { [weak self] in self?.rows.filter { $0.preferred == "octa" }.forEach { $0.octaBAMDevicesChanged() } }
@@ -1039,10 +1040,12 @@ final class Monitor: NSObject, NSApplicationDelegate {
             row.updateTransportStatus()
             if row.preferred == "deluge" { row.updateDelugeSignals() }
             let image = row.lane.map { waveformImage($0.visualEnvelope()) } ?? idleImages[index]
-            items[index].button?.image = image
+            let sidecar = row.preferred == "rytm" ? SidecarWatch.shared : nil
+            items[index].button?.image = sidecar.map { sidecarDotted(image, $0.dot) } ?? image
             row.playbackMark.image = image
             row.playbackMark.toolTip = row.lane == nil ? "Click to listen" : "Click to stop"
-            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); right-click or ⌥-click for channels"
+            let sidecarNote = sidecar?.tooltipText.map { " · \($0)" } ?? ""
+            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); right-click or ⌥-click for channels\(sidecarNote)"
         }
     }
     @objc func showControls(_ sender: NSStatusBarButton) {
