@@ -621,6 +621,16 @@
   },
   {
     "capability" : {
+      "evidence" : "App pad mode \/ view, as the click does. Nothing is sent.",
+      "hardwareTested" : false,
+      "kind" : "C"
+    },
+    "id" : "view.sdcr",
+    "section" : "Modes & views",
+    "title" : "SDCR view"
+  },
+  {
+    "capability" : {
       "evidence" : "Modifier for combinations; sends nothing itself.",
       "hardwareTested" : false,
       "kind" : "C"

@@ -1,0 +1,94 @@
+import Foundation
+
+/// Where the Sidecar (the Raspberry Pi expander for the Rytm) is reached, and the limits the SIDECAR view warns on.
+/// Defaults live here only.
+enum SidecarDefaults {
+    /// A direct Ethernet cable gives the Pi this fixed link-local address (no DHCP on its Ethernet).
+    static let directAddress = "169.254.61.60"
+    /// The Pi's mDNS name, used once it is on Wi-Fi or a router.
+    static let mdnsHost = "sidecar.local"
+    static let pollSeconds: TimeInterval = 2
+    static let requestTimeout: TimeInterval = 3
+    /// The Pi throttles near 78 °C (`cpu.socMaxC`); warn a little before.
+    static let hotCelsius = 72
+    /// New underruns between two polls that count as audible dropouts.
+    static let underrunBurst = 50
+    static let hostKey = "sidecarHost"
+}
+
+/// The part of the Sidecar's `/status` JSON the SIDECAR view shows. Every field is optional: an older or newer
+/// Sidecar that drops or renames one still decodes, and the view shows "–" for what is missing.
+struct SidecarStatus: Decodable, Equatable {
+    struct CPU: Decodable, Equatable { var mhz: Int?; var socMaxC: Int?; var capped: Bool? }
+    struct Idle: Decodable, Equatable { var asleepPct: [Int]? }
+    struct Volume: Decodable, Equatable { var name: String?; var totalMB: Int?; var freeMB: Int? }
+    struct Storage: Decodable, Equatable { var vols: [Volume]? }
+    struct WiFi: Decodable, Equatable { var on: Bool?; var connected: Bool? }
+    struct Recorder: Decodable, Equatable { var state: Int?; var take: String? }
+    struct Power: Decodable, Equatable { var throttledNow: Bool?; var uvNow: Bool? }
+    struct SendFX: Decodable, Equatable { var type: String? }
+
+    var version: String?
+    var uptime: Int?
+    var ip: String?
+    var streaming: Bool?
+    var rytmMidi: Bool?
+    var temp: Int?
+    var tempWarn: Bool?
+    var underruns: Int?
+    var machines: [String]?
+    var cpu: CPU?
+    var idle: Idle?
+    var stor: Storage?
+    var wifi: WiFi?
+    var rec: Recorder?
+    var power: Power?
+    var fx: [SendFX]?
+
+    /// Busy share of each render core, from how long it slept (`idle.asleepPct`).
+    var coreLoads: [Int] { (idle?.asleepPct ?? []).map { max(0, min(100, 100 - $0)) } }
+
+    /// The SD card, the first volume Sidecar reports.
+    var card: Volume? { stor?.vols?.first }
+
+    /// "3.4 GB free of 3.7 GB", or nil while the card is unknown.
+    var cardText: String? {
+        guard let free = card?.freeMB, let total = card?.totalMB else { return nil }
+        let gb = { (mb: Int) in String(format: "%.1f GB", Double(mb) / 1024) }
+        return "\(gb(free)) free of \(gb(total))"
+    }
+
+    /// "3:20:34" from `uptime` seconds.
+    var uptimeText: String? {
+        guard let s = uptime else { return nil }
+        return String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+    }
+
+    /// The Sidecar machine on each of the eight voices, "–" where the voice plays the Rytm itself.
+    var voiceMachines: [String] {
+        (machines ?? []).map { $0.isEmpty || $0 == "-" ? "–" : $0 }
+    }
+}
+
+/// The voices' Rytm tracks, in the order `/status` lists `machines`.
+let sidecarVoiceTracks = ["BD", "SD", "RS", "BT", "LT", "MT", "CH", "CY"]
+
+/// How the Sidecar is doing, for the menu-bar dot and the status strip.
+enum SidecarHealth: Equatable {
+    case offline, ok, warning(String)
+
+    /// Judges one status against the previous one (underruns are a running count, so only their growth matters).
+    static func judge(_ status: SidecarStatus?, previous: SidecarStatus?) -> SidecarHealth {
+        guard let s = status else { return .offline }
+        if s.streaming == false { return .warning("OB STOP: no audio between the Pi and the Rytm") }
+        if s.power?.uvNow == true { return .warning("Pi under-voltage: use the official power supply") }
+        if s.tempWarn == true || (s.temp ?? 0) >= SidecarDefaults.hotCelsius {
+            return .warning("Pi is hot: \(s.temp.map { "\($0) °C" } ?? "temperature warning")")
+        }
+        if s.power?.throttledNow == true { return .warning("Pi is throttling its CPU") }
+        if let now = s.underruns, let before = previous?.underruns, now - before >= SidecarDefaults.underrunBurst {
+            return .warning("Audio dropouts: \(now - before) underruns in the last poll")
+        }
+        return .ok
+    }
+}

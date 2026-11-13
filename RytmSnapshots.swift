@@ -58,14 +58,22 @@ private func rytmRenderFinish(_ finish: RytmFinish, to folder: URL) {
     applyOctaCell(helpKey, helpCell)
     helpKey.frame = NSRect(x: keyboardKey.frame.maxX + 6, y: keyboardKey.frame.minY, width: 26, height: RytmFinishSwitch.size.height)
     header.addSubview(helpKey)
+    // Same key width as `layoutRytm`: the views share the row right of the title.
+    let keyCount = CGFloat(RytmView.allCases.count), right = OctaMetrics.width - OctaMetrics.margin
+    let keyWidth = min(120, (right - OctaMetrics.margin - ceil(title.intrinsicContentSize.width) - 16) / keyCount - 6)
     for (index, view) in RytmView.allCases.enumerated() {
         let key = NSButton(title: view.title, target: nil, action: nil)
         let cell = OctaKeyCell(); cell.fontSize = 15; cell.lightColor = rytmWhite
         applyOctaCell(key, cell); setOctaLit(key, view == .pads)
-        key.frame = NSRect(x: OctaMetrics.width - OctaMetrics.margin - CGFloat(4 - index) * 96 + 6, y: 52 - 14 - 40 + 10, width: 90, height: 40)
+        key.frame = NSRect(x: right - keyCount * (keyWidth + 6) + 6 + CGFloat(index) * (keyWidth + 6), y: 52 - 14 - 40 + 10, width: keyWidth, height: 40)
         header.addSubview(key)
     }
     render(header, size: NSSize(width: OctaMetrics.width, height: 72), name: "header")
+    // SDCR with a sample status (no Pi needed) and offline.
+    let sidecar = SidecarPanel(link: SidecarLink(defaults: monitorDefaults))
+    render(sidecar.view, size: NSSize(width: OctaMetrics.width, height: SidecarMetrics.height + 20), name: "sidecar-offline")
+    sidecar.refresh(sidecarSampleStatus, .ok)
+    render(sidecar.view, size: NSSize(width: OctaMetrics.width, height: SidecarMetrics.height + 20), name: "sidecar")
     // The ⌘K / ? GUIDE tab, from the default letters layout, at the width it gets inside the reference's scroll view.
     let guide = RytmKeyGuideView(frame: .zero)
     guide.reload(bindings: RytmKeyboardLayoutManager.defaults(padLayout: .standard), query: "", width: OctaMetrics.width - 46)

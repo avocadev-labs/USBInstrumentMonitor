@@ -241,13 +241,14 @@ final class RytmPad: NSView {
 
 /// Internal views of the Rytm panel; the header keys switch between them without leaving the RYTM popover.
 enum RytmView: Int, CaseIterable {
-    case pads, sampler, recorder, mixer
-    var title: String { ["PADS", "SOUND", "REC", "MIXR"][rawValue] }
+    case pads, sampler, recorder, mixer, sidecar
+    var title: String { ["PADS", "SOUND", "REC", "MIXR", "SDCR"][rawValue] }
     var help: String {
         ["The 12 pads, mutes, monitoring and the virtual screen",
          "Per-track sound editor: TRIG, SRC, SMPL, FLTR, AMP, LFO, plus SAMPLING, LIBRARY and FX",
          "Record Main, the eight voices and the inputs over Overbridge",
-         "Level mixer: Mac stem mix or the Rytm's kit levels and routing"][rawValue]
+         "Level mixer: Mac stem mix or the Rytm's kit levels and routing",
+         "Sidecar (the Raspberry Pi expander): stream, CPU, temperature, voices, card and pairing"][rawValue]
     }
 }
 
@@ -303,16 +304,19 @@ extension LaneControls {
             sampler.auditioned = { [weak self] track in self?.autoCueRytm(track: track) }
             rytmSampler = sampler
         }
-        for panel in [mixer?.view, rytmRecorder?.view, rytmSampler?.view].compactMap({ $0 }) where panel.superview == nil { view.addSubview(panel) }
+        if next == .sidecar && rytmSidecar == nil { rytmSidecar = SidecarPanel(link: SidecarLink(defaults: monitorDefaults)) }
+        for panel in [mixer?.view, rytmRecorder?.view, rytmSampler?.view, rytmSidecar?.view].compactMap({ $0 }) where panel.superview == nil { view.addSubview(panel) }
         if rytmView != next {
             if rytmView == .mixer { mixer?.deactivate() }
             if rytmView == .recorder { rytmRecorder?.deactivate() }
             if rytmView == .sampler { rytmSampler?.deactivate() }
+            if rytmView == .sidecar { rytmSidecar?.deactivate() }
         }
         rytmView = next
         if next == .mixer { mixer?.activate() }
         if next == .recorder { rytmRecorder?.activate() }
         if next == .sampler { rytmSampler?.activate() }
+        if next == .sidecar { rytmSidecar?.activate() }
         layoutRytm()
     }
     /// The open view's key is lit; RECORDER carries a red LED while a take runs, even from another view.
@@ -492,6 +496,7 @@ extension LaneControls {
         case .sampler: contentHeight = RytmSamplerMetrics.height
         case .recorder: contentHeight = RecorderMetrics.height
         case .mixer: contentHeight = RytmMixerMetrics.height
+        case .sidecar: contentHeight = SidecarMetrics.height
         }
         let below = contentTop + contentHeight
         let height = below + machineControlsHeight + Self.rytmSettingsRowHeight, right = m.width - m.margin
@@ -512,6 +517,8 @@ extension LaneControls {
         if mixer?.isDetached != true { mixer?.view.isHidden = rytmView != .mixer }
         rytmRecorder?.view.isHidden = rytmView != .recorder
         rytmSampler?.view.isHidden = rytmView != .sampler
+        rytmSidecar?.view.isHidden = rytmView != .sidecar
+        rytmSidecar?.view.frame = box(0, contentTop, m.width, SidecarMetrics.height)
         rytmSampler?.view.frame = box(0, contentTop + 8, m.width, RytmSamplerMetrics.height)
         if mixer?.isDetached != true { mixer?.view.frame = box(0, contentTop, m.width, RytmMixerMetrics.height) }
         rytmRecorder?.view.frame = box(0, contentTop, m.width, RecorderMetrics.height)
@@ -544,7 +551,7 @@ extension LaneControls {
         case .recorder:
             let origin = rytmRecorder?.view.frame.origin ?? .zero
             octaBackground.dividers = dividers + [header] + (rytmRecorder?.dividers ?? []).map { $0.offsetBy(dx: origin.x, dy: origin.y) }
-        case .mixer, .sampler: octaBackground.dividers = dividers + [header]
+        case .mixer, .sampler, .sidecar: octaBackground.dividers = dividers + [header]
         }
     }
 }
@@ -660,7 +667,7 @@ func rytmInPanelSelfTest() -> String {
     let pads = rytmPadLayout()
     precondition(zip(rytmPairedTracks, rytmPairMarkLayout()).allSatisfy { pads[$0].maxX == $1.minX && $1.maxX == pads[$0 + 1].minX }, "|| marks fill the gap between paired pads")
     // Views fit the 720 pt popover.
-    precondition(RytmView.allCases.map(\.title) == ["PADS", "SOUND", "REC", "MIXR"], "four internal Rytm views")
+    precondition(RytmView.allCases.map(\.title) == ["PADS", "SOUND", "REC", "MIXR", "SDCR"], "five internal Rytm views")
     precondition(RytmSamplerMetrics.height + 74 + 210 < 800, "sampler view stays under 800 pt")
     for width in [OctaMetrics.width - 2 * OctaMetrics.margin, 1400] {
         for (count, scale) in [(13, CGFloat(1.25)), (9, CGFloat(1.9))] {

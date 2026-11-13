@@ -300,7 +300,7 @@ binary (or in the bundle) every control falls back to the drawn look; the self-t
 
 ## RYTM › SOUND (was SAMPLER / SMPL; SOUND tab 2026-10-31, Rytm.app CFBundleVersion 62)
 
-Main views are PADS | SOUND | REC | MIXR. SOUND has two groups of pages:
+Main views are PADS | SOUND | REC | MIXR | SDCR (Sidecar: the Raspberry Pi expander, see Sidecar*.swift). SOUND has two groups of pages:
 - **Track pages:** TRIG | SRC | SMPL | FLTR | AMP | LFO, in the Rytm's own key order.
 - **Separate group:** SAMPLING · LIBRARY · FX.
 

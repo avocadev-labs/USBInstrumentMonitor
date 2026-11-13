@@ -511,6 +511,8 @@ final class LaneControls: NSObject {
     var rytmRecorder: RytmRecorderPanel?
     /// RYTM › SAMPLER (track sound editor), made on first use.
     var rytmSampler: RytmSamplerWorkspace?
+    /// RYTM › SDCR (Sidecar status), made on first use.
+    var rytmSidecar: SidecarPanel?
     /// Rytm sampler MON (INPUT MONITOR) and sampler SRC keys in the Monitor column.
     var rytmInputMonitorKey: NSButton?
     var rytmSourceKey: NSButton?

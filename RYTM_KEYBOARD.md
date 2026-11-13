@@ -56,7 +56,7 @@ in two columns, from the bindings as they are now.
 | Encoders | ⌥1–⌥8 select · − / = turn (⇧ coarse) · 0 reset · SOUND view: ← → page, ↑ ↓ encoder |
 | Sequencer layer (⌘E) | Q W E R T Y U I / A S D F G H J K = trigs 1–16 · [ ] page · ⌥[ ⌥] length · F1–F8 bank then trig = Program Change · while holding trig(s): − / = local p-lock, ← → micro, ↑ ↓ condition, `,` accent, `.` slide, `/` swing, L retrig, ⌥L rate, ⌥, retrig velocity |
 | Edit | ⌘C copy · ⌘V paste · ⌘Delete clear · ⌘⇧ = whole pattern · ⌘Z undo (local edits only) |
-| App | ⌘1–4 PADS / SOUND / REC / MIXR · ⌘K reference · ⌘, preferences · ⌘J capture · ⌘E sequencer layer · Esc leave EDIT / sequencer / close overlay · hold ⌥ = key hints |
+| App | ⌘1–5 PADS / SOUND / REC / MIXR / SDCR · ⌘K reference · ⌘, preferences · ⌘J capture · ⌘E sequencer layer · Esc leave EDIT / sequencer / close overlay · hold ⌥ = key hints |
 
 Copy / Paste / Clear target, resolved from the context: held trigs → those trigs; TRK held → track; ⌘⇧ → pattern;
 otherwise the page. That is all in the local editor. Outside the sequencer layer the target is the scene, the
@@ -178,6 +178,7 @@ editing track.
 | Global | `⌘2` | SOUND view | C |
 | Global | `⌘3` | REC view | C |
 | Global | `⌘4` | MIXR view | C |
+| Global | `⌘5` | SDCR view | C |
 | Global | `Z` | PLAY pad mode | C |
 | Global | `X` | MUTE pad mode | C |
 | Global | `C` | CHRO pad mode | C |
@@ -369,6 +370,7 @@ editing track.
 | SOUND view | C · app action | App pad mode / view, as the click does. Nothing is sent. | no |
 | REC view | C · app action | App pad mode / view, as the click does. Nothing is sent. | no |
 | MIXR view | C · app action | App pad mode / view, as the click does. Nothing is sent. | no |
+| SDCR view | C · app action | App pad mode / view, as the click does. Nothing is sent. | no |
 | TRK (hold) | C · app action | Modifier for combinations; sends nothing itself. | no |
 | FUNC (hold) | C · app action | Modifier for combinations; sends nothing itself. | no |
 | YES (hold) | C · app action | Modifier for combinations; sends nothing itself. | no |
