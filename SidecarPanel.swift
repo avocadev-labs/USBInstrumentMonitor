@@ -126,7 +126,7 @@ final class SidecarPanel: NSObject {
         pairKey.toolTip = "Pair this Mac with the 8-digit code on the Rytm's screen (UP + YES › SIDECAR MENU › WEB UI)"
         pairKey.frame = box(m.margin, m.keysTop, 120, 40)
         let web = key("WEB PAGE", #selector(webClicked))
-        web.toolTip = "Open the Sidecar's own web page in the browser"
+        web.toolTip = "Open your Sidecar Web page (127.0.0.1:47610), starting it if needed; the Pi's own page if it cannot"
         web.frame = box(m.margin + 126, m.keysTop, 140, 40)
         sendKey = key("SEND", #selector(sendClicked))
         sendKey.toolTip = "Send WAV / AIFF files to the Sidecar's card (or drop them on this view), optionally into the POOL"
@@ -275,7 +275,16 @@ final class SidecarPanel: NSObject {
     }
 
     @objc private func webClicked() {
-        if let url = URL(string: "http://\(link.host)") { NSWorkspace.shared.open(url) }
+        showNote("OPENING SIDECAR WEB…")
+        SidecarWebPage.open(fallbackHost: link.host, opener: { NSWorkspace.shared.open($0) }) { [weak self] why in
+            self?.showNote(why.map { $0.uppercased() })
+            if why != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+                    guard let self, self.sender == nil else { return }
+                    self.showNote(nil)
+                }
+            }
+        }
     }
 
     private func showMessage(_ text: String) {

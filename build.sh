@@ -16,7 +16,7 @@ xcrun swiftc -O "$app_build_dir/main.swift" "$app_source_dir/Monitor.swift" "$ap
   "$app_source_dir/OctaCardModel.swift" "$app_source_dir/OctaCardStore.swift" "$app_source_dir/OctaCardTable.swift" "$app_source_dir/OctaCardWindow.swift" \
   "$app_source_dir/RytmMixerStrip.swift" "$app_source_dir/RytmMixerPanel.swift" "$app_source_dir/RytmSnapshots.swift" "$app_source_dir/RytmDriveProtocol.swift" "$app_source_dir/RytmDriveLink.swift" "$app_source_dir/RytmSamplerParams.swift" "$app_source_dir/RytmFXParams.swift" "$app_source_dir/RytmTrigParams.swift" "$app_source_dir/RytmSamplerLink.swift" "$app_source_dir/RytmSamplerViews.swift" "$app_source_dir/RytmSamplerWorkspace.swift" \
   "$app_source_dir/RytmMacros.swift" "$app_source_dir/RytmMacroLink.swift" "$app_source_dir/RytmMacroViews.swift" \
-  "$app_source_dir/SidecarModel.swift" "$app_source_dir/SidecarLink.swift" "$app_source_dir/SidecarPanel.swift" "$app_source_dir/SidecarAlerts.swift" "$app_source_dir/SidecarSend.swift" \
+  "$app_source_dir/SidecarModel.swift" "$app_source_dir/SidecarLink.swift" "$app_source_dir/SidecarPanel.swift" "$app_source_dir/SidecarAlerts.swift" "$app_source_dir/SidecarSend.swift" "$app_source_dir/SidecarWebPage.swift" \
   "$app_source_dir/RytmKeyboardKeys.swift" "$app_source_dir/RytmKeyboardActions.swift" "$app_source_dir/RytmKeyboardBindings.swift" "$app_source_dir/RytmKeyboardEngine.swift" \
   "$app_source_dir/RytmLocalSequencer.swift" "$app_source_dir/RytmKeyboardDispatcher.swift" "$app_source_dir/RytmKeyboardViews.swift" "$app_source_dir/RytmKeyboardHost.swift" \
   "$app_source_dir/RytmKeyboardReference.swift" "$app_source_dir/RytmKeyboardGuide.swift" "$app_source_dir/RytmKeyboardReport.swift" "$app_source_dir/Tests/RytmKeyboardSelfTest.swift" \
