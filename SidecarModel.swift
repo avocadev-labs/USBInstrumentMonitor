@@ -32,7 +32,10 @@ struct SidecarStatus: Decodable, Equatable {
     struct Volume: Decodable, Equatable { var name: String?; var totalMB: Int?; var freeMB: Int? }
     struct Storage: Decodable, Equatable { var vols: [Volume]? }
     struct WiFi: Decodable, Equatable { var on: Bool?; var connected: Bool? }
-    struct Recorder: Decodable, Equatable { var state: Int?; var take: String? }
+    /// `rec` also carries the recording volume's space: Sidecar 0.4.4 sends no `stor` in /status.
+    struct Recorder: Decodable, Equatable { var state: Int?; var take: String?; var vol: String?; var freeMB: Int?; var totalMB: Int? }
+    /// What plays one Rytm track: "RYTM" (the Rytm itself), a Sidecar machine ("WAVE", "PLAITS"…), or "?".
+    struct TrackSource: Decodable, Equatable { var m: String? }
     struct Power: Decodable, Equatable { var throttledNow: Bool?; var uvNow: Bool? }
     struct SendFX: Decodable, Equatable { var type: String? }
 
@@ -44,7 +47,7 @@ struct SidecarStatus: Decodable, Equatable {
     var temp: Int?
     var tempWarn: Bool?
     var underruns: Int?
-    var machines: [String]?
+    var src: [TrackSource]?
     var cpu: CPU?
     var idle: Idle?
     var stor: Storage?
@@ -56,8 +59,12 @@ struct SidecarStatus: Decodable, Equatable {
     /// Busy share of each render core, from how long it slept (`idle.asleepPct`).
     var coreLoads: [Int] { (idle?.asleepPct ?? []).map { max(0, min(100, 100 - $0)) } }
 
-    /// The SD card, the first volume Sidecar reports.
-    var card: Volume? { stor?.vols?.first }
+    /// The card: the first `stor` volume when a Sidecar reports one, else the recording volume's space from `rec`.
+    var card: Volume? {
+        if let first = stor?.vols?.first { return first }
+        guard rec?.freeMB != nil || rec?.totalMB != nil else { return nil }
+        return Volume(name: rec?.vol, totalMB: rec?.totalMB, freeMB: rec?.freeMB)
+    }
 
     /// "3.4 GB free of 3.7 GB", or nil while the card is unknown.
     var cardText: String? {
@@ -72,14 +79,14 @@ struct SidecarStatus: Decodable, Equatable {
         return String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
     }
 
-    /// The Sidecar machine on each of the eight voices, "–" where the voice plays the Rytm itself.
-    var voiceMachines: [String] {
-        (machines ?? []).map { $0.isEmpty || $0 == "-" ? "–" : $0 }
+    /// What plays each of the 12 Rytm tracks, in `sidecarTrackNames` order; "–" where unknown.
+    var trackMachines: [String] {
+        (src ?? []).map { source in source.m.flatMap { $0.isEmpty ? nil : $0 } ?? "–" }
     }
 }
 
-/// The voices' Rytm tracks, in the order `/status` lists `machines`.
-let sidecarVoiceTracks = ["BD", "SD", "RS", "BT", "LT", "MT", "CH", "CY"]
+/// The Rytm's 12 tracks, in the order `/status` lists `src`.
+let sidecarTrackNames = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB"]
 
 /// How the Sidecar is doing, for the menu-bar dot and the status strip.
 enum SidecarHealth: Equatable {

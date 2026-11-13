@@ -14,6 +14,8 @@ final class SidecarScreen: NSView {
     enum Row: Equatable {
         case big(String, NSColor)
         case pair(String, String)
+        /// Two name/value pairs side by side, for the 12 tracks.
+        case twin(String, String, String, String)
         case bar(String, CGFloat, String)
     }
     var title = "" { didSet { needsDisplay = true } }
@@ -39,6 +41,14 @@ final class SidecarScreen: NSView {
                 draw(name, at: NSPoint(x: 12, y: y), size: 10, color: Self.dim)
                 let width = (value as NSString).size(withAttributes: [.font: octaFont(10)]).width
                 draw(value, at: NSPoint(x: bounds.width - 12 - width, y: y), size: 10, color: Self.ink); y += 19
+            case .twin(let name1, let value1, let name2, let value2):
+                let half = bounds.width / 2
+                for (index, (name, value)) in [(name1, value1), (name2, value2)].enumerated() {
+                    let left = 12 + CGFloat(index) * half
+                    draw(name, at: NSPoint(x: left, y: y), size: 10, color: Self.dim)
+                    draw(value, at: NSPoint(x: left + 28, y: y), size: 10, color: value == "RYTM" ? Self.dim : Self.ink)
+                }
+                y += 19
             case .bar(let name, let fraction, let value):
                 draw(name, at: NSPoint(x: 12, y: y), size: 10, color: Self.dim)
                 let trough = NSRect(x: 48, y: y + 3, width: bounds.width - 110, height: 9)
@@ -117,7 +127,7 @@ final class SidecarPanel: NSObject {
         strip.frame = box(m.margin, m.stripTop, m.width - 2 * m.margin, m.stripHeight)
         let screens = [streamScreen, voiceScreen, cardScreen]
         let gap: CGFloat = 10, width = (m.width - 2 * m.margin - 2 * gap) / 3
-        for (index, (screen, title)) in zip(screens, ["STREAM", "VOICES", "CARD"]).enumerated() {
+        for (index, (screen, title)) in zip(screens, ["STREAM", "TRACKS", "CARD"]).enumerated() {
             screen.title = title
             view.addSubview(screen)
             screen.frame = box(m.margin + CGFloat(index) * (width + gap), m.screensTop, width, m.screenHeight)
@@ -159,7 +169,7 @@ final class SidecarPanel: NSObject {
         stream.append(.pair("CPU", s.cpu?.mhz.map { "\($0) MHz" } ?? "–"))
         for (index, load) in s.coreLoads.enumerated() { stream.append(.bar("C\(index)", CGFloat(load) / 100, "\(load)%")) }
         streamScreen.rows = stream
-        voiceScreen.rows = zip(sidecarVoiceTracks, s.voiceMachines).map { .pair($0, $1) }
+        voiceScreen.rows = Self.trackRows(s.trackMachines)
         cardScreen.rows = [
             .pair("FREE", s.cardText ?? "–"),
             .pair("WIFI", s.wifi?.connected == true ? "connected" : (s.wifi?.on == true ? "on" : "off")),
@@ -168,6 +178,15 @@ final class SidecarPanel: NSObject {
             .pair("FX2", s.fx?.dropFirst().first?.type ?? "–"),
             .pair("PAIR", link.isPaired ? "paired" : "not paired")
         ]
+    }
+
+    /// The 12 tracks two per row (BD SD / RS CP / …); RYTM = the Rytm plays the track itself.
+    static func trackRows(_ machines: [String]) -> [SidecarScreen.Row] {
+        let named = Array(zip(sidecarTrackNames, machines))
+        return stride(from: 0, to: named.count, by: 2).map { i in
+            let second = i + 1 < named.count ? named[i + 1] : ("", "")
+            return .twin(named[i].0, named[i].1, second.0, second.1)
+        }
     }
 
     /// "● SIDECAR 0.4.4 · 169.254.61.60 · up 3:20:34 · paired", or why it is offline / warning.
@@ -295,16 +314,18 @@ final class SidecarPanel: NSObject {
 /// A `/status` as a Sidecar 0.4.4 sends it (trimmed), for the self-test and the offscreen render.
 let sidecarSampleStatus = try! JSONDecoder().decode(SidecarStatus.self, from: Data(#"""
 {"version":"0.4.4","uptime":12034,"ip":"169.254.61.60","streaming":true,"temp":64,"underruns":100,"cpu":{"mhz":1500},
-"machines":["PLAITS","-","","DSPS","JUNO","-","-","-"],"idle":{"asleepPct":[2,99,99,75]},"wifi":{"on":false},"rec":{"state":0},
-"fx":[{"type":"OFF"},{"type":"CLOUDSEED"}],"stor":{"vols":[{"name":"SD","totalMB":3831,"freeMB":3493}]},"unknownKey":1}
+"src":[{"m":"RYTM"},{"m":"RYTM"},{"m":"RYTM"},{"m":"RYTM"},{"m":"RYTM"},{"m":"WAVE"},{"m":"RYTM"},{"m":"RYTM"},{"m":"RYTM"},{"m":"RYTM"},{"m":"RYTM"},{"m":""}],"idle":{"asleepPct":[2,99,99,75]},"wifi":{"on":false},"rec":{"state":0,"vol":"SD","freeMB":3493,"totalMB":3831},
+"fx":[{"type":"OFF"},{"type":"CLOUDSEED"}],"unknownKey":1}
 """#.utf8))
 
 /// Self-test for the SDCR view's pure parts: status decoding, health judgement and the strip text.
 func sidecarSelfTest() -> String {
     let status = sidecarSampleStatus
     precondition(status.coreLoads == [98, 1, 1, 25], "core load = 100 - asleep %")
-    precondition(status.voiceMachines == ["PLAITS", "–", "–", "DSPS", "JUNO", "–", "–", "–"], "empty voices show –")
-    precondition(status.cardText == "3.4 GB free of 3.7 GB", "card space in GB")
+    precondition(status.trackMachines.count == 12 && status.trackMachines[5] == "WAVE" && status.trackMachines[11] == "–", "12 tracks, empty → –")
+    let rows = SidecarPanel.trackRows(status.trackMachines)
+    precondition(rows.count == 6 && rows.first == .twin("BD", "RYTM", "SD", "RYTM"), "tracks two per row")
+    precondition(status.cardText == "3.4 GB free of 3.7 GB", "card space from rec when /status has no stor")
     precondition(status.uptimeText == "3:20:34", "uptime h:mm:ss")
     precondition(SidecarHealth.judge(nil, previous: status) == .offline, "no answer = offline")
     precondition(SidecarHealth.judge(status, previous: status) == .ok, "healthy status")
