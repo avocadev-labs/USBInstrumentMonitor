@@ -54,14 +54,40 @@ final class SidecarScreen: NSView {
     }
 }
 
-/// The Rytm panel's SDCR view: the Sidecar's status at a glance (stream, CPU, temperature, voices, card) and pairing.
-/// It reads the Pi's web API through `SidecarLink`; nothing here changes a sound or the Rytm.
+/// The SDCR view's background: takes WAV / AIFF files and folders dropped from Finder.
+final class SidecarDropView: NSView {
+    var onDrop: (([URL]) -> Void)?
+
+    override init(frame: NSRect) { super.init(frame: frame); registerForDraggedTypes([.fileURL]) }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func files(_ info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        SidecarUploadProtocol.audioFiles(files(sender)).isEmpty ? [] : .copy
+    }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let dropped = files(sender)
+        guard !dropped.isEmpty else { return false }
+        onDrop?(dropped)
+        return true
+    }
+}
+
+/// The Rytm panel's SDCR view: the Sidecar's status at a glance (stream, CPU, temperature, voices, card), pairing,
+/// and SEND (files or a drop from Finder → the Pi's card, optionally into the POOL). It talks to the Pi's web API
+/// through `SidecarLink`; nothing here changes a sound or the Rytm.
 final class SidecarPanel: NSObject {
-    let view = NSView()
+    let view = SidecarDropView()
     private let link: SidecarLink
     private let strip = NSTextField(labelWithString: "")
     private let streamScreen = SidecarScreen(), voiceScreen = SidecarScreen(), cardScreen = SidecarScreen()
     private var pairKey: NSButton!
+    private var sendKey: NSButton!
+    private var sender: SidecarSender?
+    /// Shown in the strip instead of the status while a send runs and for a while after it.
+    private var sendNote: String?
 
     init(link: SidecarLink) {
         self.link = link
@@ -102,6 +128,10 @@ final class SidecarPanel: NSObject {
         let web = key("WEB PAGE", #selector(webClicked))
         web.toolTip = "Open the Sidecar's own web page in the browser"
         web.frame = box(m.margin + 126, m.keysTop, 140, 40)
+        sendKey = key("SEND", #selector(sendClicked))
+        sendKey.toolTip = "Send WAV / AIFF files to the Sidecar's card (or drop them on this view), optionally into the POOL"
+        sendKey.frame = box(m.margin + 272, m.keysTop, 120, 40)
+        view.onDrop = { [weak self] urls in self?.send(urls) }
     }
 
     // MARK: Showing
@@ -117,7 +147,7 @@ final class SidecarPanel: NSObject {
 
     /// Redraws from one status (internal so the offscreen render can show a sample).
     func refresh(_ status: SidecarStatus?, _ health: SidecarHealth) {
-        strip.stringValue = octaPixelText(Self.stripText(status, health: health, host: link.host, paired: link.isPaired))
+        strip.stringValue = octaPixelText(sendNote ?? Self.stripText(status, health: health, host: link.host, paired: link.isPaired))
         pairKey.title = link.isPaired ? "PAIRED" : "PAIR"
         guard let s = status else {
             streamScreen.rows = [.big("OFFLINE", SidecarScreen.dim), .pair("PI", "not answering"), .pair("TRY", "Ethernet cable to the Mac")]
@@ -167,6 +197,81 @@ final class SidecarPanel: NSObject {
         link.pair(code: code) { [weak self] error in
             if let error { self?.showMessage(error) } else { self?.refresh(self?.link.status, self?.link.health ?? .offline) }
         }
+    }
+
+    @objc private func sendClicked() {
+        let panel = NSOpenPanel()
+        panel.message = "WAV / AIFF files or folders to send to the Sidecar"
+        panel.canChooseFiles = true; panel.canChooseDirectories = true; panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        send(panel.urls)
+    }
+
+    /// Asks where on the card (and whether into the POOL), checks pairing and space, then sends one file at a time.
+    private func send(_ urls: [URL]) {
+        guard sender == nil else { return showMessage("A send is still running.") }
+        let files = SidecarUploadProtocol.audioFiles(urls)
+        guard !files.isEmpty else { return showMessage("Nothing to send: only WAV and AIFF files go to the Sidecar.") }
+        guard link.status != nil else { return showMessage("The Sidecar is not answering. Connect the Pi's Ethernet cable to the Mac.") }
+        guard link.isPaired else {
+            showMessage("Sending needs this Mac to be paired first.")
+            return pairClicked()
+        }
+        guard let target = askTarget(count: files.count) else { return }
+        let bytes = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        if let freeMB = link.status?.card?.freeMB, bytes / 1_048_576 >= freeMB {
+            return showMessage("Not enough room on the Sidecar's card: \(bytes / 1_048_576) MB to send, \(freeMB) MB free.")
+        }
+        let sender = SidecarSender(link: link, files: files, target: target)
+        sender.onProgress = { [weak self] p in
+            self?.showNote("SENDING \(p.index)/\(p.count) · \(p.name) · \(Int(p.fraction * 100))% → \(target.folder)")
+        }
+        sender.onFinish = { [weak self] sent, failures in
+            guard let self else { return }
+            self.sender = nil
+            self.sendKey.isEnabled = true
+            let pool = target.pool == .none ? "" : " + POOL \(target.pool.rawValue) bank \(target.bank)"
+            self.showNote("SENT \(sent) of \(files.count) to \(target.folder)\(pool)")
+            if !failures.isEmpty { self.showMessage("Not sent:\n" + failures.joined(separator: "\n")) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+                guard let self, self.sender == nil else { return }
+                self.showNote(nil)
+            }
+        }
+        self.sender = sender
+        sendKey.isEnabled = false
+        sender.start()
+    }
+
+    private func showNote(_ note: String?) {
+        sendNote = note
+        refresh(link.status, link.health)
+    }
+
+    /// The card folder, POOL list and bank for this send, starting from the last send's choice; nil when cancelled.
+    private func askTarget(count: Int) -> SidecarSendTarget? {
+        var target = SidecarSendTarget.load(monitorDefaults)
+        let alert = NSAlert()
+        alert.messageText = "Send \(count) file\(count == 1 ? "" : "s") to the Sidecar"
+        alert.informativeText = "Card folder (made if missing). POOL adds each file to the project's sample (SMP) or wavetable (WT) list, first free row of the bank."
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
+        let folder = NSTextField(frame: NSRect(x: 0, y: 32, width: 260, height: 24))
+        folder.stringValue = target.folder
+        let pool = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 130, height: 26))
+        pool.addItems(withTitles: SidecarSendTarget.Pool.allCases.map(\.rawValue)); pool.selectItem(withTitle: target.pool.rawValue)
+        let bank = NSPopUpButton(frame: NSRect(x: 140, y: 0, width: 120, height: 26))
+        bank.addItems(withTitles: SidecarSendTarget.banks.map { "BANK \($0)" }); bank.selectItem(withTitle: "BANK \(target.bank)")
+        [folder, pool, bank].forEach(accessory.addSubview)
+        alert.accessoryView = accessory
+        alert.addButton(withTitle: "Send"); alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = folder
+        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        target.folder = SidecarSendTarget.cleanFolder(folder.stringValue)
+        guard target.folder != "/" else { showMessage("Pick a folder, e.g. \(SidecarDefaults.sendFolder)."); return nil }
+        target.pool = SidecarSendTarget.Pool(rawValue: pool.titleOfSelectedItem ?? "") ?? .none
+        target.bank = String(bank.titleOfSelectedItem?.last ?? "A")
+        target.save(monitorDefaults)
+        return target
     }
 
     @objc private func webClicked() {

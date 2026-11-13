@@ -152,7 +152,22 @@ final class SidecarLink {
         send(request, as: type, completion: completion)
     }
 
+    /// POST raw bytes (the `/fs/*` and `/cmd` calls answer plain text, not JSON); `completion` gets the answer's bytes.
+    func postData(_ path: String, body: Data, contentType: String?, completion: @escaping (Result<Data, Error>) -> Void) {
+        guard let url = URL(string: "http://\(host)\(path)") else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = SidecarDefaults.uploadTimeout
+        if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
+        request.httpBody = body
+        sendRaw(request, completion: completion)
+    }
+
     private func send<T: Decodable>(_ request: URLRequest, as type: T.Type, completion: @escaping (Result<T, Error>) -> Void) {
+        sendRaw(request) { result in completion(Result { try JSONDecoder().decode(T.self, from: result.get()) }) }
+    }
+
+    private func sendRaw(_ request: URLRequest, completion: @escaping (Result<Data, Error>) -> Void) {
         var request = request
         if let token { request.setValue(token, forHTTPHeaderField: "X-Sidecar-Auth") }
         session.dataTask(with: request) { [weak self] data, response, error in
@@ -160,10 +175,7 @@ final class SidecarLink {
             if (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "X-Sidecar-Pair") != nil {
                 DispatchQueue.main.async { self?.token = nil }
             }
-            let result: Result<T, Error> = Result {
-                if let error { throw error }
-                return try JSONDecoder().decode(T.self, from: data ?? Data())
-            }
+            let result: Result<Data, Error> = error.map { .failure($0) } ?? .success(data ?? Data())
             DispatchQueue.main.async { completion(result) }
         }.resume()
     }

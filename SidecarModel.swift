@@ -16,6 +16,10 @@ enum SidecarDefaults {
     static let hostKey = "sidecarHost"
     /// The menu-bar dot stays orange this long after a warning, so a one-poll underrun burst is still seen.
     static let warningHoldSeconds: TimeInterval = 30
+    /// SEND: chunk size the Sidecar's own page uploads with, the default card folder, and a chunk's time limit.
+    static let uploadChunkBytes = 48 * 1024
+    static let sendFolder = "/Samples/Mac"
+    static let uploadTimeout: TimeInterval = 20
     /// One notification per kind of warning in this window.
     static let alertCooldownSeconds: TimeInterval = 300
 }
