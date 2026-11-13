@@ -141,6 +141,9 @@ final class SidecarPanel: NSObject {
         sendKey = key("SEND", #selector(sendClicked))
         sendKey.toolTip = "Send WAV / AIFF files to the Sidecar's card (or drop them on this view), optionally into the POOL"
         sendKey.frame = box(m.margin + 272, m.keysTop, 120, 40)
+        let storage = key("STORAGE", #selector(storageClicked))
+        storage.toolTip = "Drives on the Sidecar: space, what uses them, USB eject done by the Pi, and removing the SD card"
+        storage.frame = box(m.margin + 398, m.keysTop, 140, 40)
         view.onDrop = { [weak self] urls in self?.send(urls) }
     }
 
@@ -292,6 +295,8 @@ final class SidecarPanel: NSObject {
         target.save(monitorDefaults)
         return target
     }
+
+    @objc private func storageClicked() { showSidecarStorage(link: link) }
 
     @objc private func webClicked() {
         showNote("OPENING SIDECAR WEB…")
