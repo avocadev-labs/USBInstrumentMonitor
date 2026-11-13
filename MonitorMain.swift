@@ -348,6 +348,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     print(sidecarSendSelfTest())
     print(sidecarWebPageSelfTest())
     print(sidecarStorageSelfTest())
+    print(sidecarFilesSelfTest())
     print(rytmPowerSelfTest())
     print(rytmSamplerSelfTest())
     print(rytmFXSelfTest())
