@@ -47,7 +47,7 @@ UI's controls.** Everything else in the table below is missing.
 
 | Bug | Evidence | Fix |
 |---|---|---|
-| CARD screen FREE always "–"; SEND's card-space check never ran | live `/status` has no `stor`; space is `rec.freeMB/totalMB` (59670/60890 MB seen) | `card` falls back to `rec`; self-test sample now has no `stor` |
+| ~~CARD screen FREE always "–"~~ — **retracted** | the "no `stor` in /status" finding came from a field walk cut off by `head -150`; API.md lists `stor` among the /status keys and the #3 sample (from a live decode) had `stor.vols`. Not re-checked: the Pi went offline. | `card` still prefers `stor.vols`; the `rec.freeMB/totalMB` fallback (59670/60890 MB seen live) only applies when `stor` is absent — harmless either way |
 | VOICES labelled `machines[]` in the wrong voice order (BD SD RS BT … instead of BD BT SD LT CH MT CY RS) | inventory T4.1 voice order; live `machines` had WAVE at index 3 | replaced by TRACKS: the 12 tracks from `src[].m` (the page's SRC chips, T1.D3) |
 | (earlier, #5) POOL add sent `pool=…` as a form key | API.md §9: `/cmd` takes one field `c` | `c=<line>` (13b5037) |
 
@@ -93,7 +93,7 @@ UI's controls.** Everything else in the table below is missing.
 | Forget this device / every device (T1.12, T1.13) | — | Missing | no `/pair/forget`, `/pair/revoke` | — |
 | MIDI bridge state, traffic, token + copy, on/off, OS-upgrade and +Drive session permissions (T1.14–T1.20) | — | Missing | no `/midibridge*` | permissions are risky: controlled test |
 | SD speed test verdict, measured, run, cancel, progress (T1.21–T1.24) | — | Missing | no `sdtest` | disruptive: never run in the audit |
-| Volumes, library counts/dups/missing, bench, cancel, eject, result (T1.25–T1.31) | CARD › FREE | Partial | free/total of the card only (fixed); no library (895 files / 441 dups / 24 missing live), no bench/eject | bench/eject need a controlled test |
+| Volumes, library counts/dups/missing, bench, cancel, eject, result (T1.25–T1.31) | CARD › FREE | Partial | free/total of the first volume only; no library (895 files / 441 dups / 24 missing live), no bench/eject | bench/eject need a controlled test |
 
 ### 2. Sound, USB and sequencer
 
