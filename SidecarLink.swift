@@ -152,6 +152,14 @@ final class SidecarLink {
         send(request, as: type, completion: completion)
     }
 
+    /// GET `path` and hand back the raw bytes (listings, file pieces).
+    func getData(_ path: String, completion: @escaping (Result<Data, Error>) -> Void) {
+        guard let url = URL(string: "http://\(host)\(path)") else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = SidecarDefaults.uploadTimeout
+        sendRaw(request, completion: completion)
+    }
+
     /// POST raw bytes (the `/fs/*` and `/cmd` calls answer plain text, not JSON); `completion` gets the answer's bytes.
     func postData(_ path: String, body: Data, contentType: String?, completion: @escaping (Result<Data, Error>) -> Void) {
         guard let url = URL(string: "http://\(host)\(path)") else { return }

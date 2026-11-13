@@ -144,6 +144,9 @@ final class SidecarPanel: NSObject {
         let storage = key("STORAGE", #selector(storageClicked))
         storage.toolTip = "Drives on the Sidecar: space, what uses them, USB eject done by the Pi, and removing the SD card"
         storage.frame = box(m.margin + 398, m.keysTop, 140, 40)
+        let files = key("FILES", #selector(filesClicked))
+        files.toolTip = "Browse the Sidecar's card and drives: upload folders, rename, download, select and delete"
+        files.frame = box(m.margin + 544, m.keysTop, 120, 40)
         view.onDrop = { [weak self] urls in self?.send(urls) }
     }
 
@@ -297,6 +300,7 @@ final class SidecarPanel: NSObject {
     }
 
     @objc private func storageClicked() { showSidecarStorage(link: link) }
+    @objc private func filesClicked() { showSidecarFiles(link: link) }
 
     @objc private func webClicked() {
         showNote("OPENING SIDECAR WEB…")

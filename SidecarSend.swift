@@ -67,6 +67,8 @@ enum SidecarUploadProtocol {
     /// Reads "200 ok 49152" / "200 done 81234" / "507 card full".
     static func parse(_ text: String) -> Reply {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: " ", maxSplits: 2).map(String.init)
+        // "409 expected <offset>": the Pi holds a different part of the file; resume there.
+        if words.count == 3, words[0] == "409", words[1] == "expected", let offset = Int(words[2]) { return .next(offset) }
         guard words.count >= 2, words[0] == "200" else { return .failed(text.trimmingCharacters(in: .whitespacesAndNewlines)) }
         if words[1] == "done" { return .done }
         if words[1] == "ok", words.count == 3, let offset = Int(words[2]) { return .next(offset) }
