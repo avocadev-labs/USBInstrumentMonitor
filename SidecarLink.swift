@@ -170,6 +170,9 @@ final class SidecarLink {
     private func sendRaw(_ request: URLRequest, completion: @escaping (Result<Data, Error>) -> Void) {
         var request = request
         if let token { request.setValue(token, forHTTPHeaderField: "X-Sidecar-Auth") }
+        // The Pi takes changes only from its own page's origin; present every call as coming from there.
+        request.setValue("http://\(host)", forHTTPHeaderField: "Origin")
+        request.setValue("http://\(host)/", forHTTPHeaderField: "Referer")
         session.dataTask(with: request) { [weak self] data, response, error in
             // A "not paired" answer carries X-Sidecar-Pair: the token is gone (revoked or the Pi restarted).
             if (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "X-Sidecar-Pair") != nil {

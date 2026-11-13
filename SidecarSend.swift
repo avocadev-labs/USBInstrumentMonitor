@@ -55,6 +55,13 @@ enum SidecarUploadProtocol {
         return (body, "multipart/form-data; boundary=\(boundary)")
     }
 
+    /// `/cmd` takes one console line as the single form field `c` ("c=pool%3Dsmp%3Aadd%3AA%3A%2Fx.wav"); its outcome
+    /// is only in the Pi's log and next /status.
+    static func commandBody(_ line: String) -> Data {
+        var allowed = CharacterSet.alphanumerics; allowed.insert(charactersIn: "-._~")
+        return Data(("c=" + (line.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")).utf8)
+    }
+
     enum Reply: Equatable { case next(Int), done, failed(String) }
 
     /// Reads "200 ok 49152" / "200 done 81234" / "507 card full".
@@ -133,7 +140,7 @@ final class SidecarSender {
         sent += 1
         guard target.pool != .none else { next(); return }
         let kind = target.pool == .smp ? "smp" : "wt"
-        link.postData("/cmd", body: Data("pool=\(kind):add:\(target.bank):\(remote)".utf8),
+        link.postData("/cmd", body: SidecarUploadProtocol.commandBody("pool=\(kind):add:\(target.bank):\(remote)"),
                       contentType: "application/x-www-form-urlencoded") { [weak self] result in
             if case .failure = result { self?.failures.append("\(file.lastPathComponent): sent, but not added to the POOL") }
             self?.next()
@@ -160,6 +167,8 @@ func sidecarSendSelfTest() -> String {
     precondition(SidecarUploadProtocol.putQuery(remote: "/Samples/My Kicks/a.wav", offset: 0, total: 9, crc: 7)
                  == "/fs/put?path=/Samples/My%20Kicks/a.wav&off=0&total=9&crc=7", "put query")
     precondition(SidecarSendTarget.cleanFolder(" Samples//Kicks/ ") == "/Samples/Kicks", "folder cleaned")
+    precondition(String(decoding: SidecarUploadProtocol.commandBody("pool=smp:add:A:/My Kicks/k.wav"), as: UTF8.self)
+                 == "c=pool%3Dsmp%3Aadd%3AA%3A%2FMy%20Kicks%2Fk.wav", "/cmd body is one field c")
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sidecar-send-test-\(UUID().uuidString)")
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
