@@ -20,6 +20,9 @@ enum SidecarDefaults {
     static let uploadChunkBytes = 48 * 1024
     static let sendFolder = "/Samples/Mac"
     static let uploadTimeout: TimeInterval = 20
+    /// The Pi page's limits: 64 KB per /fs/get piece, and 6 "409 expected" resumes of one file before giving up.
+    static let downloadPieceBytes = 64 * 1024
+    static let uploadMaxResumes = 6
     /// One notification per kind of warning in this window.
     static let alertCooldownSeconds: TimeInterval = 300
 }
