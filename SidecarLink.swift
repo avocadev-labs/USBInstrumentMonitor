@@ -167,7 +167,55 @@ final class SidecarLink {
         sendRaw(request) { result in completion(Result { try JSONDecoder().decode(T.self, from: result.get()) }) }
     }
 
-    private func sendRaw(_ request: URLRequest, completion: @escaping (Result<Data, Error>) -> Void) {
+    // MARK: Storage
+
+    /// Volumes `POST /usb/eject` accepts (bundleweb.cpp): never the boot card, never NVMe.
+    static let ejectableVolumes: Set<String> = ["USB", "USB2", "USB3"]
+
+    /// Asks Sidecar to eject a USB drive itself (it refuses while its recorder or bench uses it).
+    /// `completion` gets the device's reply, or nil when it did not answer. Main queue.
+    func eject(volume: String, completion: @escaping (SidecarStorage.EjectReply?) -> Void) {
+        guard Self.ejectableVolumes.contains(volume) else { return completion(SidecarStorage.EjectReply(ok: false, msg: nil, error: "\(volume) cannot be ejected")) }
+        post("/usb/eject", form: ["vol": volume], as: SidecarStorage.EjectReply.self) { completion(try? $0.get()) }
+    }
+
+    /// Looks for drives again (Pi 4: an ejected stick that is still plugged comes back). The answer is in /status.
+    func rescanDrives(completion: @escaping (Bool) -> Void) {
+        postData("/cmd", body: SidecarUploadProtocol.commandBody("stor=rescan"), contentType: "application/x-www-form-urlencoded") { result in
+            completion((try? result.get()) != nil)
+        }
+    }
+
+    // MARK: Transport
+
+    /// The Pi serves 4 connections and answers a 5th with 503; its own page keeps 2 in flight and retries 503.
+    static let maxInFlight = 2
+    static let busyRetrySeconds: [TimeInterval] = [0.3, 0.6, 1.2]
+    private var inFlight = 0
+    private var waiting: [() -> Void] = []
+
+    /// Sends when fewer than `maxInFlight` calls are out (main queue), retrying a 503 "busy".
+    private func sendRaw(_ request: URLRequest, attempt: Int = 0, completion: @escaping (Result<Data, Error>) -> Void) {
+        guard inFlight < Self.maxInFlight else {
+            waiting.append { [weak self] in self?.sendRaw(request, attempt: attempt, completion: completion) }
+            return
+        }
+        inFlight += 1
+        sendNow(request) { [weak self] result, status in
+            guard let self else { return }
+            self.inFlight -= 1
+            self.waiting.isEmpty ? () : self.waiting.removeFirst()()
+            if status == 503, attempt < Self.busyRetrySeconds.count {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.busyRetrySeconds[attempt]) {
+                    self.sendRaw(request, attempt: attempt + 1, completion: completion)
+                }
+            } else {
+                completion(result)
+            }
+        }
+    }
+
+    private func sendNow(_ request: URLRequest, completion: @escaping (Result<Data, Error>, Int?) -> Void) {
         var request = request
         if let token { request.setValue(token, forHTTPHeaderField: "X-Sidecar-Auth") }
         // The Pi takes changes only from its own page's origin; present every call as coming from there.
@@ -179,7 +227,8 @@ final class SidecarLink {
                 DispatchQueue.main.async { self?.token = nil }
             }
             let result: Result<Data, Error> = error.map { .failure($0) } ?? .success(data ?? Data())
-            DispatchQueue.main.async { completion(result) }
+            let status = (response as? HTTPURLResponse)?.statusCode
+            DispatchQueue.main.async { completion(result, status) }
         }.resume()
     }
 }

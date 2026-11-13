@@ -29,8 +29,21 @@ enum SidecarDefaults {
 struct SidecarStatus: Decodable, Equatable {
     struct CPU: Decodable, Equatable { var mhz: Int?; var socMaxC: Int?; var capped: Bool? }
     struct Idle: Decodable, Equatable { var asleepPct: [Int]? }
-    struct Volume: Decodable, Equatable { var name: String?; var totalMB: Int?; var freeMB: Int? }
-    struct Storage: Decodable, Equatable { var vols: [Volume]? }
+    /// One volume as `stor.vols[]` reports it (stor_vol.cpp). `state`: mounted / present / ejected / absent /
+    /// unavailable; `why` explains present/absent; `busy` = the storage bench runs on it; `pulls` = pulled without eject.
+    struct Volume: Decodable, Equatable {
+        var name: String?; var totalMB: Int?; var freeMB: Int?
+        var state: String?; var fs: String?; var link: String?; var model: String?
+        var why: String?; var err: String?; var busy: Bool?; var pulls: Int?
+    }
+    struct Bench: Decodable, Equatable { var state: String?; var vol: String?; var progress: Int?; var phase: String? }
+    struct Storage: Decodable, Equatable { var vols: [Volume]?; var bench: Bench?; var exfat: Bool? }
+    /// Project bundle export/import job; `phase` IDLE when none runs.
+    struct Bundle: Decodable, Equatable { var phase: String? }
+    /// Settings edits held in RAM before the card write (`store`, undocumented: read as "not yet written").
+    struct Store: Decodable, Equatable { var unwritten: Int?; var held: Int? }
+    /// Take playback; `take` is "take_004" (card) or "USB:take_004" (a drive), `state` 2/3 = playing.
+    struct Playback: Decodable, Equatable { var state: Int?; var take: String? }
     struct WiFi: Decodable, Equatable { var on: Bool?; var connected: Bool? }
     /// `rec` also carries the recording volume's space: Sidecar 0.4.4 sends no `stor` in /status.
     struct Recorder: Decodable, Equatable { var state: Int?; var take: String?; var vol: String?; var freeMB: Int?; var totalMB: Int? }
@@ -55,6 +68,9 @@ struct SidecarStatus: Decodable, Equatable {
     var rec: Recorder?
     var power: Power?
     var fx: [SendFX]?
+    var bundle: Bundle?
+    var store: Store?
+    var play: Playback?
 
     /// Busy share of each render core, from how long it slept (`idle.asleepPct`).
     var coreLoads: [Int] { (idle?.asleepPct ?? []).map { max(0, min(100, 100 - $0)) } }
