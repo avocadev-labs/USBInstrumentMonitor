@@ -104,6 +104,32 @@ struct SidecarStatus: Decodable, Equatable {
     }
 }
 
+/// Sidecar 0.4.4 sends `err` as a number (0 = none) where older notes expected text; a type mismatch here would fail
+/// the whole `/status` decode and show the Pi as offline, so both forms are read. In an extension, so the memberwise
+/// init stays.
+extension SidecarStatus.Volume {
+    private enum CodingKeys: String, CodingKey { case name, totalMB, freeMB, state, fs, link, model, why, err, busy, pulls }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        totalMB = try c.decodeIfPresent(Int.self, forKey: .totalMB)
+        freeMB = try c.decodeIfPresent(Int.self, forKey: .freeMB)
+        state = try c.decodeIfPresent(String.self, forKey: .state)
+        fs = try c.decodeIfPresent(String.self, forKey: .fs)
+        link = try c.decodeIfPresent(String.self, forKey: .link)
+        model = try c.decodeIfPresent(String.self, forKey: .model)
+        why = try c.decodeIfPresent(String.self, forKey: .why)
+        busy = try c.decodeIfPresent(Bool.self, forKey: .busy)
+        pulls = try c.decodeIfPresent(Int.self, forKey: .pulls)
+        if let code = try? c.decodeIfPresent(Int.self, forKey: .err) {
+            err = code == 0 ? nil : "error \(code)"
+        } else {
+            err = try? c.decodeIfPresent(String.self, forKey: .err)
+        }
+    }
+}
+
 /// The Rytm's 12 tracks, in the order `/status` lists `src`.
 let sidecarTrackNames = ["BD", "SD", "RS", "CP", "BT", "LT", "MT", "HT", "CH", "OH", "CY", "CB"]
 

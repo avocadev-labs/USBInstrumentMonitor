@@ -198,9 +198,10 @@ enum SidecarStorage {
 /// Self-test for the storage rules, on fixtures shaped like Sidecar 0.4.4's /status.
 func sidecarStorageSelfTest() -> String {
     func status(_ json: String) -> SidecarStatus { try! JSONDecoder().decode(SidecarStatus.self, from: Data(json.utf8)) }
-    let vols = #""stor":{"exfat":false,"vols":[{"name":"SD","state":"mounted","fs":"FAT32","totalMB":60890,"freeMB":59670},{"name":"USB","state":"mounted","fs":"FAT32","totalMB":30000,"freeMB":10000,"model":"0781:5581","pulls":1},{"name":"USB2","state":"absent"},{"name":"NVME","state":"unavailable","why":"not on this board"}]}"#
+    let vols = #""stor":{"exfat":false,"vols":[{"name":"SD","state":"mounted","fs":"FAT32","totalMB":60890,"freeMB":59670,"err":0},{"name":"USB","state":"mounted","fs":"FAT32","totalMB":30000,"freeMB":10000,"model":"0781:5581","pulls":1},{"name":"USB2","state":"absent"},{"name":"NVME","state":"unavailable","why":"not on this board"}]}"#
     let idle = status("{\(vols),\"rec\":{\"state\":0,\"vol\":\"SD\"},\"bundle\":{\"phase\":\"IDLE\"},\"store\":{\"unwritten\":0,\"held\":0}}")
     let drives = SidecarStorage.drives(idle)
+    precondition(idle.stor?.vols?.first?.err == nil, "a numeric err 0 (as 0.4.4 sends it) decodes as no error")
     precondition(drives.map(\.name) == ["SD", "USB"], "empty extra ports and boards without NVMe are left out")
     precondition(drives[0].kind == .systemCard && drives[0].actions == [.removeCardGuide], "the boot card never offers Eject")
     precondition(drives[1].actions == [.eject] && drives[1].unavailable.isEmpty && drives[1].usedMB == 20000, "an idle USB drive can be ejected")
