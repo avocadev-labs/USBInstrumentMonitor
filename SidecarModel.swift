@@ -30,7 +30,7 @@ enum SidecarDefaults {
 /// The part of the Sidecar's `/status` JSON the SIDECAR view shows. Every field is optional: an older or newer
 /// Sidecar that drops or renames one still decodes, and the view shows "–" for what is missing.
 struct SidecarStatus: Decodable, Equatable {
-    struct CPU: Decodable, Equatable { var mhz: Int?; var socMaxC: Int?; var capped: Bool? }
+    struct CPU: Decodable, Equatable { var mhz: Int?; var socMaxC: Int?; var capped: Bool?; var budgetUs: Int? }
     struct Idle: Decodable, Equatable { var asleepPct: [Int]? }
     /// One volume as `stor.vols[]` reports it (stor_vol.cpp). `state`: mounted / present / ejected / absent /
     /// unavailable; `why` explains present/absent; `busy` = the storage bench runs on it; `pulls` = pulled without eject.
@@ -47,13 +47,35 @@ struct SidecarStatus: Decodable, Equatable {
     struct Store: Decodable, Equatable { var unwritten: Int?; var held: Int? }
     /// Take playback; `take` is "take_004" (card) or "USB:take_004" (a drive), `state` 2/3 = playing.
     struct Playback: Decodable, Equatable { var state: Int?; var take: String? }
-    struct WiFi: Decodable, Equatable { var on: Bool?; var connected: Bool? }
+    struct WiFi: Decodable, Equatable { var on: Bool?; var connected: Bool?; var mode: String?; var stored: Bool?; var networks: Int?; var join: String? }
     /// `rec` also carries the recording volume's space: Sidecar 0.4.4 sends no `stor` in /status.
     struct Recorder: Decodable, Equatable { var state: Int?; var take: String?; var vol: String?; var freeMB: Int?; var totalMB: Int? }
     /// What plays one Rytm track: "RYTM" (the Rytm itself), a Sidecar machine ("WAVE", "PLAITS"…), or "?".
     struct TrackSource: Decodable, Equatable { var m: String? }
-    struct Power: Decodable, Equatable { var throttledNow: Bool?; var uvNow: Bool? }
+    /// `known` false = the Pi cannot tell; `warn` set = a supply too weak (the page's red banner); `maxCurrent` in mA (Pi 5).
+    struct Power: Decodable, Equatable {
+        var throttledNow: Bool?; var uvNow: Bool?
+        var known: Bool?; var uvBoot: Bool?; var cappedNow: Bool?; var maxCurrent: Int?; var warn: String?; var note: String?
+    }
     struct SendFX: Decodable, Equatable { var type: String? }
+    /// The Pi web server's own counters (the page's THIS PAGE tile).
+    struct Web: Decodable, Equatable { var requests: Int?; var maxus: Int?; var commands: Int?; var refused: Int? }
+    /// The SD card speed test; `verdict` is the Sidecar's own sentence, `have` 1 once a result exists.
+    struct SDTest: Decodable, Equatable {
+        var state: String?; var progress: Int?; var have: Int?; var verdict: String?; var aheadMs: Int?
+        var writeMBps: Double?; var readMBps: Double?; var rand32Iops: Double?; var rand32P99Ms: Double?; var rand32MaxMs: Double?; var mixedMaxMs: Double?
+    }
+    /// The sample library index on the card.
+    struct Library: Decodable, Equatable { var state: String?; var files: Int?; var bytes: Int?; var dups: Int?; var dupBytes: Int?; var missing: Int?; var unreadable: Int? }
+    /// A machine on the Pi's USB-A ports; `on` 1 = attached now.
+    struct Box: Decodable, Equatable { var name: String?; var on: Int?; var role: String? }
+    /// The Rytm MIDI bridge for computer test tools (TCP `port`).
+    struct MidiBridge: Decodable, Equatable {
+        var on: Bool?; var state: String?; var port: Int?; var toRytm: Int?; var toRytmMsgs: Int?; var fromRytm: Int?
+        var drops: Int?; var blocked: Int?; var blockedData: Int?
+    }
+    /// The pairing gate: `clients` = devices remembered.
+    struct Pairing: Decodable, Equatable { var gate: String?; var clients: Int? }
 
     var version: String?
     var uptime: Int?
@@ -74,6 +96,20 @@ struct SidecarStatus: Decodable, Equatable {
     var bundle: Bundle?
     var store: Store?
     var play: Playback?
+    var host: String?
+    var link: String?
+    var gadget: String?
+    var usbHost: Bool?
+    var mac: Bool?
+    var clockLow: Int?
+    var restartUnderruns: Int?
+    var streams: Int?
+    var web: Web?
+    var sdtest: SDTest?
+    var library: Library?
+    var boxes: [Box]?
+    var midibridge: MidiBridge?
+    var pair: Pairing?
 
     /// Busy share of each render core, from how long it slept (`idle.asleepPct`).
     var coreLoads: [Int] { (idle?.asleepPct ?? []).map { max(0, min(100, 100 - $0)) } }

@@ -10,6 +10,8 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     rytmRenderSnapshots(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
 } else if let index = CommandLine.arguments.firstIndex(of: "--render-deluge"), CommandLine.arguments.count > index + 1 {
     delugeRenderInstrument(to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
+} else if let index = CommandLine.arguments.firstIndex(of: "--render-sidecar-status"), CommandLine.arguments.count > index + 2 {
+    sidecarStatusRender(host: CommandLine.arguments[index + 1], to: URL(fileURLWithPath: CommandLine.arguments[index + 2]))
 } else if let index = CommandLine.arguments.firstIndex(of: "--render-sidecar-storage"), CommandLine.arguments.count > index + 2 {
     sidecarStorageRender(host: CommandLine.arguments[index + 1], to: URL(fileURLWithPath: CommandLine.arguments[index + 2]))
 } else if let index = CommandLine.arguments.firstIndex(of: "--render-sidecar-files"), CommandLine.arguments.count > index + 2 {
@@ -346,6 +348,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     rytmRecorderSelfTest()
     print(rytmInPanelSelfTest())
     print(sidecarSelfTest())
+    print(sidecarStatusPageSelfTest())
     print(sidecarAlertSelfTest())
     print(sidecarSendSelfTest())
     print(sidecarWebPageSelfTest())

@@ -134,19 +134,19 @@ final class SidecarPanel: NSObject {
         }
         pairKey = key("PAIR", #selector(pairClicked))
         pairKey.toolTip = "Pair this Mac with the 8-digit code on the Rytm's screen (UP + YES › SIDECAR MENU › WEB UI)"
-        pairKey.frame = box(m.margin, m.keysTop, 120, 40)
         let web = key("WEB PAGE", #selector(webClicked))
         web.toolTip = "Open your Sidecar Web page (127.0.0.1:47610), starting it if needed; the Pi's own page if it cannot"
-        web.frame = box(m.margin + 126, m.keysTop, 140, 40)
         sendKey = key("SEND", #selector(sendClicked))
         sendKey.toolTip = "Send WAV / AIFF files to the Sidecar's card (or drop them on this view), optionally into the POOL"
-        sendKey.frame = box(m.margin + 272, m.keysTop, 120, 40)
         let storage = key("STORAGE", #selector(storageClicked))
         storage.toolTip = "Drives on the Sidecar: space, what uses them, USB eject done by the Pi, and removing the SD card"
-        storage.frame = box(m.margin + 398, m.keysTop, 140, 40)
         let files = key("FILES", #selector(filesClicked))
         files.toolTip = "Browse the Sidecar's card and drives: upload folders, rename, download, select and delete"
-        files.frame = box(m.margin + 544, m.keysTop, 120, 40)
+        let window = key("SIDECAR", #selector(windowClicked))
+        window.toolTip = "The Sidecar window: everything its web page shows, starting with the full Status page"
+        let keys: [NSButton] = [window, pairKey, sendKey, files, storage, web], keyGap: CGFloat = 6
+        let keyWidth = (m.width - 2 * m.margin - CGFloat(keys.count - 1) * keyGap) / CGFloat(keys.count)
+        for (index, key) in keys.enumerated() { key.frame = box(m.margin + CGFloat(index) * (keyWidth + keyGap), m.keysTop, keyWidth, 40) }
         view.onDrop = { [weak self] urls in self?.send(urls) }
     }
 
@@ -301,6 +301,7 @@ final class SidecarPanel: NSObject {
 
     @objc private func storageClicked() { showSidecarStorage(link: link) }
     @objc private func filesClicked() { showSidecarFiles(link: link) }
+    @objc private func windowClicked() { showSidecarStatus(link: link) }
 
     @objc private func webClicked() {
         showNote("OPENING SIDECAR WEB…")
