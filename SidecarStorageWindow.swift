@@ -270,7 +270,7 @@ final class SidecarStorageWindowController: NSWindowController {
         card.layer?.borderColor = NSColor(white: 0.3, alpha: 1).cgColor
         card.layer?.borderWidth = 1
         card.layer?.cornerRadius = 8
-        let stack = NSStackView(views: (title.map { [label($0, size: 11, color: .secondaryLabelColor, bold: true)] } ?? []) + rows)
+        let stack = NSStackView(views: (title.map { [label($0, size: 12, color: .secondaryLabelColor, bold: true)] } ?? []) + rows)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 6

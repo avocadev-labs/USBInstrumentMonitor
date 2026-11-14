@@ -78,7 +78,7 @@ final class SidecarFilesWindowController: NSWindowController, NSTableViewDataSou
         statusLine.textColor = .secondaryLabelColor
         statusLine.font = .systemFont(ofSize: 12)
         let hint = NSTextField(labelWithString: "Drop files or folders here to upload (SD card only). Deleting is permanent: Sidecar keeps no trash.")
-        hint.textColor = .tertiaryLabelColor; hint.font = .systemFont(ofSize: 11)
+        hint.textColor = .tertiaryLabelColor; hint.font = .systemFont(ofSize: 12)
 
         let column = NSStackView(views: [top, actions, selection, scroll, statusLine, hint])
         column.orientation = .vertical; column.alignment = .leading; column.spacing = 8
@@ -351,7 +351,7 @@ final class SidecarFilesWindowController: NSWindowController, NSTableViewDataSou
         let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 440, height: 160))
         text.string = lines.joined(separator: "\n")
         text.isEditable = false
-        text.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        text.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 440, height: 160))
         scroll.documentView = text
         scroll.hasVerticalScroller = true
