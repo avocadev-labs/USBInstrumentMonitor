@@ -333,6 +333,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     precondition(diagnose(true, true, three, [2], 0.5, (name: "UCX II", muted: true)).text.contains("UCX II is muted"), "case 4: muted output")
     let healthy = diagnose(true, true, three, [2, 3], 0.5, rme)
     precondition(healthy.text == "Signal on USB 3 → UCX II." && !healthy.problem)
+    print(playbackMarkSelfTest())
     print(octaRemoteSelfTest())
     print(octaCardSelfTest())
     print(octaSamplerSelfTest())
