@@ -168,8 +168,11 @@ final class OctaCardStore {
         let removed = mirrorRoot.appendingPathComponent("_removed from card \(Self.day())/\(sample.folder)")
         try fileManager.createDirectory(at: removed, withIntermediateDirectories: true)
         for path in [sample.path, otPath] {
-            try moveFile(mirrorSet.appendingPathComponent(path), to: removed.appendingPathComponent((path as NSString).lastPathComponent), required: false)
             let url = setRoot.appendingPathComponent(path)
+            let kept = removed.appendingPathComponent((path as NSString).lastPathComponent)
+            try moveFile(mirrorSet.appendingPathComponent(path), to: kept, required: false)
+            // The mirror may never have held this file; the card copy is then the only one, so keep it before removing.
+            if !fileManager.fileExists(atPath: kept.path), fileManager.fileExists(atPath: url.path) { try fileManager.copyItem(at: url, to: kept) }
             if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
         }
         log("delete", sample.path, "", slots: 0)
