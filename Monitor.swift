@@ -159,6 +159,31 @@ func waveformImage(_ envelope: [(Float, Float)]) -> NSImage {
     image.isTemplate = true
     return image
 }
+/// The envelope at the resolution `waveformImage` can show (half-point bar heights), so equal bars mean an equal image.
+func waveformBars(_ envelope: [(Float, Float)]) -> [Int] {
+    envelope.suffix(24).flatMap { [Int((min(1, sqrt(abs($0.0))) * 15).rounded()), Int((min(1, sqrt(abs($0.1))) * 15).rounded())] }
+}
+/// Everything a menu-bar mark shows. The 20 Hz loop rebuilds the image and tooltips only when this changes:
+/// replacing a status-item image makes WindowServer redraw the menu bar, which cost ~30 % CPU while idle.
+struct PlaybackMarkState: Equatable {
+    var bars: [Int]?    // nil = idle logo
+    var dot: SidecarDot
+    var sidecarNote: String
+}
+/// Self-test for the menu-bar mark change detection.
+func playbackMarkSelfTest() -> String {
+    let silent = Array(repeating: (Float(0), Float(0)), count: 24)
+    precondition(waveformBars(silent) == waveformBars(silent), "silence is stable")
+    precondition(waveformBars(silent).count == 48)
+    var hit = silent; hit[23] = (-0.5, 0.5)
+    precondition(waveformBars(hit) != waveformBars(silent), "a hit changes the mark")
+    var tiny = silent; tiny[23] = (0, 0.0001)
+    precondition(waveformBars(tiny) == waveformBars(silent), "sub-pixel noise does not redraw")
+    let idle = PlaybackMarkState(bars: nil, dot: .none, sidecarNote: "")
+    precondition(idle == PlaybackMarkState(bars: nil, dot: .none, sidecarNote: ""))
+    precondition(idle != PlaybackMarkState(bars: nil, dot: .ok, sidecarNote: ""), "a Sidecar dot change redraws")
+    return "PASS: menu-bar mark redraws only when its waveform, dot or tooltip changes"
+}
 
 final class AudioLane: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
@@ -892,8 +917,7 @@ final class LaneControls: NSObject {
         if transport.clockConflict { return "Clock out: held, another row already clocks this port" }
         let health = transport.clockHealth
         if health.failed { return "Clock out: MIDI send failed, check USB" }
-        let live = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier?.lowercased().contains("ableton") == true }
-        let warning = live ? " · Live is open: keep its Sync off for this port" : ""
+        let warning = abletonLiveIsRunning() ?" · Live is open: keep its Sync off for this port" : ""
         return "Clock out: \(bpmField.stringValue) BPM, 24 PPQN, runs while stopped\(warning)"
     }
     /// The Rytm stays ready to play: its CUE is always on and cannot be turned off by hand.
@@ -966,6 +990,18 @@ final class LaneControls: NSObject {
     }
 }
 
+private var abletonCheck: (at: TimeInterval, running: Bool) = (-.infinity, false)
+/// Whether Ableton Live is open, re-checked at most every 2 s: the status line refreshes at 20 Hz and
+/// `runningApplications` is a cross-process query.
+func abletonLiveIsRunning() -> Bool {
+    let now = Date.timeIntervalSinceReferenceDate
+    if now - abletonCheck.at > 2 {
+        let running = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier?.lowercased().contains("ableton") == true }
+        abletonCheck = (now, running)
+    }
+    return abletonCheck.running
+}
+
 /// Machines whose CUE is locked on (reopened within 2 s after any dropout or reconnect).
 let cueAlwaysOnMachines: Set<String> = ["rytm"]
 
@@ -973,6 +1009,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
     var animationTimer: Timer?
     var cueTimer: Timer?
     var idleImages: [NSImage] = []
+    /// Last state drawn per menu-bar item; nil forces the next draw.
+    var markStates: [PlaybackMarkState?] = []
     var items: [NSStatusItem] = []
     var shortNames: [String] = []
     /// Machines this bundle shows, from Info.plist `MonitorMachines`; the DLG and Elektron apps share one binary.
@@ -1048,11 +1086,17 @@ final class Monitor: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
     }
     func updatePlaybackMarks() {
+        if markStates.count != rows.count { markStates = Array(repeating: nil, count: rows.count) }
         for (index, row) in rows.enumerated() {
             row.updateTransportStatus()
             if row.preferred == "deluge" { row.updateDelugeSignals() }
-            let image = row.lane.map { waveformImage($0.visualEnvelope()) } ?? idleImages[index]
+            let envelope = row.lane?.visualEnvelope()
             let sidecar = row.preferred == "rytm" ? SidecarWatch.shared : nil
+            let state = PlaybackMarkState(bars: envelope.map(waveformBars), dot: sidecar?.dot ?? .none,
+                                          sidecarNote: sidecar?.tooltipText ?? "")
+            if markStates[index] == state { continue }
+            markStates[index] = state
+            let image = envelope.map(waveformImage) ?? idleImages[index]
             items[index].button?.image = sidecar.map { sidecarDotted(image, $0.dot) } ?? image
             row.playbackMark.image = image
             row.playbackMark.toolTip = row.lane == nil ? "Click to listen" : "Click to stop"
