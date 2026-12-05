@@ -1,5 +1,11 @@
 # USB Instrument Monitor (Deluge · Octatrack · Analog Rytm)
 
+> **Quick start.** `./build.sh`, then `/private/tmp/DelugeUSBMonitor-mixer --self-test` (no hardware needed), then
+> `./package_apps.sh` to install Octatrack.app, Rytm.app and DLG.app into /Applications. Requires macOS 13+, Command Line Tools
+> (`swiftc`), the "USB Instrument Monitor Dev" signing identity and the Octatrack Slicer repo (its exporter is compiled in).
+> `main` is the v63 baseline; newer work lives on feature branches (see CLAUDE.md).
+
+
 Menu-bar app: monitors each machine's USB audio on the Mac, sends MIDI transport, and clocks the machine.
 Since 2026-10-31 it ships as three apps built from one binary by `package_apps.sh`: `/Applications/Octatrack.app`
 (OCT, bundle `local.monitor.octa`), `/Applications/Rytm.app` (RYTM, bundle `local.monitor.rytm`), both with the Elektron-logo
