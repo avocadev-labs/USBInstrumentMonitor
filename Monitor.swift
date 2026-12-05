@@ -132,12 +132,12 @@ func octaClickToggling(_ choice: ChannelChoice, single: ChannelChoice?, channels
     return []
 }
 
-// Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo) and the Elektron mark.
-func brandImage(deluge: Bool) -> NSImage {
-    if deluge { return delugeLogoImage() }
-    let image = NSImage(size: NSSize(width: 26, height: 18), flipped: false) { _ in
+// Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo) and the round AR / OT knob badges.
+func brandImage(machine: String) -> NSImage {
+    guard let letters = MachineBadge.letters(for: machine) else { return delugeLogoImage() }
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
         NSColor.labelColor.setFill()
-        ElektronLogo.path(topLeft: NSPoint(x: 3, y: 16), scale: 0.18).fill()
+        MachineBadge.path(letters, topLeft: NSPoint(x: 0.5, y: 17.5), scale: 17 / MachineBadge.bounds.width).fill()
         return true
     }
     image.isTemplate = true
@@ -501,8 +501,6 @@ final class LaneControls: NSObject {
     var octaMIDIKeys: [NSButton] = []
     /// Square T1–T8 track keys (tag = the track's pair choice); state comes from `updateOctaPairLabels`.
     var octaTrackKeys: [NSButton] = []
-    /// Opens the Octatrack Remote window (MIDI control surface).
-    var octaRemoteKey: NSButton?
     /// Rytm only: the open internal view (PADS / RECORDER / MIXER), its header keys and the RECORDER view (made on first use).
     var rytmView = RytmView.pads
     /// PADS view PLAY | MUTE | CHRO | SCNE | PERF mode and the SCNE / PERF inspector (RytmMacroViews.swift).
@@ -513,6 +511,8 @@ final class LaneControls: NSObject {
     var rytmRecorder: RytmRecorderPanel?
     /// RYTM › SAMPLER (track sound editor), made on first use.
     var rytmSampler: RytmSamplerWorkspace?
+    /// RYTM › SDCR (Sidecar status), made on first use.
+    var rytmSidecar: SidecarPanel?
     /// Rytm sampler MON (INPUT MONITOR) and sampler SRC keys in the Monitor column.
     var rytmInputMonitorKey: NSButton?
     var rytmSourceKey: NSButton?
@@ -536,15 +536,17 @@ final class LaneControls: NSObject {
     let octaMIDILabel = NSTextField(labelWithString: "MIDI tracks")
     /// Column header over the right (T5–T8) half of the mirrored grid; `channelLabel` heads the left half.
     let octaRightChannelLabel = NSTextField(labelWithString: "")
-    /// AUDIO / MIDI / SAMPLER page keys in the Octatrack header (tag = `octaPage`).
+    /// AUDIO / MIDI / SAMPLER / REMOTE page keys in the Octatrack header (tag = `octaPage`).
     var octaTabKeys: [NSButton] = []
-    /// Octatrack page: 0 = audio routing, 1 = MIDI tracks, 2 = sampler; first launch follows the old MIDI-page setting.
+    /// Octatrack page: 0 = audio routing, 1 = MIDI tracks, 2 = sampler, 3 = remote; first launch follows the old MIDI-page setting.
     var octaPage = monitorDefaults.object(forKey: "octaPage") as? Int ?? (monitorDefaults.bool(forKey: "octaShowsMIDI") ? 1 : 0) {
         didSet { monitorDefaults.set(octaPage, forKey: "octaPage") }
     }
     var octaShowsMIDI: Bool { octaPage == 1 }
     /// The SAMPLER page, created the first time it is shown (it scans the sample library).
     var octaSampler: OctaSamplerWorkspace?
+    /// The REMOTE page (Octatrack Remote), created the first time it is shown so its MIDI client opens only then.
+    var octaRemote: OctaRemoteSurface?
     var octaMIDITracks: Set<Int> = Set(monitorDefaults.array(forKey: "octaMIDITracks") as? [Int] ?? []) {
         didSet { monitorDefaults.set(octaMIDITracks.sorted(), forKey: "octaMIDITracks") }
     }
@@ -615,7 +617,6 @@ final class LaneControls: NSObject {
             buildOctaModeKeys(in: view)
             buildOctaMIDIKeys(in: view)
             buildOctaTrackKeys(in: view)
-            buildOctaRemoteKey(in: view)
             buildOctaTabs(in: view)
         }
         channelGrid.frame = NSRect(x: 24, y: 166, width: 560, height: 206)
@@ -624,7 +625,7 @@ final class LaneControls: NSObject {
         button.setButtonType(.pushOnPushOff)
         button.toolTip = "Monitor the selected audio. Turning CUE off manually also sends MIDI Stop."
         playbackMark.frame = NSRect(x: 242, y: 129, width: 32, height: 24)
-        playbackMark.image = brandImage(deluge: preferred == "deluge")
+        playbackMark.image = brandImage(machine: preferred)
         playbackMark.imageScaling = .scaleProportionallyUpOrDown
         playbackMark.isBordered = false; playbackMark.imagePosition = .imageOnly
         playbackMark.target = self; playbackMark.action = #selector(toggle)
@@ -975,10 +976,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
             shortNames.append(spec.0)
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             if let button = item.button {
-                button.title = spec.0
-                button.image = brandImage(deluge: spec.2 == "deluge")
-                button.imagePosition = .imageLeading
-                button.toolTip = "\(spec.1) USB audio — logo: listen/stop; name or right-click: channels"
+                // Logo only: each mark already identifies its machine, and the name cost menu-bar space.
+                button.image = brandImage(machine: spec.2)
+                button.imagePosition = .imageOnly
+                button.toolTip = "\(spec.1) USB audio — logo: listen/stop; right-click or ⌥-click: channels"
                 button.target = self
                 button.action = #selector(showControls(_:))
                 button.tag = index
@@ -1012,10 +1013,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
             popover.contentSize = controller.view.frame.size
             popover.behavior = .transient
             row.sizeChanged = { [weak popover] size in popover?.contentSize = size }
-            idleImages.append(brandImage(deluge: spec.2 == "deluge"))
+            idleImages.append(brandImage(machine: spec.2))
             items.append(item); popovers.append(popover)
         }
         if items.allSatisfy({ !$0.isVisible }) { showAllItems() }
+        if rows.contains(where: { $0.preferred == "rytm" }) { SidecarWatch.shared.start() }
         reload()
         rows.forEach { $0.keepCueOn() }
         OctaBAMDetector.observe { [weak self] in self?.rows.filter { $0.preferred == "octa" }.forEach { $0.octaBAMDevicesChanged() } }
@@ -1037,13 +1039,13 @@ final class Monitor: NSObject, NSApplicationDelegate {
         for (index, row) in rows.enumerated() {
             row.updateTransportStatus()
             if row.preferred == "deluge" { row.updateDelugeSignals() }
-            let playing = row.transport?.snapshot().0.playing == true
-            items[index].button?.title = shortNames[index] + (playing ? " ▶" : "")
             let image = row.lane.map { waveformImage($0.visualEnvelope()) } ?? idleImages[index]
-            items[index].button?.image = image
+            let sidecar = row.preferred == "rytm" ? SidecarWatch.shared : nil
+            items[index].button?.image = sidecar.map { sidecarDotted(image, $0.dot) } ?? image
             row.playbackMark.image = image
             row.playbackMark.toolTip = row.lane == nil ? "Click to listen" : "Click to stop"
-            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); name or right-click for channels"
+            let sidecarNote = sidecar?.tooltipText.map { " · \($0)" } ?? ""
+            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); right-click or ⌥-click for channels\(sidecarNote)"
         }
     }
     @objc func showControls(_ sender: NSStatusBarButton) {
@@ -1081,12 +1083,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let channels = NSMenuItem(title: "Channels…", action: #selector(openChannels(_:)), keyEquivalent: "")
         channels.target = self; channels.tag = index
         menu.addItem(channels)
-        let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(openOctaRemote), keyEquivalent: "")
-        remote.target = self
-        menu.addItem(remote)
-        let card = NSMenuItem(title: "Octatrack Card…", action: #selector(openOctaCard), keyEquivalent: "")
-        card.target = self
-        menu.addItem(card)
+        if Monitor.bundledMachines[index].2 == "octa" {
+            let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(openOctaRemote), keyEquivalent: "")
+            remote.target = self
+            menu.addItem(remote)
+            let card = NSMenuItem(title: "Octatrack Card…", action: #selector(openOctaCard), keyEquivalent: "")
+            card.target = self
+            menu.addItem(card)
+        }
         menu.addItem(.separator())
         let header = NSMenuItem(title: "Show in Menu Bar", action: nil, keyEquivalent: "")
         header.isEnabled = false
@@ -1108,7 +1112,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
         menu.addItem(quit)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
     }
-    @objc func openOctaRemote() { showOctaRemote() }
+    /// Right-click "Octatrack Remote…": opens the Octatrack panel on its REMOTE tab.
+    @objc func openOctaRemote() {
+        guard let index = rows.firstIndex(where: { $0.preferred == "octa" }) else { return }
+        rows[index].octaPage = 3
+        rows[index].layoutOcta()
+        items[index].isVisible = true
+        showPopover(index)
+    }
     @objc func openOctaCard() { showOctaCard() }
     @objc func openChannels(_ sender: NSMenuItem) { showPopover(sender.tag) }
     func showPopover(_ index: Int) {

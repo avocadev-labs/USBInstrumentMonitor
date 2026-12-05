@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Packages the monitor binary from build.sh as two menu-bar apps in /Applications:
-#   Octatrack.app and Rytm.app (Elektron logo) and DLG.app (Deluge, pixel logo).
+#   Octatrack.app and Rytm.app (Overbridge-style OT / AR knob) and DLG.app (Deluge, pixel logo).
 # All run the same binary; Info.plist `MonitorMachines` picks the machines. Run ./build.sh first.
 set -euo pipefail
 src=${0:A:h}
@@ -8,7 +8,7 @@ work=/private/tmp/monitor-apps
 binary=/private/tmp/DelugeUSBMonitor-mixer
 mkdir -p "$work"
 cp "$src/Tools/make_app_icons.swift" "$work/main.swift"
-xcrun swiftc -O "$work/main.swift" "$src/ElektronLogo.swift" "$src/DelugeLogo.swift" -o "$work/make_app_icons" \
+xcrun swiftc -O "$work/main.swift" "$src/MachineBadge.swift" "$src/DelugeLogo.swift" -o "$work/make_app_icons" \
   -module-cache-path /private/tmp/deluge-swift-cache
 "$work/make_app_icons" "$work"
 security unlock-keychain -p usbmon-sign ~/Library/Keychains/usbmon-sign.keychain-db 2>/dev/null || true

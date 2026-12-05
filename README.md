@@ -57,8 +57,9 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `OctaRemoteModel.swift` | Octatrack Remote logic: page CCs, pattern = CC 0 + PC, TRACKS notes, channels / auto fallback, feedback parser + state, `octaRemoteSelfTest` |
 | `OctaRemoteLink.swift` | Octatrack Remote's own CoreMIDI client on the "Octatrack" port (send + feedback in) |
 | `OctaRemoteViews.swift` | `OctaRemoteKnob` (drag / scroll, ⇧ fine, ⌥-click centre), `OctaRemoteFader`, `OctaRemoteScreen` LCD |
-| `OctaRemoteWindow.swift` | "Octatrack Remote" window + `showOctaRemote()`; opened by the REMOTE key or right-click > Octatrack Remote… |
-| `ElektronLogo.swift`, `DelugeLogo.swift` | the two brand marks, shared by the menu bar and `Tools/make_app_icons.swift` |
+| `OctaRemoteSurface.swift` | `OctaRemoteSurface`: the Octatrack Remote as the panel's REMOTE tab (built on first show); right-click > Octatrack Remote… opens that tab |
+| `ElektronLogo.swift`, `DelugeLogo.swift` | the Elektron and Deluge brand marks; the Deluge mark is shared by the menu bar and `Tools/make_app_icons.swift` |
+| `MachineBadge.swift` | the round AR / OT knob (letters + indicator dot): menu-bar template for Rytm / Octatrack and, via `letterPath`, the Overbridge-style app icons in `Tools/make_app_icons.swift` |
 | `package_apps.sh` | icons + Info.plist + copy + sign + relaunch for Octatrack.app, Rytm.app and DLG.app |
 | `SDK/`, `RytmBridge.h` | libanalogrytm C structures used by the mixer |
 | `build.sh` | builds `/private/tmp/DelugeUSBMonitor-mixer`; also compiles the Octatrack Slicer exporter from `~/Music/Music Production/Hardware/Octatrack Slicer/Sources/Core` (needs that repo) |
@@ -137,6 +138,8 @@ Snapshot 2026-10-24: 16 slot references point at samples that are not on the car
 
 ## Octatrack Remote (v51)
 
+Since 2026-11-03 it is the fourth Octatrack tab (AUDIO | MIDI | SAMPLER | REMOTE, `octaPage` 3), no longer a window; its own
+PLAY / STOP keys are gone because the panel's transport row sits right under it.
 MKII-style control surface over stock 1.40C MIDI (no firmware module). T1–T8 select the track (⌥-click = mute), SRC/AMP/LFO/FX1/FX2
 pick the page, LEVEL (CC 46) + knobs A–F (CC 16–45) go to the track's TRIG CHANNEL, crossfader CC 48 and scenes CC 55/56 go to the
 AUTO channel. Trig modes: TRACKS (notes 24–31 play, 36–43 sample), PTN (CC 0 + PC on the auto channel), BANK, MUTE (CC 49), SCN A/B.
@@ -213,7 +216,7 @@ feedback), PROG CH RECEIVE on. Probe 2026-10-29: CC 61 got only `B0 3D 00` back 
   `CUE | 19–20 | 19 | 20` right; channel numbers keep their order, only the right half's columns are mirrored. Track keys are
   compact black keys with a lit label only (no frame or underline). The centre is empty; Track 8 / Cue mode keys sit in it
   only on the MAIN / CUE row. Header: OCTATRACK MKII / AUDIO ROUTING, AUDIO | MIDI page keys (`octaShowsMIDI`), OCTABAM 20CH.
-  The MIDI page holds the M1–M8 row and REMOTE. Routing, tags and click handling are unchanged.
+  The MIDI page holds the M1–M8 row (REMOTE became its own tab 2026-11-03). Routing, tags and click handling are unchanged.
 - **Rytm performance mode** (2026-10-31, RytmPerformance.swift + RytmPerformanceSwitch.swift): SETTINGS → PERFORMANCE row under
   the machine controls with ECO | BALANCED | FULL keys (white LED on the chosen one, a leaf on ECO and by the title while ECO
   is on). The mode only paces drawing: `RytmUIClock.shared` is the single clock behind the boot / power-off frames, the
@@ -303,7 +306,7 @@ binary (or in the bundle) every control falls back to the drawn look; the self-t
 
 ## RYTM › SOUND (was SAMPLER / SMPL; SOUND tab 2026-10-31, Rytm.app CFBundleVersion 62)
 
-Main views are PADS | SOUND | REC | MIXR. SOUND has two groups of pages:
+Main views are PADS | SOUND | REC | MIXR | SDCR (Sidecar: the Raspberry Pi expander, see Sidecar*.swift). SOUND has two groups of pages:
 - **Track pages:** TRIG | SRC | SMPL | FLTR | AMP | LFO, in the Rytm's own key order.
 - **Separate group:** SAMPLING · LIBRARY · FX.
 
