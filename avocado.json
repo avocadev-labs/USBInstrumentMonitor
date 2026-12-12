@@ -1,0 +1,58 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dorefraim-dev/AvocadoSync/main/docs/avocado.schema.json",
+  "id": "usb-instrument-monitor",
+  "name": "Rytm · Octatrack · DLG",
+  "type": "application",
+  "summary": "Menu bar monitors and control panels for the Analog Rytm, Octatrack and Deluge.",
+  "bundleIdentifier": "local.monitor.rytm",
+  "repository": "dorefraim-dev/USBInstrumentMonitor",
+  "platforms": [
+    "macOS"
+  ],
+  "architectures": [
+    "arm64"
+  ],
+  "tags": [
+    "HARDWARE COMPANION",
+    "MIDI",
+    "DRUM"
+  ],
+  "components": [
+    {
+      "kind": "app",
+      "path": "Rytm.app",
+      "destination": "/Applications"
+    },
+    {
+      "kind": "app",
+      "path": "Octatrack.app",
+      "destination": "/Applications"
+    },
+    {
+      "kind": "app",
+      "path": "DLG.app",
+      "destination": "/Applications"
+    },
+    {
+      "kind": "app",
+      "path": "DLG Standalone.app",
+      "destination": "/Applications"
+    }
+  ],
+  "sync": [
+    {
+      "name": "Rytm Backups",
+      "path": "~/Library/Application Support/USB Instrument Monitor/Backups",
+      "scope": "shared"
+    }
+  ],
+  "build": {
+    "command": "./build_release.sh",
+    "products": [
+      "build/Rytm.app",
+      "build/Octatrack.app",
+      "build/DLG.app",
+      "build/DLG Standalone.app"
+    ]
+  }
+}
