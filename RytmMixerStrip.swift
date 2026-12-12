@@ -147,8 +147,7 @@ final class MixerStrip: NSView {
         title.stringValue = octaPixelText(name); title.font = octaFont(15); title.alignment = .center
         source.stringValue = octaPixelText(sourceText); source.font = octaFont(10); source.alignment = .center; source.textColor = .secondaryLabelColor
         for (key, light, action) in [(mute, rytmMuteRed, #selector(RytmMixerPanel.muteChanged(_:))), (solo, rytmSoloYellow, #selector(RytmMixerPanel.soloChanged(_:)))] {
-            let cell = OctaKeyCell(); cell.fontSize = 15; cell.lightColor = light
-            applyOctaCell(key, cell); key.setButtonType(.pushOnPushOff)
+            styleHardwareKey(key, family: .navigation, light: light, type: .pushOnPushOff)
             key.tag = index; key.target = controller; key.action = action
         }
         mute.toolTip = "Mute"; solo.toolTip = "Solo"
@@ -158,8 +157,7 @@ final class MixerStrip: NSView {
         value.font = octaFont(10); value.alignment = .center
         for (row, routeTitle) in routes.enumerated() {
             let key = NSButton(title: routeTitle, target: controller, action: #selector(RytmMixerPanel.routeClicked(_:)))
-            let cell = OctaKeyCell(); cell.fontSize = 10; cell.lightColor = rytmWhite
-            applyOctaCell(key, cell); key.setButtonType(.pushOnPushOff)
+            styleHardwareKey(key, family: .function, light: rytmWhite, type: .pushOnPushOff)
             key.tag = row * 16 + index
             routeKeys.append(key)
         }

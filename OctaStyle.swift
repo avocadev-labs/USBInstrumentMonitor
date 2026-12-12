@@ -1,6 +1,7 @@
 import Cocoa
 
-// Elektron hardware look shared by the Octatrack (orange light) and Analog Rytm (white light) panels.
+// Elektron panel look shared by the Octatrack (orange light) and Analog Rytm (white light): fonts, grid geometry,
+// channel lights, the checkbox and the panel surface. Keys live in HardwareKeys.swift / HardwareKeyStyle.swift.
 
 let octaOrange = NSColor(srgbRed: 1.0, green: 0.45, blue: 0.08, alpha: 1)
 let rytmWhite = NSColor(white: 0.97, alpha: 1)
@@ -137,21 +138,8 @@ func panelRect(_ x: CGFloat, _ top: CGFloat, _ width: CGFloat, _ height: CGFloat
     NSRect(x: x, y: panelHeight - top - height, width: width, height: height)
 }
 
-/// Puts `cell` into `button`, keeping its title, target, action and tag.
-/// - Parameters:
-///   - button: an existing button; configure its type and state after this call.
-///   - cell: the Octatrack-style cell to draw it with.
-func applyOctaCell(_ button: NSButton, _ cell: NSButtonCell) {
-    cell.title = button.title
-    cell.target = button.target; cell.action = button.action
-    let tag = button.tag
-    button.cell = cell
-    button.tag = tag
-    button.focusRingType = .none
-}
-
 /// Converts a point given as fractions of `rect` measured from its top-left into view coordinates.
-private func point(in rect: NSRect, _ fx: CGFloat, _ fy: CGFloat, flipped: Bool) -> NSPoint {
+func fractionPoint(in rect: NSRect, _ fx: CGFloat, _ fy: CGFloat, flipped: Bool) -> NSPoint {
     NSPoint(x: rect.minX + fx * rect.width, y: flipped ? rect.minY + fy * rect.height : rect.maxY - fy * rect.height)
 }
 
@@ -187,215 +175,9 @@ enum OctaChannelLight: Equatable {
     var isSelected: Bool { self == .audio || self == .midi }
 }
 
-/// LED colours of the MKII transport keys (user's reference photo): green PLAY triangle, white STOP square, red REC ring.
-let ledPlayGreen = NSColor(srgbRed: 0.22, green: 0.95, blue: 0.42, alpha: 1)
-let ledStopWhite = NSColor(srgbRed: 0.94, green: 0.96, blue: 1.0, alpha: 1)
-let ledRecRed = NSColor(srgbRed: 1.0, green: 0.2, blue: 0.16, alpha: 1)
-
-/// How much of an LED key is lit. Only real state picks a level; nothing animates on its own.
-enum LEDLevel {
-    /// LED off: printed legend only, no glow.
-    case dark
-    /// Available but not selected (a ready channel): legend and rim faintly tinted, no bloom.
-    case edge
-    /// Selected / active: legend glows and light leaks round the cap into the housing.
-    case full
-}
-
 extension OctaChannelLight {
     /// Selected keys are fully lit, ready keys only tint their edge, unassigned keys stay dark.
     var ledLevel: LEDLevel { isSelected ? .full : self == .ready ? .edge : .dark }
-}
-
-/// Fills the ring between `outer` and `inner` with `color`, brighter towards the lower right so the edge light looks uneven
-/// like an LED sitting off-centre under the cap.
-private func fillUnevenRing(outer: NSBezierPath, inner: NSBezierPath, color: NSColor, strength: CGFloat) {
-    let ring = NSBezierPath()
-    ring.append(outer); ring.append(inner.reversed); ring.windingRule = .evenOdd
-    NSGradient(colorsAndLocations: (color.withAlphaComponent(0.3 * strength), 0), (color.withAlphaComponent(0.85 * strength), 0.4),
-               (color.withAlphaComponent(0.5 * strength), 0.7), (color.withAlphaComponent(strength), 1))?.draw(in: ring, angle: -55)
-}
-
-/// Shared LED key of the Octatrack and Rytm panels, after the MKII transport keys: a black housing recessed into the panel,
-/// a charcoal rubber cap sitting in it, and an LED under the cap whose light leaks round the cap into the housing.
-/// Each machine passes its own colours; the body is the same.
-/// - Parameters:
-///   - rect: the key's outer bounds, housing included.
-///   - radius: corner radius of the housing.
-///   - color: LED colour.
-///   - level: how much of the key is lit.
-///   - pressed: the key is held down; the cap sinks into the housing and its shadow shrinks.
-///   - flipped: the drawing view is flipped.
-/// - Returns: the cap's top face, where the legend goes.
-@discardableResult func drawLEDKeyBody(in rect: NSRect, radius: CGFloat, color: NSColor, level: LEDLevel, pressed: Bool, flipped: Bool) -> NSRect {
-    let down: CGFloat = flipped ? 1 : -1
-    let housingRect = rect.insetBy(dx: 1, dy: 1)
-    let housing = NSBezierPath(roundedRect: housingRect, xRadius: radius, yRadius: radius)
-    NSColor(white: 0.012, alpha: 1).setFill(); housing.fill()
-    NSGraphicsContext.saveGraphicsState()
-    housing.addClip()
-    // The panel's upper lip shades the top of the recess; the lower lip catches a little room light.
-    NSGradient(colorsAndLocations: (NSColor(white: 0, alpha: 0.9), 0), (NSColor(white: 0, alpha: 0), 0.35))?
-        .draw(in: housingRect, angle: flipped ? 90 : -90)
-    let lowerLip = NSBezierPath(roundedRect: housingRect.insetBy(dx: 0.5, dy: 0.5).offsetBy(dx: 0, dy: -down * 0.6), xRadius: radius, yRadius: radius)
-    NSColor(white: 1, alpha: 0.07).setStroke(); lowerLip.lineWidth = 0.8; lowerLip.stroke()
-
-    let inset = min(housingRect.width, housingRect.height) * 0.03 + 2.2
-    let face = housingRect.insetBy(dx: inset + (pressed ? 0.4 : 0), dy: inset + (pressed ? 0.4 : 0))
-        .offsetBy(dx: 0, dy: pressed ? down * 1.2 : -down * 0.4)
-    let capRadius = max(2, radius - inset * 0.6)
-    let cap = NSBezierPath(roundedRect: face, xRadius: capRadius, yRadius: capRadius)
-    NSGraphicsContext.saveGraphicsState()
-    let drop = NSShadow(); drop.shadowColor = NSColor(white: 0, alpha: pressed ? 0.55 : 0.85)
-    drop.shadowBlurRadius = pressed ? 1 : 2.5; drop.shadowOffset = NSSize(width: 0, height: pressed ? -0.5 : -1.5)  // shadow offsets ignore flipping
-    drop.set(); NSColor(white: 0.04, alpha: 1).setFill(); cap.fill()
-    NSGraphicsContext.restoreGraphicsState()
-    // LED light in the gap between cap and housing, then its soft spill up the housing walls.
-    if level != .dark {
-        let lit = level == .full
-        fillUnevenRing(outer: NSBezierPath(roundedRect: housingRect.insetBy(dx: 1.2, dy: 1.2), xRadius: radius - 1, yRadius: radius - 1),
-                       inner: cap, color: color, strength: lit ? (pressed ? 0.45 : 0.6) : 0.2)
-        if lit {
-            NSGraphicsContext.saveGraphicsState()
-            let spill = NSShadow(); spill.shadowColor = color.withAlphaComponent(0.6); spill.shadowBlurRadius = 4; spill.shadowOffset = .zero; spill.set()
-            color.withAlphaComponent(0.3).setStroke(); cap.lineWidth = 1; cap.stroke()
-            NSGraphicsContext.restoreGraphicsState()
-        }
-    }
-    // Rubber cap: lighter where the room light falls on its top edge, almost black at the bottom; a held key sits in shadow.
-    NSGradient(colorsAndLocations: (NSColor(white: pressed ? 0.13 : 0.19, alpha: 1), 0), (NSColor(white: pressed ? 0.09 : 0.11, alpha: 1), 0.5),
-               (NSColor(white: 0.06, alpha: 1), 1))?.draw(in: cap, angle: flipped ? 90 : -90)
-    NSGraphicsContext.saveGraphicsState()
-    cap.addClip()
-    let sheen = NSRect(x: face.minX, y: flipped ? face.minY : face.midY, width: face.width, height: face.height / 2)
-    NSGradient(starting: NSColor(white: 1, alpha: pressed ? 0.02 : 0.05), ending: NSColor(white: 1, alpha: 0))?.draw(in: sheen, angle: flipped ? 90 : -90)
-    let topLip = NSBezierPath(roundedRect: face.insetBy(dx: 0.7, dy: 0.7).offsetBy(dx: 0, dy: down * 0.5), xRadius: capRadius, yRadius: capRadius)
-    NSColor(white: 1, alpha: pressed ? 0.07 : 0.15).setStroke(); topLip.lineWidth = 0.8; topLip.stroke()
-    if level == .full {
-        // LED light diffusing through the rubber: a faint wash in the middle and a reflection along the cap's edges.
-        NSGradient(starting: color.withAlphaComponent(0.1), ending: color.withAlphaComponent(0))?.draw(in: cap, relativeCenterPosition: .zero)
-        let rim = NSBezierPath(roundedRect: face.insetBy(dx: 2.5, dy: 2.5), xRadius: max(1, capRadius - 2), yRadius: max(1, capRadius - 2))
-        fillUnevenRing(outer: cap, inner: rim, color: color, strength: 0.2)
-    }
-    NSGraphicsContext.restoreGraphicsState()
-    NSColor(white: 0, alpha: 0.9).setStroke(); cap.lineWidth = 0.8; cap.stroke()
-    NSGraphicsContext.restoreGraphicsState()
-    return face
-}
-
-/// Paints a key legend as LED light, or as the printed grey legend of a dark key.
-/// - Parameters:
-///   - color: LED colour.
-///   - level: `.full` blooms with a white-hot core; `.edge` is a faint tint without bloom; `.dark` is the printed legend.
-///   - dim: the key is unavailable (disabled, unassigned); its legend is fainter.
-///   - paint: draws the legend (text and/or symbol) in the colour it is given.
-func drawLEDLegend(color: NSColor, level: LEDLevel, dim: Bool, _ paint: (NSColor) -> Void) {
-    switch level {
-    case .dark: paint(NSColor(white: dim ? 0.32 : 0.6, alpha: 1))
-    case .edge: paint(color.withAlphaComponent(dim ? 0.35 : 0.6))
-    case .full:
-        NSGraphicsContext.saveGraphicsState()
-        let bloom = NSShadow(); bloom.shadowColor = color.withAlphaComponent(0.9); bloom.shadowBlurRadius = 8; bloom.shadowOffset = .zero; bloom.set()
-        paint(color)
-        let halo = NSShadow(); halo.shadowColor = color; halo.shadowBlurRadius = 2; halo.shadowOffset = .zero; halo.set()
-        paint(color.blended(withFraction: 0.4, of: .white) ?? color)
-        NSGraphicsContext.restoreGraphicsState()
-    }
-}
-
-/// Draws an SF Symbol tinted in `colour`, centred on `center`.
-private func drawTintedSymbol(_ name: String, pointSize: CGFloat, weight: NSFont.Weight, colour: NSColor, center: NSPoint) {
-    guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: pointSize, weight: weight)) else { return }
-    let tinted = NSImage(size: symbol.size, flipped: false) { rect in
-        symbol.draw(in: rect); colour.set(); rect.fill(using: .sourceAtop); return true
-    }
-    let rect = NSRect(x: center.x - tinted.size.width / 2, y: center.y - tinted.size.height / 2, width: tinted.size.width, height: tinted.size.height)
-    tinted.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-}
-
-/// Octatrack Tap Tempo key: unlit black square key with a grey metronome; its caption sits under it on the panel.
-final class OctaTapKeyCell: NSButtonCell {
-    override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
-        let flipped = controlView.isFlipped
-        let captionHeight: CGFloat = 14
-        let side = min(cellFrame.width, cellFrame.height - captionHeight)
-        let square = NSRect(x: cellFrame.midX - side / 2, y: flipped ? cellFrame.minY : cellFrame.maxY - side, width: side, height: side)
-        let face = drawLEDKeyBody(in: square, radius: side * 0.17, color: .white, level: .dark, pressed: isHighlighted, flipped: flipped)
-        drawLEDLegend(color: .white, level: .dark, dim: false) { colour in
-            drawTintedSymbol("metronome", pointSize: side * 0.34, weight: .regular, colour: colour, center: NSPoint(x: face.midX, y: face.midY))
-        }
-        let caption = NSAttributedString(string: octaPixelText(title), attributes: [.font: octaFont(10), .foregroundColor: NSColor(white: 0.82, alpha: 1)])
-        let captionY = flipped ? square.maxY + 2 : square.minY - 2 - caption.size().height
-        caption.draw(at: NSPoint(x: cellFrame.midX - caption.size().width / 2, y: captionY))
-    }
-}
-
-/// A physical Elektron key drawn as the shared LED key (`drawLEDKeyBody`): lit keys glow in `lightColor`, dark keys show a grey legend.
-final class OctaKeyCell: NSButtonCell {
-    /// Lit by the panel's model (routing, mode keys) independently of the button's own state.
-    var lit = false
-    /// SF Symbol drawn above the title (transport keys).
-    var symbolName: String?
-    var fontSize: CGFloat = 20
-    /// Illumination of a lit key: orange on the Octatrack, white on the Rytm.
-    var lightColor = octaOrange
-    /// Square track keys (T1–T8) only: square LED key, legend in the `channelLight` colour.
-    var isTrackKey = false
-    /// Small status LED in the top-right corner (e.g. sampler MON); nil = no LED.
-    var ledColor: NSColor?
-    /// Rytm transport keys: the MKII sprite family drawn instead of `drawLEDKeyBody`, lit in `lightColor` (RytmButtonArt.swift).
-    var art: RytmButtonArt?
-    /// Channel and MIDI-track keys only: replaces `lit` / `lightColor` with the ready / audio / MIDI colours; nil = plain key.
-    var channelLight: OctaChannelLight? {
-        didSet {
-            guard let light = channelLight else { return }
-            lit = light.isSelected; lightColor = light.capColor
-        }
-    }
-
-    /// How lit this key is, from the panel's state only: channel keys follow their routing light, other keys `lit` or a latched state.
-    var ledLevel: LEDLevel { channelLight?.ledLevel ?? (lit || state == .on ? .full : .dark) }
-
-    override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
-        let flipped = controlView.isFlipped
-        let level = ledLevel
-        let dim = channelLight == .unassigned || !isEnabled
-        if let art { return art.drawKey(in: cellFrame, pressed: isHighlighted, color: lightColor, level: level, dim: dim, flipped: flipped) }
-        if isTrackKey {
-            let side = min(cellFrame.width, cellFrame.height) - 4
-            let square = NSRect(x: cellFrame.midX - side / 2, y: cellFrame.midY - side / 2, width: side, height: side)
-            let face = drawLEDKeyBody(in: square, radius: side * 0.17, color: lightColor, level: level, pressed: isHighlighted, flipped: flipped)
-            return drawLabel(in: face, level: level, dim: dim, font: octaFont(20), flipped: flipped)
-        }
-        let radius = min(9, cellFrame.height * 0.22)
-        let face = drawLEDKeyBody(in: cellFrame.insetBy(dx: 2, dy: 2), radius: radius, color: lightColor, level: level, pressed: isHighlighted, flipped: flipped)
-        if let led = ledColor {
-            let dot = NSRect(x: face.maxX - 10, y: flipped ? face.minY + 4 : face.maxY - 10, width: 6, height: 6)
-            NSGraphicsContext.saveGraphicsState()
-            let bloom = NSShadow(); bloom.shadowColor = led; bloom.shadowBlurRadius = 4; bloom.set()
-            led.setFill(); NSBezierPath(ovalIn: dot).fill()
-            NSGraphicsContext.restoreGraphicsState()
-        }
-        drawLabel(in: face, level: level, dim: dim, font: octaFont(fontSize), flipped: flipped)
-    }
-
-    /// The title (and transport symbol above it) as the key's LED legend.
-    private func drawLabel(in face: NSRect, level: LEDLevel, dim: Bool, font: NSFont, flipped: Bool) {
-        let size = NSAttributedString(string: octaPixelText(title), attributes: [.font: font]).size()
-        var textY = face.midY - size.height / 2
-        var symbolCenter: NSPoint?
-        if symbolName != nil {
-            let iconMid = point(in: face, 0.5, 0.34, flipped: flipped)
-            symbolCenter = iconMid
-            let textTop = point(in: face, 0.5, 0.6, flipped: flipped).y
-            textY = flipped ? textTop : textTop - size.height
-        }
-        drawLEDLegend(color: lightColor, level: level, dim: dim) { colour in
-            if let name = symbolName, let center = symbolCenter { drawTintedSymbol(name, pointSize: 15, weight: .bold, colour: colour, center: center) }
-            NSAttributedString(string: octaPixelText(title), attributes: [.font: font, .foregroundColor: colour])
-                .draw(at: NSPoint(x: face.midX - size.width / 2, y: textY))
-        }
-    }
 }
 
 /// Orange square checkbox like the reference design; the title is drawn to its right.
@@ -413,9 +195,9 @@ final class OctaCheckCell: NSButtonCell {
         if state == .on {
             fillColor.setFill(); path.fill()
             let tick = NSBezierPath()
-            tick.move(to: point(in: box, 0.24, 0.52, flipped: flipped))
-            tick.line(to: point(in: box, 0.43, 0.72, flipped: flipped))
-            tick.line(to: point(in: box, 0.78, 0.3, flipped: flipped))
+            tick.move(to: fractionPoint(in: box, 0.24, 0.52, flipped: flipped))
+            tick.line(to: fractionPoint(in: box, 0.43, 0.72, flipped: flipped))
+            tick.line(to: fractionPoint(in: box, 0.78, 0.3, flipped: flipped))
             tick.lineWidth = 2.4; tick.lineCapStyle = .round; tick.lineJoinStyle = .round
             NSColor(white: 0.08, alpha: 1).setStroke(); tick.stroke()
         } else {

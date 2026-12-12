@@ -31,7 +31,9 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `RytmDriveProtocol.swift` | Elektron transfer SysEx (product 0x10): packing, list / read replies, sample-file header; self-test |
 | `RytmDriveLink.swift` | Read-only +Drive client: slot names, folder listing, sample download → WAV cache |
 | `RytmSnapshots.swift` | `--render-rytm <folder>`: offscreen PNGs of MIXER, SOUND (`smpl-*`, incl. `smpl-trig-*`) and the PADS LEDs in every mode state (`pads-*.png`; no MIDI / audio) |
-| `OctaStyle.swift` | Octatrack key look: `OctaKeyCell` (bevelled key, orange when lit), `OctaCheckCell`, `OctaPanelView`, `octaGridLayout` |
+| `HardwareKeyStyle.swift` | **every visual value of the keys and pads** (RYTM_BUTTONS.md): `HardwareKeyFamily`, `HardwareKeyState`, `HardwareKeyLook`, `HardwarePadLook`, transport LED colours, `LEDLevel` |
+| `HardwareKeys.swift` | the key components: `drawLEDKeyBody` / `drawLEDLegend`, `HardwareKeyCell` (was `OctaKeyCell`), `HardwareTapKeyCell`, `HardwareKeySegments`, `setOctaLit`, and the one factory `hardwareKey` / `styleHardwareKey`; self-test |
+| `OctaStyle.swift` | shared panel look: pixel font, `OctaMetrics` / `octaGridLayout`, channel lights, `OctaCheckCell`, `OctaPanelView` |
 | `Fonts/` | Elektron Pixel Font by savingaurora (CC BY-SA 3.0) + its licence and readme; must ship together in `Contents/Resources/Fonts` |
 | `Buttons/` | Analog Rytm MKII button sprites (user's asset pack, 256 × 256 RGBA PNGs + its README): transport `play/stop/record_{idle,pressed,active}`, blank `pad_01_{idle,pressed}` (all 12 pad sprites in the pack are byte-identical), `encoder_idle`; shipped as `Contents/Resources/Buttons`, loaded by `RytmButtonArt.swift` (see *Rytm button sprites*) |
 | `RytmButtonArt.swift` | `RytmButtonArt`: loads a sprite family once, derives the active-ring and printed-symbol masks, draws keys (`drawKey`), the encoder (`drawEncoder`) and maps the pad body / face geometry; `rytmButtonArtSelfTest` |
@@ -62,6 +64,8 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `OctaRemoteSurface.swift` | `OctaRemoteSurface`: the Octatrack Remote as the panel's REMOTE tab (built on first show); right-click > Octatrack Remote… opens that tab |
 | `ElektronLogo.swift`, `DelugeLogo.swift` | the Elektron and Deluge brand marks; the Deluge mark is shared by the menu bar and `Tools/make_app_icons.swift` |
 | `MachineBadge.swift` | the round AR / OT knob (letters + indicator dot): menu-bar template for Rytm / Octatrack and, via `letterPath`, the Overbridge-style app icons in `Tools/make_app_icons.swift` |
+| `Tools/compare_renders.swift` | diffs two `--render-rytm` folders pixel-wise, tolerant of the random panel grain; the regression check for look changes |
+| `RYTM_BUTTONS.md` | button audit (2026-11-01), the hardware key system, how to change a look, recovery, the design-pass plan |
 | `package_apps.sh` | icons + Info.plist + copy + sign + relaunch for Octatrack.app, Rytm.app and DLG.app |
 | `SDK/`, `RytmBridge.h` | libanalogrytm C structures used by the mixer |
 | `build.sh` | builds `/private/tmp/DelugeUSBMonitor-mixer`; also compiles the Octatrack Slicer exporter from `~/Music/Music Production/Hardware/Octatrack Slicer/Sources/Core` (needs that repo) |
@@ -70,7 +74,9 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 
 ```sh
 ./build.sh                                            # build (`devices(for:)` deprecation warnings are expected)
-/private/tmp/DelugeUSBMonitor-mixer --self-test       # 44 PASS lines (keyboard guide 2026-11-01), no hardware MIDI sent
+/private/tmp/DelugeUSBMonitor-mixer --self-test       # 46 PASS lines (hardware keys 2026-11-01), no hardware MIDI sent
+/private/tmp/DelugeUSBMonitor-mixer --render-rytm /tmp/r-after            # PNGs of every Rytm view, both finishes
+xcrun swiftc -O Tools/compare_renders.swift -o /tmp/compare_renders && /tmp/compare_renders /tmp/r-before /tmp/r-after   # exit 1 = a look changed
 ./package_apps.sh                                     # install + relaunch Octatrack.app, Rytm.app and DLG.app
 Tests/run_sampler_export_test.sh                      # SAMPLER export on real files + otcheck (temp folder only)
 ```
@@ -288,7 +294,7 @@ Measured 2026-10-25 through a virtual CoreMIDI sink: 20.833 ms mean tick interva
 The MKII sprite pack lives in `Buttons/` and is drawn as delivered: the canvas is always a square (aspect kept), nothing is
 cropped, stretched or recoloured on disk. What uses it:
 
-- **Transport REC · PLAY · STOP** (`OctaKeyCell.art`, Rytm panel only; the Octatrack keeps `drawLEDKeyBody`): idle sprite,
+- **Transport REC · PLAY · STOP** (`HardwareKeyCell.art`, Rytm panel only; the Octatrack keeps `drawLEDKeyBody`): idle sprite,
   pressed sprite while the mouse holds the key, and when lit the pack's active ring plus the printed symbol re-lit in the key's
   own LED colour. Colours and states come only from `rytmTransportLights`: STOP white while stopped, PLAY green while playing,
   REC red for the sequencer record mode (GRID / LIVE / STEP mirror) — never from the RECORDER view's audio take. The pack's

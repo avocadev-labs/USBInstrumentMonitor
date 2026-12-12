@@ -74,55 +74,25 @@ struct RytmPadMaterial {
         ring: NSColor(white: 0.08, alpha: 0.85), caption: RytmFinish.grey.inkSoft, flashHalo: 1)
 }
 
-/// GREY | BLACK: two small keys in the panel's hardware style; the chosen one is lit white. A key sinks while held and
-/// the finish changes on release inside the same key, like the machine's own keys.
-final class RytmFinishSwitch: NSView {
+/// GREY | BLACK: two indicator keys (`HardwareKeySegments`); the chosen finish is lit white.
+final class RytmFinishSwitch: HardwareKeySegments {
     static let size = NSSize(width: 116, height: 18)
-    var finish = RytmFinish.grey { didSet { if finish != oldValue { needsDisplay = true; setAccessibilityValue(finish.title) } } }
+    var finish: RytmFinish {
+        get { RytmFinish(rawValue: selectedIndex) ?? .grey }
+        set { selectedIndex = newValue.rawValue }
+    }
     var onChoose: ((RytmFinish) -> Void)?
-    private var pressed: RytmFinish?
-    private var held: RytmFinish?
-    override var isFlipped: Bool { true }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        setAccessibilityElement(true); setAccessibilityRole(.radioGroup)
+        titles = RytmFinish.allCases.map(\.title)
+        onChooseIndex = { [weak self] index in RytmFinish(rawValue: index).map { self?.onChoose?($0) } }
         setAccessibilityLabel("Rytm finish"); setAccessibilityValue(finish.title)
         toolTip = "Panel finish of this app's Rytm view (GREY or BLACK). Stored on this Mac only."
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func keyRect(_ key: RytmFinish) -> NSRect {
-        let gap: CGFloat = 4, width = ((bounds.width - gap) / 2).rounded(.down)
-        return NSRect(x: CGFloat(key.rawValue) * (width + gap), y: 0, width: width, height: bounds.height)
-    }
-    private func key(at event: NSEvent) -> RytmFinish? {
-        let point = convert(event.locationInWindow, from: nil)
-        return RytmFinish.allCases.first { keyRect($0).contains(point) }
-    }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { held = key(at: event); pressed = held; needsDisplay = true }
-    override func mouseDragged(with event: NSEvent) {
-        let over = key(at: event) == held ? held : nil
-        if over != pressed { pressed = over; needsDisplay = true }
-    }
-    override func mouseUp(with event: NSEvent) {
-        let chosen = pressed
-        pressed = nil; held = nil; needsDisplay = true
-        if let chosen, chosen != finish { onChoose?(chosen) }
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        for key in RytmFinish.allCases {
-            let level: LEDLevel = key == finish ? .full : .dark
-            let face = drawLEDKeyBody(in: keyRect(key), radius: 3, color: rytmWhite, level: level, pressed: key == pressed, flipped: true)
-            drawLEDLegend(color: rytmWhite, level: level, dim: false) { colour in
-                let text = NSAttributedString(string: octaPixelText(key.title), attributes: [.font: octaFont(10), .foregroundColor: colour])
-                let size = text.size()
-                text.draw(at: NSPoint(x: face.midX - size.width / 2, y: face.midY - size.height / 2))
-            }
-        }
-    }
+    func keyRect(_ key: RytmFinish) -> NSRect { keyRect(index: key.rawValue) }
 }
 
 /// Marks a view and everything inside it for redrawing (custom-drawn views read the finish when they draw).

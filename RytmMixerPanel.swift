@@ -109,11 +109,7 @@ final class RytmMixerPanel: NSObject, NSWindowDelegate {
     deinit { window?.delegate = nil; window?.close() }
 
     private func key(_ title: String, _ action: Selector, tag: Int = 0) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        button.tag = tag
-        let cell = OctaKeyCell(); cell.fontSize = 10; cell.lightColor = rytmWhite
-        applyOctaCell(button, cell); button.setButtonType(.momentaryPushIn)
-        return button
+        hardwareKey(title, family: .function, light: rytmWhite, target: self, action: action, tag: tag, type: .momentaryPushIn)
     }
 
     // MARK: Lifecycle

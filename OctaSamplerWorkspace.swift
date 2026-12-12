@@ -2,11 +2,7 @@ import Cocoa
 
 /// A key in the Octatrack look for the sampler page.
 private func samplerKey(_ title: String, _ target: AnyObject, _ action: Selector, fontSize: CGFloat = 10, light: NSColor = octaOrange) -> NSButton {
-    let key = NSButton(title: title, target: target, action: action)
-    let cell = OctaKeyCell(); cell.fontSize = fontSize; cell.lightColor = light
-    applyOctaCell(key, cell)
-    key.setButtonType(.momentaryPushIn)
-    return key
+    hardwareKey(title, family: .function, light: light, target: target, action: action, fontSize: fontSize, type: .momentaryPushIn)
 }
 
 private func samplerLabel(_ size: CGFloat = 10, color: NSColor = .secondaryLabelColor) -> NSTextField {
