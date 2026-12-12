@@ -100,6 +100,8 @@ final class DelugeFollowConfigReader {
     var changed: (() -> Void)?
     private(set) var state = State.idle { didSet { changed?() } }
     var config: DelugeFollowConfig? { if case .loaded(let config, _) = state { return config }; return nil }
+    /// The file as last read, byte for byte; the Follow setup edits this, never a rebuilt file.
+    private(set) var raw: [UInt8] = []
     private let send: ([UInt8]) -> Bool
     private var seq: UInt8 = 0
     private var fileID = 0, size = 0
@@ -140,6 +142,7 @@ final class DelugeFollowConfigReader {
         timeout?.invalidate()
         closeFile()
         guard let config = parseDelugeFollowXML(Data(data)) else { return state = .failed("\(DelugeFollowFile.path) is not readable XML.") }
+        raw = data
         state = .loaded(config, Date())
     }
     private func fail(_ reason: String) {

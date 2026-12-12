@@ -22,13 +22,19 @@ enum DelugeFollow {
 struct DelugeFollowParam {
     let caption: String
     let cc: UInt8
+
+    /// A knob for a Follow table entry (DelugeFollowParams.swift), with its own short caption.
+    init(caption: String, fileName: String) {
+        self.caption = caption
+        cc = DelugeFollowParams.named(fileName).defaultCC
+    }
 }
 
 /// Kit with no row selected (AFFECT ENTIRE) takes the kit-level CCs; a selected row takes the sound CCs, which share numbers.
-let delugeKitParams = [DelugeFollowParam(caption: "VOL", cc: 7), DelugeFollowParam(caption: "PAN", cc: 10),
-                       DelugeFollowParam(caption: "LPF", cc: 74), DelugeFollowParam(caption: "RES", cc: 71),
-                       DelugeFollowParam(caption: "HPF", cc: 81), DelugeFollowParam(caption: "REVERB", cc: 91),
-                       DelugeFollowParam(caption: "DELAY", cc: 52), DelugeFollowParam(caption: "CRUSH", cc: 62)]
+let delugeKitParams = [DelugeFollowParam(caption: "VOL", fileName: "volumePostFX"), DelugeFollowParam(caption: "PAN", fileName: "pan"),
+                       DelugeFollowParam(caption: "LPF", fileName: "lpfFrequency"), DelugeFollowParam(caption: "RES", fileName: "lpfResonance"),
+                       DelugeFollowParam(caption: "HPF", fileName: "hpfFrequency"), DelugeFollowParam(caption: "REVERB", fileName: "reverbAmount"),
+                       DelugeFollowParam(caption: "DELAY", fileName: "delayFeedback"), DelugeFollowParam(caption: "CRUSH", fileName: "bitcrushAmount")]
 
 /// True for any CoreMIDI endpoint whose display name contains "deluge".
 func isDelugeEndpoint(_ endpoint: MIDIEndpointRef) -> Bool {
@@ -46,9 +52,10 @@ func delugeCCMessage(_ cc: UInt8, value: Int, channel: Int) -> [UInt8] {
     [0xB0 | UInt8((channel - 1) & 0x0F), cc & 0x7F, UInt8(max(0, min(127, value)))]
 }
 
-/// Sends notes / CCs to the Deluge's first MIDI port and reports every CC it sends back, with its channel
+/// Sends notes / CCs to the Deluge's Port 1 and reports every CC it sends back, with its channel
 /// (MIDI Follow feedback when enabled on the machine: channel A, or a Follow track channel).
-/// Also carries the SYNTH page's sysex requests and hands every complete sysex reply to `sysexReceived`.
+/// Also carries the SYNTH page's sysex requests, hands every complete sysex reply to `sysexReceived`, and keeps
+/// `state` (identity + ping, DelugeDevice.swift) so the pages can tell "port present" from "Deluge answering".
 final class DelugeFollowLink {
     var channel: Int {
         get { let saved = monitorDefaults.integer(forKey: DelugeFollow.channelKey); return (1...16).contains(saved) ? saved : DelugeFollow.defaultChannel }
@@ -58,7 +65,11 @@ final class DelugeFollowLink {
     var ccReceived: ((Int, UInt8, Int) -> Void)?
     var sysexReceived: (([UInt8]) -> Void)?
     var connectionChanged: ((Bool) -> Void)?
+    var stateChanged: ((DelugeLinkState) -> Void)?
     private(set) var connected = false { didSet { if connected != oldValue { connectionChanged?(connected) } } }
+    var state: DelugeLinkState { health.state }
+    /// Display name of the port sent to ("Deluge Port 1"), empty when absent.
+    private(set) var portName = ""
     private var client = MIDIClientRef(), input = MIDIPortRef(), output = MIDIPortRef()
     private var sources: [MIDIEndpointRef] = []
     private var destination = MIDIEndpointRef()
@@ -66,6 +77,9 @@ final class DelugeFollowLink {
     private var status: UInt8 = 0
     private var data: [UInt8] = []
     private var assembler = SysExAssembler()
+    private var health = DelugeLinkHealth() { didSet { if health.state != oldValue.state { stateChanged?(health.state) } } }
+    private var repeats = DelugeRepeatFilter()
+    private var pinger: Timer?
 
     init() {
         MIDIClientCreateWithBlock("Deluge Follow" as CFString, &client) { [weak self] _ in DispatchQueue.main.async { self?.connect() } }
@@ -73,23 +87,54 @@ final class DelugeFollowLink {
         MIDIInputPortCreateWithBlock(client, "Follow feedback" as CFString, &input) { [weak self] list, _ in self?.receive(list) }
         connect()
     }
+    /// Starts identifying and pinging the Deluge. Only the live panel calls it, so self-tests and renders send no sysex.
+    func start() {
+        guard pinger == nil else { return }
+        pinger = Timer.scheduledTimer(withTimeInterval: DelugeDevice.pingInterval, repeats: true) { [weak self] _ in self?.ping() }
+        health.ports(found: connected).forEach { sendSysEx($0) }
+    }
     deinit {
+        pinger?.invalidate()
         sources.forEach { MIDIPortDisconnectSource(input, $0) }
         MIDIPortDispose(input); MIDIPortDispose(output); MIDIClientDispose(client)
     }
     func connect() {
         let found = (0..<MIDIGetNumberOfSources()).map { MIDIGetSource($0) }.filter(isDelugeEndpoint)
-        destination = (0..<MIDIGetNumberOfDestinations()).map { MIDIGetDestination($0) }.first(where: isDelugeEndpoint) ?? 0
+        let destinations = (0..<MIDIGetNumberOfDestinations()).map { MIDIGetDestination($0) }
+        let names = destinations.map(delugeEndpointName)
+        let index = delugePortIndex(names, port: DelugeDevice.followPort)
+        destination = index.map { destinations[$0] } ?? 0
+        portName = index.map { names[$0] } ?? ""
         if found != sources {
             sources.forEach { MIDIPortDisconnectSource(input, $0) }
             sources = found
             sources.forEach { MIDIPortConnectSource(input, $0, nil) }
         }
+        if destination == 0 { repeats.reset() }
         connected = destination != 0
+        if pinger != nil { health.ports(found: connected).forEach { sendSysEx($0) } }
     }
-    func note(_ note: Int, on: Bool) { sendMIDIBytes(delugeNoteMessage(note, on: on, channel: channel), port: output, to: destination) }
-    func cc(_ cc: UInt8, value: Int) { sendMIDIBytes(delugeCCMessage(cc, value: value, channel: channel), port: output, to: destination) }
+    private func ping() { health.tick().forEach { sendSysEx($0) } }
+    func note(_ note: Int, on: Bool) { self.note(note, on: on, channel: channel) }
+    /// A note on a channel other than Follow A (the MIDI page's learned commands).
+    func note(_ note: Int, on: Bool, channel: Int) {
+        sendMIDIBytes(delugeNoteMessage(note, on: on, channel: channel), port: output, to: destination)
+    }
+    func cc(_ cc: UInt8, value: Int) {
+        guard repeats.shouldSend(channel: channel, cc: cc, value: value, at: ProcessInfo.processInfo.systemUptime) else { return }
+        sendMIDIBytes(delugeCCMessage(cc, value: value, channel: channel), port: output, to: destination)
+    }
     @discardableResult func sendSysEx(_ message: [UInt8]) -> Bool { sendMIDIBytes(message, port: output, to: destination) }
+
+    /// One line for the pages: which port, and whether the Deluge answers.
+    var summary: String {
+        switch state {
+        case .absent: connected ? "\(portName): not checked yet." : "Deluge MIDI not found."
+        case .silent: "\(portName): found, but the Deluge doesn't answer sysex (identity / ping)."
+        case .online(let version?): "Deluge firmware \(version.text) · \(portName) · answering."
+        case .online(nil): "Deluge · \(portName) · answering (firmware version not reported yet)."
+        }
+    }
 
     private func receive(_ list: UnsafePointer<MIDIPacketList>) {
         var changes: [(Int, UInt8, Int)] = []
@@ -107,7 +152,7 @@ final class DelugeFollowLink {
         guard !changes.isEmpty || !messages.isEmpty else { return }
         DispatchQueue.main.async { [weak self] in
             changes.forEach { self?.ccReceived?($0.0, $0.1, $0.2) }
-            messages.forEach { self?.sysexReceived?($0) }
+            messages.forEach { message in self?.health.received(message); self?.sysexReceived?(message) }
         }
     }
 }
@@ -178,6 +223,9 @@ final class DelugeKitSection: DelugeFollowSection {
     private var pads: [DelugeNotePad] = []
     let channelLabel = NSTextField(labelWithString: "")
     let channelStepper = NSStepper()
+    let paramsKey = NSButton(title: "PARAMS", target: nil, action: nil)
+    /// Opens the Deluge Params window; set by the panel.
+    var onParams: (() -> Void)?
 
     init(link: DelugeFollowLink) {
         super.init(title: "KIT", params: delugeKitParams, link: link)
@@ -191,23 +239,28 @@ final class DelugeKitSection: DelugeFollowSection {
         channelStepper.integerValue = link.channel
         channelStepper.target = self; channelStepper.action = #selector(channelStepped)
         channelStepper.toolTip = "The channel this Mac sends on. Set the same one on the Deluge: SETTINGS › MIDI › MIDI-FOLLOW › CHANNEL A."
-        (pads + [channelLabel, channelStepper]).forEach(addSubview)
+        applyDelugePad(paramsKey, fontSize: 9).lightColor = delugeRed
+        paramsKey.target = self; paramsKey.action = #selector(paramsClicked)
+        paramsKey.toolTip = "All MIDI Follow parameters for the selected kit row (needs SELECT KIT ROW on the Deluge to pick it from here)"
+        (pads + [channelLabel, channelStepper, paramsKey]).forEach(addSubview)
         showChannel()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     @objc private func channelStepped() { link.channel = channelStepper.integerValue; showChannel() }
+    @objc private func paramsClicked() { paramsKey.state = .off; onParams?() }
     func showChannel() {
         channelLabel.stringValue = "MIDI FOLLOW CH \(link.channel)"
         caption.stringValue = link.connected
-            ? "Plays and edits the clip selected on the Deluge. On the Deluge: SETTINGS › MIDI › MIDI-FOLLOW › CHANNEL A = \(link.channel)."
-            : "Deluge MIDI not found."
+            ? link.summary + " Plays and edits the selected clip once SETTINGS › MIDI › MIDI-FOLLOW › CHANNEL A = \(link.channel)."
+            : link.summary
     }
     override func layout() {
         super.layout()
         title.frame = NSRect(x: 0, y: 0, width: 120, height: 14)
         channelStepper.frame = NSRect(x: bounds.width - 19, y: -6, width: 19, height: 26)
         channelLabel.frame = NSRect(x: bounds.width - 180, y: 0, width: 156, height: 14)
+        paramsKey.frame = NSRect(x: 48, y: -7, width: 66, height: 26)
         let gap: CGFloat = 6, columns: CGFloat = 8, padHeight: CGFloat = 34
         let width = ((bounds.width - gap * (columns - 1)) / columns).rounded(.down)
         for (row, pad) in pads.enumerated() {
@@ -223,18 +276,40 @@ extension LaneControls {
     /// Adds the SYNTH and KIT pages; both share one MIDI link. PLAY on the SYNTH page uses the panel's transport.
     func installDelugeInstrument(in view: NSView) {
         let link = DelugeFollowLink()
-        let kit = DelugeKitSection(link: link), synth = DelugeSynthPage(link: link)
+        let kit = DelugeKitSection(link: link), synth = DelugeSynthPage(link: link), commands = DelugeCommandsSection(link: link)
+        let card = DelugeCard(send: { [weak link] in link?.sendSysEx($0) ?? false })
+        let enabler = DelugeFollowEnabler(card: card)
+        let params = DelugeParamsWindowController(editor: DelugeParamsEditor(link: link, settings: synth.settings, enabler: enabler))
+        let preset = DelugePresetWindowController(editor: DelugePresetEditor(card: card))
+        let editor = params.editor
         link.ccReceived = { [weak kit, weak synth, weak link] channel, cc, value in
             if channel == link?.channel { kit?.show(cc: cc, value: value) }
             synth?.received(channel: channel, cc: cc, value: value)
+            editor.received(channel: channel, cc: cc, value: value)
         }
-        link.sysexReceived = { [weak synth] in synth?.mirror.receive($0); synth?.settings.receive($0) }
+        link.sysexReceived = { [weak synth] in synth?.mirror.receive($0); synth?.settings.receive($0); card.receive($0) }
         link.connectionChanged = { [weak kit, weak synth] connected in
             kit?.showChannel(); synth?.connectionChanged(connected)
+            editor.forgetValues()
+            // A Deluge switched off and on comes back as a new connection, running on the file just written.
+            if connected { enabler.deviceRestarted(); synth?.settings.reload() }
+            editor.showStatus()
         }
+        link.stateChanged = { [weak kit, weak synth] _ in kit?.showChannel(); synth?.linkStateChanged(); editor.showStatus() }
+        let synthSettingsChanged = synth.settings.changed
+        synth.settings.changed = { synthSettingsChanged?(); editor.showGroup(); editor.showStatus() }
+        enabler.changed = { [weak synth] in
+            editor.showStatus()
+            if enabler.state == .needsRestart { synth?.settings.reload() }
+        }
+        synth.onParams = { params.show() }
+        synth.onPreset = { preset.show() }
+        kit.onParams = { params.show() }
+        delugeParams = params; delugePreset = preset
+        link.start()
         synth.onTransport = { [weak self] start in self?.sendTransport(tag: start ? 0 : 2) }
-        [synth, kit].forEach(view.addSubview)
-        delugeKit = kit; delugeSynth = synth
+        [synth, kit, commands].forEach(view.addSubview)
+        delugeKit = kit; delugeSynth = synth; delugeCommands = commands
     }
 }
 
@@ -291,6 +366,49 @@ func delugeRenderInstrument(to folder: URL) {
     background.cacheDisplay(in: background.bounds, to: bitmap)
     try? bitmap.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("deluge-instrument.png"))
     print("rendered deluge-instrument.png")
+
+    let editor = DelugeParamsEditor(link: link, settings: synth.settings, enabler: DelugeFollowEnabler(card: DelugeCard { _ in false }))
+    let params = DelugeParamsWindowController(editor: editor)
+    let savedGroup = editor.group
+    editor.group = .arp; editor.showGroup()
+    editor.received(channel: link.channel, cc: 51, value: 80)
+    guard let view = params.window?.contentView else { return }
+    view.layoutSubtreeIfNeeded()
+    if let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+        view.cacheDisplay(in: view.bounds, to: image)
+        try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("deluge-params.png"))
+        print("rendered deluge-params.png")
+    }
+    editor.group = savedGroup
+
+    let presetEditor = DelugePresetEditor(card: DelugeCard { _ in false })
+    let presetWindow = DelugePresetWindowController(editor: presetEditor)
+    let savedSection = presetEditor.section
+    let sample = "<sound mode=\"subtractive\" lpfMode=\"24dB\" filterRoute=\"H2L\"><defaultParams lpfFrequency=\"0x10000000\" "
+        + "lpfResonance=\"0xA2000000\" hpfFrequency=\"0x80000000\" hpfResonance=\"0x80000000\" lpfMorph=\"0x80000000\"/></sound>"
+    presetEditor.load(Data(sample.utf8), from: .file(URL(fileURLWithPath: "/RENDER/03 - INIT SAW.XML")))
+    presetEditor.section = .filter; presetEditor.showSection()
+    if let view = presetWindow.window?.contentView, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+        view.layoutSubtreeIfNeeded()
+        view.cacheDisplay(in: view.bounds, to: image)
+        try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("deluge-preset.png"))
+        print("rendered deluge-preset.png")
+    }
+    presetEditor.section = savedSection
+
+    let commands = DelugeCommandsSection(link: link)
+    let commandsPanel = OctaPanelView(frame: NSRect(x: 0, y: 0, width: width, height: DelugeCommandsSection.height + 40))
+    commandsPanel.baseColor = delugeCharcoal
+    commands.frame = NSRect(x: 20, y: 20, width: width - 40, height: DelugeCommandsSection.height)
+    commandsPanel.addSubview(commands)
+    let commandsWindow = NSWindow(contentRect: commandsPanel.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    commandsWindow.appearance = NSAppearance(named: .darkAqua); commandsWindow.contentView = commandsPanel
+    commandsPanel.layoutSubtreeIfNeeded()
+    if let image = commandsPanel.bitmapImageRepForCachingDisplay(in: commandsPanel.bounds) {
+        commandsPanel.cacheDisplay(in: commandsPanel.bounds, to: image)
+        try? image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("deluge-commands.png"))
+        print("rendered deluge-commands.png")
+    }
 }
 
 /// A 128 × 48 frame with `lines` drawn in the system font, for the render harness only (never shown as the Deluge's screen).

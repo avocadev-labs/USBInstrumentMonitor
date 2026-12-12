@@ -3,7 +3,7 @@ import CoreAudio
 
 // Deluge panel: header with a ROUTING key and round SYNTH · KIT · MIDI · CV tabs like the machine's own buttons (one lit at a time);
 // page ROUTING = USB ROUTING (Main Mix, Mac monitoring, the song's track routing), CLOCK / TRANSPORT and MONITORING;
-// SYNTH = the card's preset browser above the MIDI Follow keyboard; KIT = the MIDI Follow kit pads; MIDI and CV are not built yet;
+// SYNTH = the card's preset browser above the MIDI Follow keyboard; KIT = the MIDI Follow kit pads; MIDI = learned MIDI commands; CV is not built yet;
 // the footer on every page. Two things are kept apart on purpose:
 //   - the monitor pads pick which USB channel this Mac listens to (local, any time);
 //   - the track matrix shows where the firmware sends each track (read from the Deluge, edited only on the Deluge).
@@ -76,7 +76,7 @@ enum DelugePage: Int, CaseIterable {
     var title: String { ["ROUTING", "SYNTH", "KIT", "MIDI", "CV"][rawValue] }
     var help: String {
         ["USB routing, clock / transport and monitoring", "Play and edit the synth clip selected on the Deluge",
-         "Kit pads and kit knobs via MIDI Follow", "MIDI tracks (not built yet)", "CV / gate tracks (not built yet)"][rawValue]
+         "Kit pads and kit knobs via MIDI Follow", "The Deluge's learnable MIDI commands as keys", "CV / gate tracks (not built yet)"][rawValue]
     }
 }
 
@@ -212,8 +212,9 @@ extension LaneControls {
         chrome.matrix.isHidden = page != .routing || chrome.song == nil
         delugeSynth?.isHidden = page != .synth
         delugeKit?.isHidden = page != .kit
-        chrome.pageCaption.isHidden = page != .midi && page != .cv
-        chrome.pageCaption.stringValue = "\(page.help). SYNTH and KIT work now."
+        delugeCommands?.isHidden = page != .midi
+        chrome.pageCaption.isHidden = page != .cv
+        chrome.pageCaption.stringValue = "\(page.help). SYNTH, KIT and MIDI work now."
         chrome.pageKeys.forEach { setOctaLit($0, $0.tag == page.rawValue) }
     }
 
@@ -312,12 +313,14 @@ extension LaneControls {
         let clockEnd = below + 104, monitorEnd = clockEnd + 96
         let synthEnd = 68 + DelugeSynthPage.height + 12
         let kitEnd = 56 + DelugeKitSection.height + 12, captionEnd: CGFloat = 56 + 64
+        let commandsEnd = 68 + DelugeCommandsSection.height + 12
         let page = delugePage
         let footerTop: CGFloat = switch page {
         case .routing: monitorEnd
         case .synth: synthEnd
         case .kit: kitEnd
-        case .midi, .cv: captionEnd
+        case .midi: commandsEnd
+        case .cv: captionEnd
         }
         let height = footerTop + 64
         func box(_ x: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSRect { panelRect(x, top, w, h, panelHeight: height) }
@@ -373,6 +376,7 @@ extension LaneControls {
         chrome.diagnostics.frame = box(margin, clockEnd + 66, inner, 28)
         delugeSynth?.frame = box(margin, 68, inner, DelugeSynthPage.height)
         delugeKit?.frame = box(margin, 68, inner, DelugeKitSection.height)
+        delugeCommands?.frame = box(margin, 68, inner, DelugeCommandsSection.height)
 
         for (index, item) in hardwareFooter.enumerated() {
             switch index {
