@@ -65,11 +65,7 @@ final class OctaRemoteSurface: NSObject {
     // MARK: Building
 
     @discardableResult private func key(_ title: String, _ action: Selector, tag: Int, fontSize: CGFloat = 15) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        button.tag = tag
-        let cell = OctaKeyCell(); cell.fontSize = fontSize
-        applyOctaCell(button, cell)
-        button.setButtonType(.momentaryPushIn)
+        let button = hardwareKey(title, family: .navigation, light: octaOrange, target: self, action: action, tag: tag, fontSize: fontSize, type: .momentaryPushIn)
         view.addSubview(button)
         return button
     }
@@ -80,7 +76,7 @@ final class OctaRemoteSurface: NSObject {
         view.addSubview(screen)
         for track in 0..<8 {
             let button = key("T\(track + 1)", #selector(trackClicked(_:)), tag: track)
-            (button.cell as? OctaKeyCell)?.isTrackKey = true
+            (button.cell as? HardwareKeyCell)?.isTrackKey = true
             trackKeys.append(button)
         }
         pageKeys = OctaRemotePage.allCases.map { key($0.title, #selector(pageClicked(_:)), tag: $0.rawValue) }
@@ -293,7 +289,7 @@ final class OctaRemoteSurface: NSObject {
         let track = state.selectedTrack
         for (index, button) in trackKeys.enumerated() {
             let light: OctaChannelLight = index == track ? .audio : state.muted[index] ? .unassigned : .ready
-            (button.cell as? OctaKeyCell)?.channelLight = light; button.needsDisplay = true
+            (button.cell as? HardwareKeyCell)?.channelLight = light; button.needsDisplay = true
         }
         pageKeys.forEach { setOctaLit($0, $0.tag == state.page.rawValue) }
         modeKeys.forEach { setOctaLit($0, $0.tag == state.trigMode.rawValue) }

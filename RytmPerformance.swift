@@ -196,10 +196,6 @@ final class RytmUIClock: NSObject {
         tickerLock.withLock { tickers.append(ticker) }
         return ticker
     }
-    /// The common case: mark `view` for redraw at the channel's rate once it reported a change.
-    func addRedraw(_ channel: RytmUIChannel, view: NSView) -> RytmUITicker {
-        add(channel, view: view) { [weak view] in view?.needsDisplay = true }
-    }
     fileprivate func remove(_ ticker: RytmUITicker) {
         tickerLock.withLock { tickers.removeAll { $0 === ticker } }
     }

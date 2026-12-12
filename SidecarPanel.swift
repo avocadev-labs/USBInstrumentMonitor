@@ -109,10 +109,7 @@ final class SidecarPanel: NSObject {
     // MARK: Building
 
     private func key(_ title: String, _ action: Selector) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        let cell = OctaKeyCell(); cell.fontSize = 10; cell.lightColor = rytmWhite
-        applyOctaCell(button, cell)
-        button.setButtonType(.momentaryPushIn)
+        let button = hardwareKey(title, family: .function, light: rytmWhite, target: self, action: action, fontSize: 10, type: .momentaryPushIn)
         view.addSubview(button)
         return button
     }

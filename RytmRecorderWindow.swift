@@ -79,12 +79,9 @@ final class RytmRecorderPanel: NSObject {
 
     // MARK: Building
 
-    private func key(_ title: String, _ action: Selector, tag: Int = 0, light: NSColor = rytmWhite, fontSize: CGFloat = 15) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        button.tag = tag
-        let cell = OctaKeyCell(); cell.fontSize = fontSize; cell.lightColor = light
-        applyOctaCell(button, cell)
-        button.setButtonType(.momentaryPushIn)
+    /// A key on the recorder panel: navigation size (RECORD / STOP) or a small function key (ARM, FOLDER).
+    private func key(_ title: String, _ action: Selector, tag: Int = 0, light: NSColor = rytmWhite, family: HardwareKeyFamily = .navigation) -> NSButton {
+        let button = hardwareKey(title, family: family, light: light, target: self, action: action, tag: tag, type: .momentaryPushIn)
         panel.addSubview(button)
         return button
     }
@@ -105,7 +102,7 @@ final class RytmRecorderPanel: NSObject {
         statusLabel.frame = box(m.margin, 2, right - m.margin, 32); panel.addSubview(statusLabel)
         for (index, track) in rytmRecorderTracks.enumerated() {
             let top = m.rowsTop + CGFloat(index) * m.rowHeight
-            let arm = key("ARM", #selector(armClicked(_:)), tag: index, light: .systemRed, fontSize: 10)
+            let arm = key("ARM", #selector(armClicked(_:)), tag: index, light: .systemRed, family: .function)
             arm.setButtonType(.pushOnPushOff)
             arm.frame = box(m.margin, top, 64, 24); armKeys.append(arm)
             label(track.name, size: 15, color: .labelColor).frame = box(m.margin + 80, top + 3, 90, 20)
@@ -121,8 +118,8 @@ final class RytmRecorderPanel: NSObject {
         let top = m.transportTop
         recordKey = key("RECORD", #selector(recordClicked), light: .systemRed); recordKey.frame = box(m.margin, top, 130, 46)
         stopKey = key("STOP", #selector(stopClicked)); stopKey.frame = box(m.margin + 140, top, 130, 46)
-        allKey = key("ARM ALL", #selector(allClicked), fontSize: 10); allKey.frame = box(m.margin + 290, top, 100, 46)
-        key("FOLDER", #selector(folderClicked), fontSize: 10).frame = box(m.margin + 400, top, 100, 46)
+        allKey = key("ARM ALL", #selector(allClicked), family: .function); allKey.frame = box(m.margin + 290, top, 100, 46)
+        key("FOLDER", #selector(folderClicked), family: .function).frame = box(m.margin + 400, top, 100, 46)
         timeLabel.font = octaFont(25); timeLabel.textColor = .labelColor; timeLabel.alignment = .right
         timeLabel.frame = box(right - 170, top + 8, 170, 32); panel.addSubview(timeLabel)
         takeLabel.font = octaFont(10); takeLabel.textColor = .secondaryLabelColor
@@ -230,7 +227,7 @@ final class RytmRecorderPanel: NSObject {
             key.isEnabled = !recording
             meters[index].available = available(track)
         }
-        (recordKey.cell as? OctaKeyCell)?.lit = recording; recordKey.needsDisplay = true
+        (recordKey.cell as? HardwareKeyCell)?.lit = recording; recordKey.needsDisplay = true
         allKey.isEnabled = !recording
         let device: String
         if !recorder.isOpen { device = "Rytm audio not connected. Set USB CONFIG to OVERBRIDGE with Overbridge installed for the voice outputs." }

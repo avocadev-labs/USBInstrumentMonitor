@@ -510,6 +510,9 @@ final class LaneControls: NSObject {
     /// KIT section and SYNTH page; both play the clip selected on the Deluge via MIDI Follow.
     var delugeKit: DelugeKitSection?
     var delugeSynth: DelugeSynthPage?
+    var delugeParams: DelugeParamsWindowController?
+    var delugePreset: DelugePresetWindowController?
+    var delugeCommands: DelugeCommandsSection?
     var choices: [ChannelChoice] = []
     var selectedPair = 0
     var mono = false
@@ -1019,6 +1022,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         guard let wanted = Bundle.main.object(forInfoDictionaryKey: "MonitorMachines") as? [String] else { return allMachines }
         return allMachines.filter { wanted.contains($0.2) }
     }
+    /// Machine → hardware key in the Avocado Live Loader catalog (right-click "Max for Live" submenu).
+    static let liveHardware = ["deluge": "deluge", "octa": "octatrack", "rytm": "analogRytm"]
     var popovers: [NSPopover] = []
     var rows: [LaneControls] = []
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -1055,7 +1060,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             controller.view.addSubview(note)
             let popover = NSPopover()
             if spec.2 == "deluge" { for key in [refresh, quit] { applyDelugePad(key, fontSize: 12) } }
-            else { for key in [refresh, quit] { let cell = OctaKeyCell(); cell.fontSize = 14; applyOctaCell(key, cell) } }
+            else { for key in [refresh, quit] { styleHardwareKey(key, family: .function, light: octaOrange, fontSize: 14) } }
             row.hardwareFooter = [refresh, quit, note]
             row.layoutCompact()
             popover.appearance = NSAppearance(named: .darkAqua)
@@ -1146,6 +1151,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
             let card = NSMenuItem(title: "Octatrack Card…", action: #selector(openOctaCard), keyEquivalent: "")
             card.target = self
             menu.addItem(card)
+        }
+        if let hardware = Monitor.liveHardware[rows[index].preferred],
+           let liveDevices = LiveDeviceMenu.shared.menuItem(for: [hardware]) {
+            menu.addItem(.separator())
+            menu.addItem(liveDevices)
         }
         menu.addItem(.separator())
         let header = NSMenuItem(title: "Show in Menu Bar", action: nil, keyEquivalent: "")

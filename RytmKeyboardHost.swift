@@ -31,8 +31,8 @@ final class RytmKeyboardController: NSObject {
         settings = RytmKeyboardSettings()
         engine = RytmKeyboardEngine(bindings: settings.preset.bindings, timing: settings.preset.timing)
         dispatcher = RytmActionDispatcher(settings: settings, sequencer: RytmLocalSequencer())
-        captureKey = owner.octaKey(title: "KBD", action: #selector(RytmKeyboardController.captureClicked), fontSize: 9, light: rytmWhite)
-        helpKey = owner.octaKey(title: "?", action: #selector(RytmKeyboardController.helpClicked), fontSize: 11, light: rytmWhite)
+        captureKey = owner.octaKey(title: "KBD", action: #selector(RytmKeyboardController.captureClicked), family: .indicator, light: rytmWhite, fontSize: 9)
+        helpKey = owner.octaKey(title: "?", action: #selector(RytmKeyboardController.helpClicked), family: .indicator, light: rytmWhite, fontSize: 11)
         super.init()
         dispatcher.performer = owner
         for key in [captureKey, helpKey] { key.setButtonType(.momentaryPushIn); key.target = self; view.addSubview(key) }
@@ -142,7 +142,7 @@ final class RytmKeyboardController: NSObject {
         captureKey.title = sequencer ? "SEQ" : "KBD"
         setOctaLit(captureKey, settings.capture)
         let led: NSColor? = sequencer ? .systemOrange : nil
-        if let cell = captureKey.cell as? OctaKeyCell, cell.ledColor != led { cell.ledColor = led; captureKey.needsDisplay = true }
+        if let cell = captureKey.cell as? HardwareKeyCell, cell.ledColor != led { cell.ledColor = led; captureKey.needsDisplay = true }
         captureKey.toolTip = "Keyboard capture \(settings.capture ? "ON" : "OFF") (⌘J)\(sequencer ? " · SEQUENCER layer (⌘E): trig keys Q–I / A–K" : ""). ⌘K: shortcut reference. Hold ⌥ to see the keys."
         let wasHidden = strip.isHidden
         strip.isHidden = !(sequencer && owner.rytmView == .pads)

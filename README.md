@@ -31,7 +31,9 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `RytmDriveProtocol.swift` | Elektron transfer SysEx (product 0x10): packing, list / read replies, sample-file header; self-test |
 | `RytmDriveLink.swift` | Read-only +Drive client: slot names, folder listing, sample download → WAV cache |
 | `RytmSnapshots.swift` | `--render-rytm <folder>`: offscreen PNGs of MIXER, SOUND (`smpl-*`, incl. `smpl-trig-*`) and the PADS LEDs in every mode state (`pads-*.png`; no MIDI / audio) |
-| `OctaStyle.swift` | Octatrack key look: `OctaKeyCell` (bevelled key, orange when lit), `OctaCheckCell`, `OctaPanelView`, `octaGridLayout` |
+| `HardwareKeyStyle.swift` | **every visual value of the keys and pads** (RYTM_BUTTONS.md): `HardwareKeyFamily`, `HardwareKeyState`, `HardwareKeyLook`, `HardwarePadLook`, transport LED colours, `LEDLevel` |
+| `HardwareKeys.swift` | the key components: `drawLEDKeyBody` / `drawLEDLegend`, `HardwareKeyCell` (was `OctaKeyCell`), `HardwareTapKeyCell`, `HardwareKeySegments`, `setOctaLit`, and the one factory `hardwareKey` / `styleHardwareKey`; self-test |
+| `OctaStyle.swift` | shared panel look: pixel font, `OctaMetrics` / `octaGridLayout`, channel lights, `OctaCheckCell`, `OctaPanelView` |
 | `Fonts/` | Elektron Pixel Font by savingaurora (CC BY-SA 3.0) + its licence and readme; must ship together in `Contents/Resources/Fonts` |
 | `Buttons/` | Analog Rytm MKII button sprites (user's asset pack, 256 × 256 RGBA PNGs + its README): transport `play/stop/record_{idle,pressed,active}`, blank `pad_01_{idle,pressed}` (all 12 pad sprites in the pack are byte-identical), `encoder_idle`; shipped as `Contents/Resources/Buttons`, loaded by `RytmButtonArt.swift` (see *Rytm button sprites*) |
 | `RytmButtonArt.swift` | `RytmButtonArt`: loads a sprite family once, derives the active-ring and printed-symbol masks, draws keys (`drawKey`), the encoder (`drawEncoder`) and maps the pad body / face geometry; `rytmButtonArtSelfTest` |
@@ -45,15 +47,26 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `DelugeInstrument.swift` | `DelugeFollowLink` (notes/CCs on Follow channel A, default 15, `delugeFollowChannel`; every incoming CC with its channel; sysex replies) and the KIT section (16 row pads = notes 36–51, kit knobs); `--render-deluge <folder>` |
 | `DelugeSynthPage.swift` | SYNTH page: big PLAY (MIDI Start/Stop, lit only from the Deluge's own Start/Stop), two stacked knobs + 5 pairs (`delugeSynthPair`), 2-octave `DelugeKeyboard`, TARGET readout; knob values kept as sent vs reported (`DelugeParamValues`), feedback bursts = clip/preset change; PREV/NEXT and SONG/CLIP/AFFECT ENTIRE disabled (no firmware path) |
 | `DelugeScreenMirror.swift` | The Deluge's OLED over USB MIDI (HID sysex `F0 00 21 7B 01 02 00 01 F7` → 768-byte RLE frame), polled at 5 Hz only while the SYNTH page is on screen; `DelugeScreenView` draws its pixels, STALE after 1.5 s |
+| `DelugeDevice.swift` | Which Deluge answers: "Deluge Port 1" chosen by name (Follow notes/CCs/feedback; port 3 never sends channel messages), Identity Request → firmware release (1.3.0, no build hash), sysex ping every 5 s → `DelugeLinkState` absent / silent / online; `DelugeRepeatFilter` drops a repeated CC value within 250 ms. Pings start only from the live panel (`DelugeFollowLink.start`), never in `--self-test` |
+| `DelugeFollowParams.swift` | All 81 MIDI Follow parameters (`<cc_mappings>` tag, default CC, group), equal to the connected Deluge's card file on 2026-11-04; the SYNTH and KIT knobs take their CCs from it |
+| `DelugeCardFiles.swift` | The Deluge's SD card over USB (stock JSON sysex): queued `dir` (25-entry pages), whole-file read, write (7-bit 512-byte blocks), seq 8–15. Card in a Mac reader → every request answers err 1 |
+| `DelugeFollowSetup.swift` | ENABLE MIDI FOLLOW: edits the card's `SETTINGS/MIDIFollow.XML` (channel A = the app's channel, feedback A, param popup on; nothing else touched), saves the old file as `MIDIFollow-before-DLG.XML`, writes it with the stock JSON `open write:1` / `write` (7-bit blocks) / `close`. The Deluge reads it only at power-on, so the user switches it off and on. SELECT KIT ROW is in flash and stays a menu setting |
+| `DelugeParamsWindow.swift` | "Deluge Params" window (PARAMS key on SYNTH and KIT): all 81 Follow params as knobs in 11 group tabs, solid arc = Deluge feedback, dashed = sent only; Follow status + ENABLE MIDI FOLLOW |
+| `DelugePreset.swift` | Synth preset edited in place (XMLDocument): field table with firmware option strings and ranges, firmware value scaling (0–50, pan ±25, cables ±50), child element wins over attribute, every copy written, unmodelled data kept; official 2.x multi-root files keep the text beside `<sound>` byte for byte |
+| `DelugePresetWindow.swift` | "Deluge Preset" window (PRESET key on SYNTH): open from the card over USB or a Mac file, 9 sections (SOUND … MOD CABLES), save as a new "… DLG.XML" next to the original, never over it; load it on the Deluge |
+| `DelugeCommands.swift` | MIDI page: the stock learnable global commands (RESTART, PLAY, RECORD, TAP, LOOP, LAYER, UNDO, REDO, FILL, NEXT SONG, SHIFT) as keys, one note each on ch 16 (C-1 up), FILL / SHIFT held. Learned once on the Deluge (SETTINGS › MIDI › COMMANDS, stored in flash); TRANSPOSE left out (whole channel) |
 | `DelugeFollowConfig.swift` | Reads `/SETTINGS/MIDIFollow.XML` from the Deluge's card (stock JSON `open`/`read`/`close`): channel A, track channels, feedback mode, CC map; the SYNTH page adopts the Deluge's channel A |
 | `OctaCardModel.swift` | Card arranger rules: WAV/AIFF header, 44.1k/16-24 bit check, BPM names, FAT-safe names, project `[SAMPLE]` PATH parse/rewrite, `octaCardSelfTest` |
-| `OctaCardStore.swift` | Card I/O: scan set (samples, slot usage, missing slot samples), move/rename (+ .ot, mirror, project repoint, backups), delete (refused if used), mkdir, send via octa_send.py, `_card_arranger_log.csv` |
+| `OctaCardStore.swift` | Card I/O: scan set (samples, slot usage, missing slot samples), move/rename (+ .ot, mirror, project repoint, backups), delete (refused if used), mkdir, empty-folder removal, copy into an AUDIO folder (+ .ot, mirror, no slot changes), send via octa_send.py, `_card_arranger_log.csv` |
+| `OctaCardShortcuts.swift` | Card window shortcut table (`octaCardCommandGroups`): one list drives the ⌘ keys (matched by key code, so the Hebrew layout works), the lists' right-click menu and the key tooltips; `OctaCardKeyWindow` dispatches ⌘ keys only when the command validates, else AppKit gets them (text fields keep ⌘A/⌘⌫) |
+| `OctaCardCommands.swift` | Card window keyboard: list keys (Space play, ←/→/Return folders, Esc clear filter), validation (read-only card, typing, selection), ⌘C/⌘V/⌘I/⌘O, folder delete, undo for rename/move/new folder/paste on its own `fileUndo` (the filter uses `textUndo`) |
+| `Tests/OctaCardKeysSelfTest.swift` | temp-folder fixture: copy/folder removal on card + mirror, then the window's keys driven offscreen read-only |
 | `OctaSamplerModel.swift` | SAMPLER tab rules: grid / transient slicing, chain move / duplicate / remove, 64-slice parts + free names, chain render (bit-exact or converted to 44.1k), read-back verification, card state, `octaSamplerSelfTest` |
 | `OctaSamplerAudio.swift` | SAMPLER I/O: decode (WAV via the Slicer reader, others via AVAudioFile), source cache, audition player, card probe, `octaWriteChain`, `octaSendChain` |
 | `OctaSliceEdit.swift` | Avocado-style slice edits for the SAMPLER waveform: hover 1–9 = N equal slices from the mouse, ⌥-click cut / merge, marker drag, 64 cap; FILE TO OCTA sends one file (waits for MICROCTA if unmounted); self-test |
 | `OctaSamplerViews.swift`, `OctaSamplerWorkspace.swift` | waveform + slice chain strip; the SAMPLER page controller (`LaneControls.octaSampler`) |
 | `Tests/run_sampler_export_test.sh` | real-file export test: 7 library files in mixed formats → chain → WAV + .ot, checked with the Slicer's `otcheck` |
-| `OctaCardTable.swift`, `OctaCardWindow.swift` | "Octatrack Card" window + `showOctaCard()`; CARD key on the Remote, right-click > Octatrack Card… |
+| `OctaCardTable.swift`, `OctaCardWindow.swift` | "Octatrack Card" window + `showOctaCard()`; CARD key on the Remote, right-click > Octatrack Card…; `OctaCardTableView` = list with key/select-all hooks and right-click selection |
 | `OctaRemoteModel.swift` | Octatrack Remote logic: page CCs, pattern = CC 0 + PC, TRACKS notes, channels / auto fallback, feedback parser + state, `octaRemoteSelfTest` |
 | `OctaRemoteLink.swift` | Octatrack Remote's own CoreMIDI client on the PORT choice (send + feedback in, clock lamp, sent log) |
 | `OctaMIDIPorts.swift` | Octatrack port choice (AUTO USB / picked DIN / Offline), shared by the remote and the panel's transport + clock |
@@ -62,6 +75,8 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `OctaRemoteSurface.swift` | `OctaRemoteSurface`: the Octatrack Remote as the panel's REMOTE tab (built on first show); right-click > Octatrack Remote… opens that tab |
 | `ElektronLogo.swift`, `DelugeLogo.swift` | the Elektron and Deluge brand marks; the Deluge mark is shared by the menu bar and `Tools/make_app_icons.swift` |
 | `MachineBadge.swift` | the round AR / OT knob (letters + indicator dot): menu-bar template for Rytm / Octatrack and, via `letterPath`, the Overbridge-style app icons in `Tools/make_app_icons.swift` |
+| `Tools/compare_renders.swift` | diffs two `--render-rytm` folders pixel-wise, tolerant of the random panel grain; the regression check for look changes |
+| `RYTM_BUTTONS.md` | button audit (2026-11-01), the hardware key system, how to change a look, recovery, the design-pass plan |
 | `package_apps.sh` | icons + Info.plist + copy + sign + relaunch for Octatrack.app, Rytm.app and DLG.app |
 | `SDK/`, `RytmBridge.h` | libanalogrytm C structures used by the mixer |
 | `build.sh` | builds `/private/tmp/DelugeUSBMonitor-mixer`; also compiles the Octatrack Slicer exporter from `~/Music/Music Production/Hardware/Octatrack Slicer/Sources/Core` (needs that repo) |
@@ -70,7 +85,9 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 
 ```sh
 ./build.sh                                            # build (`devices(for:)` deprecation warnings are expected)
-/private/tmp/DelugeUSBMonitor-mixer --self-test       # 44 PASS lines (keyboard guide 2026-11-01), no hardware MIDI sent
+/private/tmp/DelugeUSBMonitor-mixer --self-test       # 46 PASS lines (hardware keys 2026-11-01), no hardware MIDI sent
+/private/tmp/DelugeUSBMonitor-mixer --render-rytm /tmp/r-after            # PNGs of every Rytm view, both finishes
+xcrun swiftc -O Tools/compare_renders.swift -o /tmp/compare_renders && /tmp/compare_renders /tmp/r-before /tmp/r-after   # exit 1 = a look changed
 ./package_apps.sh                                     # install + relaunch Octatrack.app, Rytm.app and DLG.app
 Tests/run_sampler_export_test.sh                      # SAMPLER export on real files + otcheck (temp folder only)
 ```
@@ -288,7 +305,7 @@ Measured 2026-10-25 through a virtual CoreMIDI sink: 20.833 ms mean tick interva
 The MKII sprite pack lives in `Buttons/` and is drawn as delivered: the canvas is always a square (aspect kept), nothing is
 cropped, stretched or recoloured on disk. What uses it:
 
-- **Transport REC · PLAY · STOP** (`OctaKeyCell.art`, Rytm panel only; the Octatrack keeps `drawLEDKeyBody`): idle sprite,
+- **Transport REC · PLAY · STOP** (`HardwareKeyCell.art`, Rytm panel only; the Octatrack keeps `drawLEDKeyBody`): idle sprite,
   pressed sprite while the mouse holds the key, and when lit the pack's active ring plus the printed symbol re-lit in the key's
   own LED colour. Colours and states come only from `rytmTransportLights`: STOP white while stopped, PLAY green while playing,
   REC red for the sequencer record mode (GRID / LIVE / STEP mirror) — never from the RECORDER view's audio take. The pack's
