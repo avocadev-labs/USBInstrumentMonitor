@@ -4,6 +4,8 @@ app_source_dir=${0:A:h}
 app_build_dir=/private/tmp/rytm-mixer-build
 # The SAMPLER tab exports through the Octatrack Slicer's tested WAV/.ot exporter; compiled from its repo, never copied.
 slicer_core=~/Music/"Music Production/Hardware/Octatrack Slicer/Sources/Core"
+# The right-click "Max for Live" submenu and its Live client, compiled from the Avocado Live Loader repo.
+live_loader=${AVOCADO_LIVE_LOADER:-$HOME/github/AvocadoLiveLoader}
 mkdir -p "$app_build_dir"
 cp "$app_source_dir/MonitorMain.swift" "$app_build_dir/main.swift"
 for unit in sysex global kit settings; do
@@ -21,7 +23,7 @@ xcrun swiftc -O "$app_build_dir/main.swift" "$app_source_dir/Monitor.swift" "$ap
   "$app_source_dir/RytmLocalSequencer.swift" "$app_source_dir/RytmKeyboardDispatcher.swift" "$app_source_dir/RytmKeyboardViews.swift" "$app_source_dir/RytmKeyboardHost.swift" \
   "$app_source_dir/RytmKeyboardReference.swift" "$app_source_dir/RytmKeyboardGuide.swift" "$app_source_dir/RytmKeyboardReport.swift" "$app_source_dir/Tests/RytmKeyboardSelfTest.swift" \
   "$app_source_dir/OctaSamplerModel.swift" "$app_source_dir/OctaSamplerAudio.swift" "$app_source_dir/OctaSliceEdit.swift" "$app_source_dir/OctaSamplerViews.swift" "$app_source_dir/OctaSamplerWorkspace.swift" \
-  "$slicer_core/WAV.swift" "$slicer_core/Slices.swift" "$slicer_core/OTFile.swift" "$slicer_core/Resampler.swift" "$slicer_core/OctatrackExport.swift" "$slicer_core/Onsets.swift" \
+  "$slicer_core/WAV.swift" "$slicer_core/Slices.swift" "$slicer_core/OTFile.swift" "$slicer_core/Resampler.swift" "$slicer_core/OctatrackExport.swift" "$slicer_core/Onsets.swift" "$live_loader/Swift/LiveDeviceLoader.swift" \
   "$app_build_dir/sysex.o" "$app_build_dir/global.o" "$app_build_dir/kit.o" "$app_build_dir/settings.o" \
   -import-objc-header "$app_source_dir/RytmBridge.h" -target arm64-apple-macosx13.0 \
   -o /private/tmp/DelugeUSBMonitor-mixer -framework Cocoa -framework AVFoundation \

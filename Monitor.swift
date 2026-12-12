@@ -1022,6 +1022,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         guard let wanted = Bundle.main.object(forInfoDictionaryKey: "MonitorMachines") as? [String] else { return allMachines }
         return allMachines.filter { wanted.contains($0.2) }
     }
+    /// Machine → hardware key in the Avocado Live Loader catalog (right-click "Max for Live" submenu).
+    static let liveHardware = ["deluge": "deluge", "octa": "octatrack", "rytm": "analogRytm"]
     var popovers: [NSPopover] = []
     var rows: [LaneControls] = []
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -1149,6 +1151,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
             let card = NSMenuItem(title: "Octatrack Card…", action: #selector(openOctaCard), keyEquivalent: "")
             card.target = self
             menu.addItem(card)
+        }
+        if let hardware = Monitor.liveHardware[rows[index].preferred],
+           let liveDevices = LiveDeviceMenu.shared.menuItem(for: [hardware]) {
+            menu.addItem(.separator())
+            menu.addItem(liveDevices)
         }
         menu.addItem(.separator())
         let header = NSMenuItem(title: "Show in Menu Bar", action: nil, keyEquivalent: "")
