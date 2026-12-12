@@ -245,7 +245,7 @@ enum RytmView: Int, CaseIterable {
     var title: String { ["PADS", "SOUND", "REC", "MIXR", "SDCR"][rawValue] }
     var help: String {
         ["The 12 pads, mutes, monitoring and the virtual screen",
-         "Per-track sound editor: TRIG, SRC, SMPL, FLTR, AMP, LFO, plus SAMPLING, LIBRARY and FX",
+         "Per-track sound editor: SECTIONS (all ten groups), TRIG, SRC, SMPL, FLTR, AMP, LFO, plus SAMPLING, LIBRARY and FX",
          "Record Main, the eight voices and the inputs over Overbridge",
          "Level mixer: Mac stem mix or the Rytm's kit levels and routing",
          "Sidecar (the Raspberry Pi expander): stream, CPU, temperature, voices, card and pairing"][rawValue]
@@ -300,6 +300,11 @@ extension LaneControls {
         if next == .sampler && rytmSampler == nil {
             let sampler = RytmSamplerWorkspace(mixer: link)
             sampler.showView = { [weak self] view in self?.showRytmView(view) }
+            sampler.showPadMode = { [weak self] mode in
+                guard let self else { return }
+                self.showRytmView(.pads)
+                if self.rytmPadModes.mode != mode || self.rytmPadModes.editing { self.applyRytmPadMode(key: mode, hold: false) }
+            }
             sampler.trackChanged = { [weak self] _ in self?.showRytmMutes() }
             sampler.auditioned = { [weak self] track in self?.autoCueRytm(track: track) }
             rytmSampler = sampler

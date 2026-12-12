@@ -132,6 +132,11 @@ private func rytmRenderFinish(_ finish: RytmFinish, to folder: URL) {
     sampler.showPage(.library, drive: true); render(sampler.view, size: smplSize, name: "smpl-library-drive")
     for (block, fx) in rytmFXPages.enumerated() { sampler.showPage(.fx, block: block); render(sampler.view, size: smplSize, name: "smpl-fx-\(fx.title.lowercased())") }
     for (block, name) in ["trig", "euclid", "retrig"].enumerated() { sampler.showPage(.trig, block: block); render(sampler.view, size: smplSize, name: "smpl-trig-" + name) }
+    let openSections = RytmSectionStore.expanded
+    sampler.showPage(.sections); sampler.setAllSectionsExpanded(true)
+    render(sampler.view, size: smplSize, name: "smpl-sections-all-open")
+    sampler.setAllSectionsExpanded(false); render(sampler.view, size: smplSize, name: "smpl-sections-all-closed")
+    RytmSectionStore.expanded = openSections
     // PADS LEDs in every mode state, from the same `rytmPadLED` the panel uses (MUTE: tracks 2, 7, 11 muted).
     let grid = NSView(frame: NSRect(x: 0, y: 0, width: 4 * RytmMetrics.pitchX, height: RytmMetrics.gridHeight))
     let pads = (0..<12).map { RytmPad(track: $0, name: rytmPadName($0)) }

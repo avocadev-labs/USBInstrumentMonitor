@@ -335,6 +335,13 @@ Per-track sound editor (SAMPLE / SYNTH / FILTER / AMP / LFO / SAMPLING / LIBRARY
 
 PADS mode keys PLAY / MUTE / CHRO / SCNE / PERF; SCNE / PERF show every Scene / Performance lock of the selected pad (grouped by track, base → target, live pressure) from the kit dump, in `RytmMacro*.swift`. Pool layout, evidence and the hardware confirmation steps: `RYTM_MACROS.md`. Hold SCNE / PERF = SCENE EDIT (cyan pads) / PERF EDIT (green); SCNE lights the active scene blue, PERF pads pink while pressed, CHRO pads coloured per octave (dark blue, violet, turquoise, yellow); scroll over the pads in CHRO = ±1 row (4 semitones), Shift ±1 semitone (notes 12–59).
 
+## RYTM › SOUND › SECTIONS (2026-11-03)
+
+The track's parameters in ten collapsible sections (SOUND · KIT, SYNTH, SAMPLE, FILTER, FILTER ENV, AMP, MODULATION, FX,
+PERFORMANCE, SEQUENCER), all at one size, built from the existing tables and the shared `RytmSamplerLink`; double-click,
+OPEN or Return shows a section full size. `RytmSections.swift` + `RytmSectionViews.swift`; map, gaps and the Max for Live
+controller contract (`--rytm-sections-spec`, `RYTM_SECTIONS_CONTROLLERS.json`): `RYTM_SECTIONS.md`.
+
 ## Rytm keyboard control
 
 Pads, trigs (local editor), transport, FUNC / TRK / YES / NO combos and encoders from the computer keyboard; ⌘K in the RYTM panel shows every key. Details, MIDI capability matrix and the hardware validation procedure: `RYTM_KEYBOARD.md`.
