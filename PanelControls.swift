@@ -1,5 +1,30 @@
 import Cocoa
 
+/// Number field that also changes by vertical mouse drag (up = more), like a hardware encoder; a click without a drag
+/// still starts text editing. Shift drags in tenths.
+final class DragNumberField: NSTextField {
+    /// Called with the new value while dragging; the owner clamps, applies and redraws it.
+    var onDrag: ((Double) -> Void)?
+    private static let pixelsPerStep: CGFloat = 3
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeUpDown) }
+    override func mouseDown(with event: NSEvent) {
+        guard let window, let onDrag else { return super.mouseDown(with: event) }
+        var base = doubleValue, anchor = event.locationInWindow.y, fine = event.modifierFlags.contains(.shift)
+        var dragged = false
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+            let nowFine = next.modifierFlags.contains(.shift)
+            // Rebase when Shift changes so the new step size applies only to movement from here on, without a jump.
+            if nowFine != fine { base = doubleValue; anchor = next.locationInWindow.y; fine = nowFine }
+            let steps = ((next.locationInWindow.y - anchor) / Self.pixelsPerStep).rounded(.towardZero)
+            guard dragged || steps != 0 else { continue }
+            dragged = true
+            onDrag(((base + Double(steps) * (fine ? 0.1 : 1)) * 10).rounded() / 10)
+        }
+        // The loop consumed the mouse-up, so super's tracking would wait for one: start the edit directly instead.
+        if !dragged, window.makeFirstResponder(self) { currentEditor()?.selectAll(nil) }
+    }
+}
+
 /// Hardware-style panels (Octatrack, Rytm, Deluge): the shared key look, title and clock/transport/footer block.
 /// Routing, MIDI, clock and audio stay in `LaneControls`.
 extension LaneControls {

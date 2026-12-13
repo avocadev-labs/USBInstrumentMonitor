@@ -418,7 +418,7 @@ final class LaneControls: NSObject {
     var transport: MachineTransport?
     let transportStatus = NSTextField(wrappingLabelWithString: "Machine: waiting for MIDI")
     let clockToggle = NSButton(checkboxWithTitle: "Clock out", target: nil, action: nil)
-    let bpmField = NSTextField(string: "120")
+    let bpmField = DragNumberField(string: "120")
     let bpmStepper = NSStepper()
     let bpmLabel = NSTextField(labelWithString: "BPM")
     /// Hardware panels only (Octatrack, Rytm): sets the clock BPM from the last few taps.
@@ -529,6 +529,8 @@ final class LaneControls: NSObject {
         bpmField.frame = NSRect(x: 114, y: 234, width: 62, height: 24)
         bpmField.alignment = .right
         bpmField.target = self; bpmField.action = #selector(tempoTyped)
+        bpmField.onDrag = { [weak self] value in self?.applyTempo(value) }
+        bpmField.toolTip = "Drag up/down to change the tempo (Shift: 0.1 BPM steps); click to type."
         bpmStepper.frame = NSRect(x: 180, y: 232, width: 19, height: 27)
         bpmStepper.minValue = MIDIClockGenerator.tempoRange.lowerBound
         bpmStepper.maxValue = MIDIClockGenerator.tempoRange.upperBound
