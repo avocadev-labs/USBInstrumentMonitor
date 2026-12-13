@@ -14,6 +14,18 @@ Run mode: auto
 ## Tasks
 - [ ] 1. Untangle: remove cross-machine references (Rytm*/Octa*/Deluge* files that name each other) behind
       the existing `MonitorMachines` switch, so each machine's files compile with only the shared core. One binary still.
+      Measured 2026-12-13 with `scripts/check_split.sh` (typecheck of core + one machine): far over one ~300-line task,
+      so split into 1a–1e. Baseline: rytm subset fails only on Octa style helpers; octa/deluge fail on
+      MonitorMain.swift (self-tests/renders of all machines) and Monitor.swift `LaneControls` (stores Rytm/Deluge/Octa state).
+  - [ ] 1a. Move the de-facto shared panel look (`octaFont`, `octaPixelText`, `OctaMetrics`, `panelRect`,
+        `OctaPanelView`, `OctaCheckCell`, `rytmWhite`, `DelugeLamp`, `OctaRemoteKnob`) into a shared `PanelStyle.swift`.
+  - [ ] 1b. MonitorMain.swift: per-machine self-tests and `--render-*` flags register through a `MonitorMachine`
+        table in core; each machine file adds its own entry.
+  - [ ] 1c. Monitor.swift `LaneControls`: move per-machine stored state into one state object per machine behind a
+        small protocol (build, layout, transport, selection hooks) so core names no machine type.
+  - [ ] 1d. `Monitor.swift` helpers that are machine logic (`octaTrackLight`, `toggleOctaMono`, `SidecarDot`,
+        `allMachines`/`liveHardware` lists, `SidecarWatch` start, `OctaBAMDetector.observe`) move to their machine.
+  - [ ] 1e. `scripts/check_split.sh` exits 0 for all three subsets; add it to the gate.
 - [ ] 2. Create `avocadev-labs/AvocadoMonitorCore` (shared files, history kept with git filter-repo), with check.sh.
 - [ ] 3. Create `avocadev-labs/RytmMonitor` (Rytm* + Sidecar* + SDK/, core submodule), avocado.json for Rytm.app, check.sh/land.sh.
 - [ ] 4. Create `avocadev-labs/OctatrackMonitor` (Octa*), avocado.json for Octatrack.app.
