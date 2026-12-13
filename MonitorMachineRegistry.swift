@@ -1,4 +1,6 @@
-import Foundation
+import Cocoa
+import AVFoundation
+import CoreMIDI
 
 /// A command-line tool a machine offers (`--render-rytm <folder>`, `--keyboard-reference`, ...).
 struct MachineCommand {
@@ -17,6 +19,84 @@ struct MonitorMachineEntry {
     /// Runs the machine's self-tests; prints PASS lines, stops on the first failure.
     let selfTest: () -> Void
     let commands: [MachineCommand]
+    /// The `MonitorMachines` key this entry serves ("octa", "rytm", "deluge"); empty = no panel.
+    var machine = ""
+    /// Makes the machine's state object for its `LaneControls` panel.
+    var makeLane: ((LaneControls) -> LaneMachine)?
+}
+
+/// One machine's state and behaviour inside the shared `LaneControls` panel. Core calls these hooks
+/// at fixed points and never names a machine; each machine keeps its stored state in its own object.
+protocol LaneMachine: AnyObject {
+    /// MIDI ports for the transport/clock; nil = find the machine's port by name.
+    var transportEndpoints: (source: () -> MIDIEndpointRef, destination: () -> MIDIEndpointRef)? { get }
+    /// Applies the machine look and adds its own views, before the shared controls are added.
+    func adoptLook(in view: NSView)
+    /// Adds machine-only controls after the shared transport and clock controls.
+    func buildControls(in view: NSView)
+    /// Runs once the panel is fully built.
+    func didFinishSetup()
+    /// Lays out the whole panel.
+    func layout()
+    /// Re-reads machine-specific devices before the audio device is picked.
+    func refreshDevices()
+    /// Picks the machine's USB audio input.
+    /// - Parameter devices: every audio capture device.
+    /// - Parameter name: the machine key, matched against device names by default.
+    /// - Returns: the device, or nil when not connected.
+    func audioDevice(in devices: [AVCaptureDevice], name: String) -> AVCaptureDevice?
+    /// Channel count, selection and status shown while the machine's audio is missing.
+    var unplugged: (channels: Int, selection: Int, status: String) { get }
+    /// The choice to select when a new device appears.
+    var savedChoice: Int { get }
+    /// Status line once the audio device is found.
+    /// - Parameter channelCount: the device's channel count.
+    /// - Returns: the text.
+    func connectedStatus(channelCount: Int) -> String
+    /// Removes machine-drawn channel keys before the channels are redrawn.
+    func clearChannelKeys()
+    /// Draws the machine's channel keys for the current `choices`.
+    func renderChannelKeys()
+    /// Refreshes machine keys after the selection changed.
+    func selectionChanged()
+    /// Machine-specific name of what is monitored; nil = the selected choice's name.
+    var selectionName: String? { get }
+    /// Called before a single choice becomes the selection.
+    func willSelect(choice: Int)
+    /// Custom mono mix to play instead of the selected pair; nil = the pair.
+    var customMix: [(Int, Float, Float)]? { get }
+    /// Called after the selection reached the audio lane.
+    func selectionApplied()
+    /// Handles a transport key itself; true = core sends nothing.
+    func transportPressed(tag: Int) -> Bool
+    /// Shows the transport state on the machine's keys.
+    func showTransport(_ state: TransportState, hasOutput: Bool)
+    /// Auto CUE was switched.
+    func autoCueChanged()
+    /// Periodic device check before Auto CUE decides.
+    func pollDevices()
+    /// The audio lane just started.
+    func listeningStarted()
+}
+
+extension LaneMachine {
+    var transportEndpoints: (source: () -> MIDIEndpointRef, destination: () -> MIDIEndpointRef)? { nil }
+    func buildControls(in view: NSView) {}
+    func didFinishSetup() {}
+    func refreshDevices() {}
+    func audioDevice(in devices: [AVCaptureDevice], name: String) -> AVCaptureDevice? {
+        devices.first { $0.localizedName.lowercased().contains(name) }
+    }
+    func clearChannelKeys() {}
+    func selectionChanged() {}
+    var selectionName: String? { nil }
+    func willSelect(choice: Int) {}
+    var customMix: [(Int, Float, Float)]? { nil }
+    func selectionApplied() {}
+    func transportPressed(tag: Int) -> Bool { false }
+    func autoCueChanged() {}
+    func pollDevices() {}
+    func listeningStarted() {}
 }
 
 /// Base class each machine subclasses to register itself. Core finds the subclasses at run time,
@@ -37,6 +117,14 @@ class MonitorMachineRegistration: NSObject {
                   registration != MonitorMachineRegistration.self else { return nil }
             return registration.entry
         }.sorted { $0.order < $1.order }
+    }
+
+    /// Makes the state object for a machine's panel.
+    /// - Parameter machine: the `MonitorMachines` key.
+    /// - Parameter lane: the panel that will own it.
+    /// - Returns: the state, or nil when no linked machine serves that key.
+    static func makeLane(for machine: String, lane: LaneControls) -> LaneMachine? {
+        all.first { $0.machine == machine }?.makeLane?(lane)
     }
 
     /// Finds the first registered command whose flag is on the command line with enough arguments after it.

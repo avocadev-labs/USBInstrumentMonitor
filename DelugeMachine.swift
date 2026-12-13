@@ -6,7 +6,7 @@ final class DelugeMachineRegistration: MonitorMachineRegistration {
     override class var entry: MonitorMachineEntry {
         MonitorMachineEntry(order: 2, selfTest: delugeMachineSelfTest, commands: [
             MachineCommand(flag: "--render-deluge", argumentCount: 1) { delugeRenderInstrument(to: URL(fileURLWithPath: $0[0])) }
-        ])
+        ], machine: "deluge", makeLane: { DelugeLaneState(lane: $0) })
     }
 }
 

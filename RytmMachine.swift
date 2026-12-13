@@ -12,7 +12,7 @@ final class RytmMachineRegistration: MonitorMachineRegistration {
             MachineCommand(flag: "--keyboard-capabilities", argumentCount: 1) { try? rytmCapabilityMatrixJSON().write(to: URL(fileURLWithPath: $0[0])) },
             MachineCommand(flag: "--rytm-sections-spec", argumentCount: 1) { try? rytmWriteSectionControllerSpec(to: URL(fileURLWithPath: $0[0])) },
             MachineCommand(flag: "--keyboard-reference", argumentCount: 0) { _ in print(rytmKeyboardReferenceMarkdown()) }
-        ])
+        ], machine: "rytm", makeLane: { RytmLaneState(lane: $0) })
     }
 }
 

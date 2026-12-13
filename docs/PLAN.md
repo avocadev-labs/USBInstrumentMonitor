@@ -21,8 +21,10 @@ Run mode: auto
         `OctaPanelView`, `OctaCheckCell`, `rytmWhite`, `DelugeLamp`, `OctaRemoteKnob`) into a shared `PanelStyle.swift`.
   - [x] 1b. MonitorMain.swift: per-machine self-tests and `--render-*` flags register through a `MonitorMachine`
         table in core; each machine file adds its own entry.
-  - [ ] 1c. Monitor.swift `LaneControls`: move per-machine stored state into one state object per machine behind a
+  - [x] 1c. Monitor.swift `LaneControls`: move per-machine stored state into one state object per machine behind a
         small protocol (build, layout, transport, selection hooks) so core names no machine type.
+        Done: `LaneMachine` (MonitorMachineRegistry.swift) + Octa/Rytm/DelugeLaneState.swift, made via the registry.
+        Left for 1d (check_split, unique sites rytm 8 / octa 10 / deluge 12): all in Monitor.swift outside LaneControls.
   - [ ] 1d. `Monitor.swift` helpers that are machine logic (`octaTrackLight`, `toggleOctaMono`, `SidecarDot`,
         `allMachines`/`liveHardware` lists, `SidecarWatch` start, `OctaBAMDetector.observe`) move to their machine.
   - [ ] 1e. `scripts/check_split.sh` exits 0 for all three subsets; add it to the gate.

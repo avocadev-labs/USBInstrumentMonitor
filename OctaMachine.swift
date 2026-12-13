@@ -10,7 +10,7 @@ final class OctaMachineRegistration: MonitorMachineRegistration {
                 lines.forEach { print($0) }
                 exit(lines.allSatisfy { $0.hasPrefix("PASS") } ? 0 : 1)
             }
-        ])
+        ], machine: "octa", makeLane: { OctaLaneState(lane: $0) })
     }
 }
 
