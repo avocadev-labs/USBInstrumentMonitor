@@ -283,7 +283,7 @@ final class OctaRemoteSurface: NSObject {
         channels.tracks = autoOnly ? Array(repeating: nil, count: 8) : stored ?? (1...8).map { $0 }
         setupLabel.stringValue = panelPixelText(autoOnly
             ? "AUTO CH \(channels.auto): every message reaches the unit's ACTIVE track only.\nFor per-track control set PROJECT > MIDI > CHANNELS T1–T8 = 1–8\nand turn AUTO CH off."
-            : "CHANNELS: T1–T8 = 1–8, AUTO \(channels.auto)\nCONTROL: AUDIO CC IN on, AUDIO CC OUT INT+EXT\nSYNC: PROG CH SEND + RECEIVE on")
+            : "CHANNELS: T1–T8 = 1–8, AUTO \(channels.auto)\nCONTROL: AUDIO CC IN on, AUDIO CC OUT INT+EXT\nSYNC: CLOCK + TRANSPORT RECEIVE on, PROG CH SEND + RECEIVE on")
     }
     private func refresh() {
         let track = state.selectedTrack
