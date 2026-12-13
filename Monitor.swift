@@ -164,6 +164,7 @@ final class AudioLane: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         output.setSampleBufferDelegate(self, queue: queue)
         session.addOutput(output)
         session.commitConfiguration()
+        bindOutputToSystemDefault()
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: stereo)
         player.volume = gain
@@ -171,8 +172,42 @@ final class AudioLane: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
         lock.lock(); active = true; lock.unlock()
         player.play()
         session.startRunning()
+        followDefaultOutput()
+    }
+    private static var defaultOutputAddress = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+        mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    private var defaultOutputListener: AudioObjectPropertyListenerBlock?
+    /// Points the engine's output unit at the current default output device by ID.
+    /// Left on "follow the default", AVAudioEngine fails with -10875 (invalid output HW format) on some
+    /// aggregate defaults such as UCX2 Live, while the same device bound explicitly starts fine.
+    private func bindOutputToSystemDefault() {
+        var device = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &AudioLane.defaultOutputAddress,
+                                         0, nil, &size, &device) == noErr,
+              device != kAudioObjectUnknown, let unit = engine.outputNode.audioUnit else { return }
+        AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &device, size)
+    }
+    /// Binding pins the device, so re-bind and restart the engine when Mac Sound settings switch output.
+    private func followDefaultOutput() {
+        let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.rebindToNewDefault() }
+        defaultOutputListener = listener
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &AudioLane.defaultOutputAddress,
+                                            DispatchQueue.main, listener)
+    }
+    private func rebindToNewDefault() {
+        lock.lock(); let running = active; lock.unlock()
+        guard running else { return }
+        player.stop(); engine.stop()
+        bindOutputToSystemDefault()
+        do { try engine.start(); player.play() } catch { report(error.localizedDescription) }
     }
     func stop() {
+        if let listener = defaultOutputListener {
+            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &AudioLane.defaultOutputAddress,
+                                                   DispatchQueue.main, listener)
+            defaultOutputListener = nil
+        }
         lock.lock(); active = false; lock.unlock()
         session.stopRunning()
         queue.sync {} // Drain capture callbacks before stopping the player.
