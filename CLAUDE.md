@@ -23,7 +23,7 @@ reference is `README.md` (long: grep it, do not read it whole).
 
 ## Architecture (one line)
 
-`MonitorMain.swift` (copied to main.swift by build.sh) starts `Monitor.swift`'s status items; each machine's panel is an
+`MonitorMain.swift` (copied to main.swift by build.sh; machine self-tests and CLI tools register via `MonitorMachineRegistration` in Octa/Rytm/DelugeMachine.swift) starts `Monitor.swift`'s status items; each machine's panel is an
 `extension LaneControls` (Octa*/Rytm*/Deluge* files); `Info.plist` `MonitorMachines` selects machines per app.
 
 ## Where things live

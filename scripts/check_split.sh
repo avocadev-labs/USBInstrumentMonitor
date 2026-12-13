@@ -7,7 +7,7 @@ slicer_core=~/Music/"Music Production/Hardware/Octatrack Slicer/Sources/Core"
 live_loader=${AVOCADO_LIVE_LOADER:-$HOME/github/AvocadoLiveLoader}
 work=$(mktemp -d /private/tmp/uim-split.XXXXXX)
 cp "$src/MonitorMain.swift" "$work/main.swift"
-core=("$work/main.swift" "$src"/Monitor.swift "$src"/MonitorHost.swift "$src"/MIDIClock.swift "$src"/HardwareKeyStyle.swift
+core=("$work/main.swift" "$src"/Monitor.swift "$src"/MonitorHost.swift "$src"/MonitorMachineRegistry.swift "$src"/MonitorSelfTest.swift "$src"/MIDIClock.swift "$src"/HardwareKeyStyle.swift
   "$src"/HardwareKeys.swift "$src"/MachineBadge.swift "$src"/PanelStyle.swift "$src"/PanelControls.swift "$src"/ElektronLogo.swift "$live_loader/Swift/LiveDeviceLoader.swift")
 rytm=("$src"/Rytm*.swift "$src"/Sidecar*.swift "$src"/Tests/RytmKeyboardSelfTest.swift)
 octa=("$src"/Octa*.swift "$src"/Tests/OctaMIDILoopbackTest.swift "$src"/Tests/OctaCardKeysSelfTest.swift

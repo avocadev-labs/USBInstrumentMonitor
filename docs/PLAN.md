@@ -19,7 +19,7 @@ Run mode: auto
       MonitorMain.swift (self-tests/renders of all machines) and Monitor.swift `LaneControls` (stores Rytm/Deluge/Octa state).
   - [x] 1a. Move the de-facto shared panel look (`octaFont`, `octaPixelText`, `OctaMetrics`, `panelRect`,
         `OctaPanelView`, `OctaCheckCell`, `rytmWhite`, `DelugeLamp`, `OctaRemoteKnob`) into a shared `PanelStyle.swift`.
-  - [ ] 1b. MonitorMain.swift: per-machine self-tests and `--render-*` flags register through a `MonitorMachine`
+  - [x] 1b. MonitorMain.swift: per-machine self-tests and `--render-*` flags register through a `MonitorMachine`
         table in core; each machine file adds its own entry.
   - [ ] 1c. Monitor.swift `LaneControls`: move per-machine stored state into one state object per machine behind a
         small protocol (build, layout, transport, selection hooks) so core names no machine type.
