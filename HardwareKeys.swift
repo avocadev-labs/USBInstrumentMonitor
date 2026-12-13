@@ -209,8 +209,8 @@ final class HardwareKeyCell: NSButtonCell, HardwareLitCell {
     var isTrackKey = false
     /// Small status LED in the top-right corner (e.g. sampler MON); nil = no LED.
     var ledColor: NSColor?
-    /// Rytm transport keys: the MKII sprite family drawn instead of `drawLEDKeyBody`, lit in `lightColor` (RytmButtonArt.swift).
-    var art: RytmButtonArt?
+    /// Sprite art drawn instead of `drawLEDKeyBody`, lit in `lightColor` (the Rytm transport keys' RytmButtonArt).
+    var art: HardwareKeyArt?
     /// Channel and MIDI-track keys only: replaces `lit` / `lightColor` with the ready / audio / MIDI colours; nil = plain key.
     var channelLight: OctaChannelLight? {
         didSet {
@@ -342,6 +342,16 @@ class HardwareKeySegments: NSView {
     }
 }
 
+/// Sprite art a key can draw instead of the shared LED key body.
+protocol HardwareKeyArt: AnyObject {
+    /// Draws the key body and its light.
+    /// - Parameters: `rect` the cell frame, `pressed`/`level`/`dim` its state, `color` the light, `flipped` the view's flip, `look` the panel look.
+    func drawKey(in rect: NSRect, pressed: Bool, color: NSColor, level: LEDLevel, dim: Bool, flipped: Bool, look: HardwareKeyLook)
+}
+
+/// An `NSButton` subclass for the self-test: styling must keep the subclass.
+private final class SelfTestKeySubclass: NSButton { let marker = true }
+
 /// Families, factory, state and segmented keys; returns one PASS line.
 func hardwareKeySelfTest() -> String {
     for family in HardwareKeyFamily.allCases {
@@ -353,8 +363,8 @@ func hardwareKeySelfTest() -> String {
     precondition(cell.visualState == HardwareKeyState(level: .dark), "a new key is dark, up and available")
     setOctaLit(key, true); precondition(cell.ledLevel == .full, "setOctaLit lights the key")
     key.isEnabled = false; precondition(cell.visualState.dim, "a disabled key is dim")
-    let small = styleHardwareKey(RytmHoldKey(title: "SCNE", target: nil, action: nil), family: .mode, light: rytmWhite, fontSize: 10)
-    precondition((small.cell as? HardwareKeyCell)?.family == .mode && small.onHold == nil, "a subclass keeps its class and cell through styling")
+    let small = styleHardwareKey(SelfTestKeySubclass(title: "SCNE", target: nil, action: nil), family: .mode, light: rytmWhite, fontSize: 10)
+    precondition((small.cell as? HardwareKeyCell)?.family == .mode && small.marker, "a subclass keeps its class and cell through styling")
     let segments = HardwareKeySegments(frame: NSRect(x: 0, y: 0, width: 116, height: 18))
     segments.titles = ["A", "B", "C"]
     let rects = segments.titles.indices.map(segments.keyRect(index:))

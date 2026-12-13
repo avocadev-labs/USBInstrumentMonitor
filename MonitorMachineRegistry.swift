@@ -23,6 +23,32 @@ struct MonitorMachineEntry {
     var machine = ""
     /// Makes the machine's state object for its `LaneControls` panel.
     var makeLane: ((LaneControls) -> LaneMachine)?
+    /// Menu-bar item name ("DLG"); items are ordered by it.
+    var shortName = ""
+    /// Panel title and tooltip name ("Analog Rytm MKII").
+    var title = ""
+    /// Hardware key in the Avocado Live Loader catalog (right-click "Max for Live" submenu); nil = none.
+    var liveHardware: String?
+    /// Own menu-bar logo; nil = the round `MachineBadge` knob.
+    var logo: (() -> NSImage)?
+    /// Styles the Refresh / Quit keys; nil = the Elektron function key.
+    var styleFooterKeys: (([NSButton]) -> Void)?
+    /// Extra right-click menu items; their target is the `Monitor` passed in.
+    var menuItems: ((Monitor) -> [NSMenuItem])?
+    /// Launch hooks with this machine's panels: before the first device reload, after it, and once the app is running.
+    var willLoad: (([LaneControls]) -> Void)?
+    var didLoad: (([LaneControls]) -> Void)?
+    var didStart: (([LaneControls]) -> Void)?
+}
+
+/// A status badge a machine adds to its menu-bar mark (the Rytm's Sidecar dot).
+struct MarkBadge {
+    /// Changes whenever the drawn badge changes, so an equal key skips the redraw.
+    let key: String
+    /// Tooltip addition; nil = none.
+    let note: String?
+    /// Draws the badge onto the mark.
+    let decorate: (NSImage) -> NSImage
 }
 
 /// One machine's state and behaviour inside the shared `LaneControls` panel. Core calls these hooks
@@ -77,6 +103,12 @@ protocol LaneMachine: AnyObject {
     func pollDevices()
     /// The audio lane just started.
     func listeningStarted()
+    /// Posted when the machine's MIDI port choice changes, so the transport re-finds its ports; nil = never.
+    var transportRefresh: Notification.Name? { get }
+    /// Called on every menu-bar mark tick (20 Hz).
+    func markTick()
+    /// Badge on the menu-bar mark; nil = none.
+    var markBadge: MarkBadge? { get }
 }
 
 extension LaneMachine {
@@ -97,6 +129,9 @@ extension LaneMachine {
     func autoCueChanged() {}
     func pollDevices() {}
     func listeningStarted() {}
+    var transportRefresh: Notification.Name? { nil }
+    func markTick() {}
+    var markBadge: MarkBadge? { nil }
 }
 
 /// Base class each machine subclasses to register itself. Core finds the subclasses at run time,
@@ -119,12 +154,19 @@ class MonitorMachineRegistration: NSObject {
         }.sorted { $0.order < $1.order }
     }
 
+    /// The linked entry serving a `MonitorMachines` key.
+    /// - Parameter machine: the key, e.g. "octa".
+    /// - Returns: the entry, or nil when no linked machine serves it.
+    static func entry(for machine: String) -> MonitorMachineEntry? {
+        all.first { $0.machine == machine }
+    }
+
     /// Makes the state object for a machine's panel.
     /// - Parameter machine: the `MonitorMachines` key.
     /// - Parameter lane: the panel that will own it.
     /// - Returns: the state, or nil when no linked machine serves that key.
     static func makeLane(for machine: String, lane: LaneControls) -> LaneMachine? {
-        all.first { $0.machine == machine }?.makeLane?(lane)
+        entry(for: machine)?.makeLane?(lane)
     }
 
     /// Finds the first registered command whose flag is on the command line with enough arguments after it.

@@ -278,3 +278,68 @@ extension LaneControls {
         showOctaPage()
     }
 }
+
+/// USB channels an Octatrack key covers: a mono key its own channel, a pair key both of its channels.
+/// - Parameter choice: an Octatrack pair or mono choice.
+/// - Returns: zero-based USB channels.
+func octaChannels(_ choice: ChannelChoice) -> Set<Int> {
+    choice.mono ? [choice.index] : [choice.index * 2, choice.index * 2 + 1]
+}
+
+/// USB channels the Octatrack monitor is playing: the Shift-picked set, or the channels of the single selected choice.
+/// - Parameters:
+///   - single: the single selected choice, when there is no multi-selection.
+///   - channels: the Shift-picked mono channels, or nil while a single choice is selected.
+/// - Returns: zero-based USB channels (empty = silence).
+func octaMonitoredChannels(single: ChannelChoice?, channels: Set<Int>?) -> Set<Int> {
+    channels ?? single.map(octaChannels) ?? []
+}
+
+/// One track's state, shared by its square key, its label and its routing-row label: audio red wins, then MIDI yellow,
+/// then green (audio in the USB stream or MIDI port present) or grey. Main / Cue pass `midiSelected` false: audio only.
+/// - Parameters:
+///   - pair: zero-based Octatrack pair (0–7 tracks, 8 Main, 9 Cue).
+///   - monitored: channels from `octaMonitoredChannels`; L, R or both make the track red.
+///   - assigned: the track has an audio or MIDI assignment.
+///   - midiSelected: the matching MIDI track (M1–M8) is selected.
+func octaTrackLight(pair: Int, monitored: Set<Int>, assigned: Bool, midiSelected: Bool) -> OctaChannelLight {
+    if !monitored.isDisjoint(with: [pair * 2, pair * 2 + 1]) { return .audio }
+    if midiSelected { return .midi }
+    return assigned ? .ready : .unassigned
+}
+
+/// Shift-click on an Octatrack key: flips that mono channel, or both channels of a pair, in the multi-selection.
+/// - Parameters:
+///   - current: mono channels already multi-selected, or nil while a single choice is selected.
+///   - single: the single selected choice, which seeds the set with the channels it covers.
+///   - choice: the shift-clicked pair or mono channel.
+/// - Returns: the new set of selected mono channels (may be empty).
+func toggleOctaMono(current: Set<Int>?, single: ChannelChoice?, choice: ChannelChoice) -> Set<Int> {
+    var channels = current ?? single.map(octaChannels) ?? []
+    let keys = octaChannels(choice)
+    if keys.isSubset(of: channels) { channels.subtract(keys) } else { channels.formUnion(keys) }
+    return channels
+}
+
+/// Monitor weights for several Octatrack mono channels: each one is its own signal, centred in both speakers,
+/// so channels 1 + 2 are heard as two mono sources and never as the 1–2 stereo pair.
+/// - Parameter channels: zero-based USB channels to play.
+/// - Returns: (channel, left gain, right gain) for `sumMonitorMix`.
+func octaMonoMix(_ channels: Set<Int>) -> [(Int, Float, Float)] {
+    channels.sorted().map { ($0, 1, 1) }
+}
+
+/// Plain click on an Octatrack key: a lit key turns off (if it was the only one, nothing plays), an unlit key becomes the only selection.
+/// - Parameters:
+///   - choice: the clicked pair or mono channel.
+///   - single: the single selected choice, when there is no multi-selection.
+///   - channels: the Shift-picked mono channels, or nil while a single choice is selected.
+/// - Returns: the mono channels left after turning the key off (empty = silence), or nil to select `choice` alone.
+func octaClickToggling(_ choice: ChannelChoice, single: ChannelChoice?, channels: Set<Int>?) -> Set<Int>? {
+    if let channels = channels {
+        let keys = octaChannels(choice)
+        return keys.isSubset(of: channels) ? channels.subtracting(keys) : nil
+    }
+    guard let single = single, single.index == choice.index, single.mono == choice.mono else { return nil }
+    return []
+}

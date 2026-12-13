@@ -10,7 +10,15 @@ final class OctaMachineRegistration: MonitorMachineRegistration {
                 lines.forEach { print($0) }
                 exit(lines.allSatisfy { $0.hasPrefix("PASS") } ? 0 : 1)
             }
-        ], machine: "octa", makeLane: { OctaLaneState(lane: $0) })
+        ], machine: "octa", makeLane: { OctaLaneState(lane: $0) }, shortName: "OCT", title: "Octatrack MKII · octabam",
+           liveHardware: "octatrack",
+           menuItems: { monitor in
+            let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(Monitor.openOctaRemote), keyEquivalent: "")
+            let card = NSMenuItem(title: "Octatrack Card…", action: #selector(Monitor.openOctaCard), keyEquivalent: "")
+            for item in [remote, card] { item.target = monitor }
+            return [remote, card]
+        },
+           didLoad: { rows in OctaBAMDetector.observe { rows.forEach { $0.octaBAMDevicesChanged() } } })
     }
 }
 
@@ -115,4 +123,17 @@ private func octaMachineSelfTest() {
     print(octaCardKeysSelfTest())
     print(octaSamplerSelfTest())
     print(octaSliceEditSelfTest())
+}
+
+/// The Octatrack's right-click menu actions on the shared app delegate.
+extension Monitor {
+    /// Right-click "Octatrack Remote…": opens the Octatrack panel on its REMOTE tab.
+    @objc func openOctaRemote() {
+        guard let index = rows.firstIndex(where: { $0.preferred == "octa" }) else { return }
+        rows[index].octaPage = 3
+        rows[index].layoutOcta()
+        items[index].isVisible = true
+        showPopover(index)
+    }
+    @objc func openOctaCard() { showOctaCard() }
 }

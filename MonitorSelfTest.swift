@@ -63,11 +63,6 @@ func monitorCoreSelfTest() {
     precondition(mixL == [1,4] && mixR == [1.5,3], "Computer mixer coefficient routing failed")
     let (silent, _) = sumMonitorMix([1,2], channels: 2, weights: [])
     precondition(silent == [0], "Computer mixer mute failed")
-    var parser = MIDIControlParser()
-    let stream: [UInt8] = [0xF8, 0xB2, 94, 127, 0xF8, 94, 0, 0xF0, 1, 94, 0xF7, 94, 5, 0x90, 60, 100, 0xB0, 95, 10]
-    var controls: [[UInt8]] = []
-    for byte in stream { if let event = parser.receive(byte) { controls.append([event.channel, event.controller, event.value]) } }
-    precondition(controls == [[2, 94, 127], [2, 94, 0], [0, 95, 10]], "CC parser: running status, clock and SysEx bytes")
     print("PASS: isolated Computer mix, stereo routing and mute")
     print("PASS: multi-packet MIDI transport after long SysEx; Play = Start only; no hardware messages sent")
     print("PASS: incoming MIDI Start/Continue/Stop, Play/Stop lit from one transport state, device-owned 120 BPM clock")

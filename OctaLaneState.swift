@@ -48,6 +48,7 @@ final class OctaLaneState: LaneMachine {
     func adoptLook(in view: NSView) { lane.adoptOctaLook(in: view); lane.installSpaceTransport() }
     func buildControls(in view: NSView) { lane.buildOctaSettings(in: view) }
     func layout() { lane.layoutOcta() }
+    var transportRefresh: Notification.Name? { OctaMIDIPortChoice.changed }
     func refreshDevices() { octaBAM = OctaBAMDetector.current() }
     /// The OctaBAM device CoreAudio identified, matched by UID, never by a loose name.
     func audioDevice(in devices: [AVCaptureDevice], name: String) -> AVCaptureDevice? {

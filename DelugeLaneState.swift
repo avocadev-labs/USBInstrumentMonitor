@@ -25,6 +25,7 @@ final class DelugeLaneState: LaneMachine {
     }
     func didFinishSetup() { delugeLink?.start() }
     func layout() { lane.layoutDeluge() }
+    func markTick() { lane.updateDelugeSignals() }
     var unplugged: (channels: Int, selection: Int, status: String) {
         (8, lane.savedDelugeChoice, "Device not connected. Connect by USB, then refresh.")
     }

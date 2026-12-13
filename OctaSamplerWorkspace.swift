@@ -21,7 +21,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     /// Clock tempo, written to each exported .ot.
     var tempo: () -> Double = { 120 }
 
-    private let midiLamp = DelugeLamp("MIDI"), audioLamp = DelugeLamp("USB AUDIO"), cardLamp = DelugeLamp("CARD")
+    private let midiLamp = samplerLamp("MIDI"), audioLamp = samplerLamp("USB AUDIO"), cardLamp = samplerLamp("CARD")
     private let rootPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let search = NSSearchField()
     private let table = NSTableView()
@@ -91,7 +91,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     // MARK: Building
 
     private func build() {
-        for lamp in [midiLamp, audioLamp, cardLamp] { lamp.titleFont = panelFont(10); view.addSubview(lamp) }
+        for lamp in [midiLamp, audioLamp, cardLamp] { view.addSubview(lamp) }
         rootPopup.target = self; rootPopup.action = #selector(rootChosen)
         rootPopup.font = panelFont(10); rootPopup.controlSize = .small
         search.placeholderString = "Search"; search.font = .systemFont(ofSize: 11); search.controlSize = .small
@@ -626,4 +626,9 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     private func report(_ text: String) {
         resultLabel.stringValue = text; resultLabel.toolTip = text
     }
+}
+
+/// A sampler status lamp in the pixel font with a cream label; its LED colour is set on every update.
+private func samplerLamp(_ title: String) -> StatusLamp {
+    StatusLamp(title, color: octaReadyGreen, titleFont: panelFont(10), textColor: NSColor(srgbRed: 0.953, green: 0.922, blue: 0.867, alpha: 1))
 }

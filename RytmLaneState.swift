@@ -75,6 +75,11 @@ final class RytmLaneState: LaneMachine {
     }
     func autoCueChanged() { lane.rytmAutoCueChanged() }
     func listeningStarted() { mixer?.applyComputerMix() }
+    var markBadge: MarkBadge? {
+        let sidecar = SidecarWatch.shared
+        let dot = sidecar.dot
+        return MarkBadge(key: "\(dot)", note: sidecar.tooltipText) { sidecarDotted($0, dot) }
+    }
 }
 
 /// Keeps the panel code's `mixer`-style names working on the Rytm state object.

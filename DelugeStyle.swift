@@ -166,33 +166,10 @@ func applyDelugeRoundKey(_ button: NSButton) {
     button.setAccessibilityLabel(button.title)
 }
 
-/// A status LED with a label. `color == nil` means the state is unknown: the LED is drawn hollow.
-final class DelugeLamp: NSView {
-    var title: String { didSet { needsDisplay = true; setAccessibilityLabel(title) } }
-    var lit = false { didSet { if lit != oldValue { needsDisplay = true } } }
-    var color: NSColor? = delugeLED { didSet { needsDisplay = true } }
-    /// Label font; nil = the Deluge font (the Octatrack sampler sets its pixel font).
-    var titleFont: NSFont?
-    init(_ title: String) { self.title = title; super.init(frame: .zero); setAccessibilityElement(true); setAccessibilityRole(.staticText) }
+/// The Deluge's status lamp: teal LED, cream label in the Deluge font.
+final class DelugeLamp: StatusLamp {
+    init(_ title: String) { super.init(title, color: delugeLED, titleFont: delugeFont(10, weight: .semibold), textColor: delugeCream) }
     required init?(coder: NSCoder) { fatalError("not used") }
-    override func draw(_ dirtyRect: NSRect) {
-        let dot = NSRect(x: 1, y: bounds.midY - 4, width: 8, height: 8)
-        let path = NSBezierPath(ovalIn: dot)
-        if let colour = color, lit {
-            NSGraphicsContext.saveGraphicsState()
-            let bloom = NSShadow(); bloom.shadowColor = colour; bloom.shadowBlurRadius = 5; bloom.set()
-            colour.setFill(); path.fill()
-            NSGraphicsContext.restoreGraphicsState()
-        } else if color != nil {
-            NSColor(white: 0.08, alpha: 1).setFill(); path.fill()
-            NSColor(white: 1, alpha: 0.18).setStroke(); path.stroke()
-        } else {
-            NSColor(white: 1, alpha: 0.35).setStroke(); path.lineWidth = 1; path.stroke()
-        }
-        let text = NSAttributedString(string: title, attributes: [.font: titleFont ?? delugeFont(10, weight: .semibold),
-                                                                  .foregroundColor: delugeCream.withAlphaComponent(lit ? 0.95 : 0.55), .kern: 0.6])
-        text.draw(at: NSPoint(x: dot.maxX + 6, y: bounds.midY - text.size().height / 2))
-    }
 }
 
 /// Matrix geometry, in points.
