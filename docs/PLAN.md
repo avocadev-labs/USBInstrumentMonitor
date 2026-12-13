@@ -31,7 +31,8 @@ Run mode: auto
         (`markTick`, `markBadge`, `transportRefresh`); also `HardwareKeyArt`, `StatusLamp`, `OctaRemoteKnob` in core.
   - [x] 1e. `scripts/check_split.sh` exits 0 for all three subsets; add it to the gate.
         Done: `scripts/check.sh` = build.sh + `--self-test` + check_split.sh.
-- [ ] 2. Create `avocadev-labs/AvocadoMonitorCore` (shared files, history kept with git filter-repo), with check.sh.
+- [x] 2. Create `avocadev-labs/AvocadoMonitorCore` (shared files, history kept with git filter-repo), with check.sh.
+      Done locally at ~/github/AvocadoMonitorCore (not on GitHub yet; no remote). Gate = typecheck of core alone.
 - [ ] 3. Create `avocadev-labs/RytmMonitor` (Rytm* + Sidecar* + SDK/, core submodule), avocado.json for Rytm.app, check.sh/land.sh.
 - [ ] 4. Create `avocadev-labs/OctatrackMonitor` (Octa*), avocado.json for Octatrack.app.
 - [ ] 5. Create `avocadev-labs/DLGMonitor` (Deluge*), avocado.json for DLG.app + DLG Standalone.app.
