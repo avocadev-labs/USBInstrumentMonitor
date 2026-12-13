@@ -25,7 +25,7 @@ func rytmRenderSnapshots(to folder: URL) {
 private func rytmRenderFinish(_ finish: RytmFinish, to folder: URL) {
     let host = RytmSnapshotHost(), link = RytmMixerLink()
     func render(_ content: NSView, size: NSSize, name: String) {
-        let background = OctaPanelView(frame: NSRect(origin: .zero, size: size))
+        let background = PanelView(frame: NSRect(origin: .zero, size: size))
         background.paint(finish)
         background.appearance = finish.appearance
         content.frame = background.bounds.insetBy(dx: 0, dy: 10); background.addSubview(content)
@@ -40,42 +40,42 @@ private func rytmRenderFinish(_ finish: RytmFinish, to folder: URL) {
         print("rendered \(name).png \(Int(size.width))×\(Int(size.height))")
     }
     // Header as laid out by `layoutRytm`: title, GREY | BLACK under it, the view keys on the right.
-    let header = NSView(frame: NSRect(x: 0, y: 0, width: OctaMetrics.width, height: 52))
-    let title = NSTextField(labelWithString: "Analog Rytm MKII"); title.font = octaFont(25)
-    title.frame = NSRect(x: OctaMetrics.margin, y: 52 - 14 - 32 + 10, width: ceil(title.intrinsicContentSize.width) + 4, height: 32)
-    let finishSwitch = RytmFinishSwitch(frame: NSRect(x: OctaMetrics.margin + 2, y: 52 - 41 - 18 + 10, width: RytmFinishSwitch.size.width,
+    let header = NSView(frame: NSRect(x: 0, y: 0, width: PanelMetrics.width, height: 52))
+    let title = NSTextField(labelWithString: "Analog Rytm MKII"); title.font = panelFont(25)
+    title.frame = NSRect(x: PanelMetrics.margin, y: 52 - 14 - 32 + 10, width: ceil(title.intrinsicContentSize.width) + 4, height: 32)
+    let finishSwitch = RytmFinishSwitch(frame: NSRect(x: PanelMetrics.margin + 2, y: 52 - 41 - 18 + 10, width: RytmFinishSwitch.size.width,
                                                       height: RytmFinishSwitch.size.height))
     finishSwitch.finish = finish
     header.addSubview(title); header.addSubview(finishSwitch)
     // Keyboard capture indicator (RytmKeyboardHost.swift), lit = capture on.
     let keyboardKey = hardwareKey("KBD", family: .indicator, light: rytmWhite, target: nil, action: nil, fontSize: 9)
     setOctaLit(keyboardKey, true)
-    keyboardKey.frame = NSRect(x: OctaMetrics.margin + 2 + RytmFinishSwitch.size.width + 8, y: 52 - 41 - 18 + 10, width: 56, height: RytmFinishSwitch.size.height)
+    keyboardKey.frame = NSRect(x: PanelMetrics.margin + 2 + RytmFinishSwitch.size.width + 8, y: 52 - 41 - 18 + 10, width: 56, height: RytmFinishSwitch.size.height)
     header.addSubview(keyboardKey)
     let helpKey = hardwareKey("?", family: .indicator, light: rytmWhite, target: nil, action: nil, fontSize: 11)
     helpKey.frame = NSRect(x: keyboardKey.frame.maxX + 6, y: keyboardKey.frame.minY, width: 26, height: RytmFinishSwitch.size.height)
     header.addSubview(helpKey)
     // Same key width as `layoutRytm`: the views share the row right of the title.
-    let keyCount = CGFloat(RytmView.allCases.count), right = OctaMetrics.width - OctaMetrics.margin
-    let keyWidth = min(120, (right - OctaMetrics.margin - ceil(title.intrinsicContentSize.width) - 16) / keyCount - 6)
+    let keyCount = CGFloat(RytmView.allCases.count), right = PanelMetrics.width - PanelMetrics.margin
+    let keyWidth = min(120, (right - PanelMetrics.margin - ceil(title.intrinsicContentSize.width) - 16) / keyCount - 6)
     for (index, view) in RytmView.allCases.enumerated() {
         let key = hardwareKey(view.title, family: .navigation, light: rytmWhite, target: nil, action: nil)
         setOctaLit(key, view == .pads)
         key.frame = NSRect(x: right - keyCount * (keyWidth + 6) + 6 + CGFloat(index) * (keyWidth + 6), y: 52 - 14 - 40 + 10, width: keyWidth, height: 40)
         header.addSubview(key)
     }
-    render(header, size: NSSize(width: OctaMetrics.width, height: 72), name: "header")
+    render(header, size: NSSize(width: PanelMetrics.width, height: 72), name: "header")
     // SDCR with a sample status (no Pi needed) and offline.
     let sidecar = SidecarPanel(link: SidecarLink(defaults: monitorDefaults))
-    render(sidecar.view, size: NSSize(width: OctaMetrics.width, height: SidecarMetrics.height + 20), name: "sidecar-offline")
+    render(sidecar.view, size: NSSize(width: PanelMetrics.width, height: SidecarMetrics.height + 20), name: "sidecar-offline")
     sidecar.refresh(sidecarSampleStatus, .ok)
-    render(sidecar.view, size: NSSize(width: OctaMetrics.width, height: SidecarMetrics.height + 20), name: "sidecar")
+    render(sidecar.view, size: NSSize(width: PanelMetrics.width, height: SidecarMetrics.height + 20), name: "sidecar")
     // The ⌘K / ? GUIDE tab, from the default letters layout, at the width it gets inside the reference's scroll view.
     let guide = RytmKeyGuideView(frame: .zero)
-    guide.reload(bindings: RytmKeyboardLayoutManager.defaults(padLayout: .standard), query: "", width: OctaMetrics.width - 46)
-    let guideFrame = NSView(frame: NSRect(x: 0, y: 0, width: OctaMetrics.width, height: guide.frame.height + 20))
+    guide.reload(bindings: RytmKeyboardLayoutManager.defaults(padLayout: .standard), query: "", width: PanelMetrics.width - 46)
+    let guideFrame = NSView(frame: NSRect(x: 0, y: 0, width: PanelMetrics.width, height: guide.frame.height + 20))
     guide.frame.origin = NSPoint(x: 14, y: 10); guideFrame.addSubview(guide)
-    render(guideFrame, size: NSSize(width: OctaMetrics.width, height: guideFrame.frame.height + 20), name: "keyboard-guide")
+    render(guideFrame, size: NSSize(width: PanelMetrics.width, height: guideFrame.frame.height + 20), name: "keyboard-guide")
     // REC · PLAY · STOP in each state, lit by the same `rytmTransportLights` the panel uses (blinking states at their lit instant).
     let transportRow = NSView(frame: NSRect(x: 0, y: 0, width: 340, height: 68))
     let transportKeys = [("Rec", "circle.fill", ledRecRed, "record"), ("Play", "play", ledPlayGreen, "play"), ("Stop", "stop", ledStopWhite, "stop")].enumerated().map { index, spec in
@@ -114,13 +114,13 @@ private func rytmRenderFinish(_ finish: RytmFinish, to folder: URL) {
         mixer.rebuild()
         // Test pattern only (no audio in a render): a falling ramp across the strips.
         for (index, strip) in mixer.strips.enumerated() { strip.meter.levels = strip.meter.levels.map { _ in max(0, 0.95 - Double(index) * 0.09) } }
-        render(mixer.view, size: NSSize(width: OctaMetrics.width, height: RytmMixerMetrics.height + 20), name: "mixer-\(label)-panel")
+        render(mixer.view, size: NSSize(width: PanelMetrics.width, height: RytmMixerMetrics.height + 20), name: "mixer-\(label)-panel")
         render(mixer.view, size: NSSize(width: 1180, height: 640), name: "mixer-\(label)-window")
     }
     mixer.mode.selectedSegment = 0; mixer.rebuild()
     render(mixer.view, size: RytmMixerMetrics.minimumWindowSize, name: "mixer-computer-minimum")
     let sampler = RytmSamplerWorkspace(mixer: link)
-    let smplSize = NSSize(width: OctaMetrics.width, height: RytmSamplerMetrics.height + 20)
+    let smplSize = NSSize(width: PanelMetrics.width, height: RytmSamplerMetrics.height + 20)
     for page in RytmSamplerPage.allCases where ![.trig, .fx, .library].contains(page) {
         sampler.showPage(page); render(sampler.view, size: smplSize, name: "smpl-\(page.title.lowercased())")
     }

@@ -68,7 +68,7 @@ final class RytmDisplayView: NSView {
 
     private func attributes(size: CGFloat, alpha: Double) -> [NSAttributedString.Key: Any] {
         let glow = NSShadow(); glow.shadowColor = ink.withAlphaComponent(0.55 * alpha * brightness); glow.shadowBlurRadius = 3; glow.shadowOffset = .zero
-        return [.font: octaFont(size), .foregroundColor: ink.withAlphaComponent(alpha * brightness), .shadow: glow]
+        return [.font: panelFont(size), .foregroundColor: ink.withAlphaComponent(alpha * brightness), .shadow: glow]
     }
 
     private func drawCentered(_ text: String, size: CGFloat, in rect: NSRect, alpha: Double) {
@@ -79,7 +79,7 @@ final class RytmDisplayView: NSView {
 
     /// Title font: the largest pixel size whose full title fits the glass with the boot's left inset.
     private var titleSize: CGFloat {
-        [20, 15].first { NSAttributedString(string: RytmBoot.title, attributes: [.font: octaFont($0)]).size().width <= screenRect.width * 0.86 } ?? 10
+        [20, 15].first { NSAttributedString(string: RytmBoot.title, attributes: [.font: panelFont($0)]).size().width <= screenRect.width * 0.86 } ?? 10
     }
 
     private func logoPath(in screen: NSRect) -> NSBezierPath {
@@ -105,9 +105,9 @@ final class RytmDisplayView: NSView {
             let title = NSAttributedString(string: RytmBoot.title, attributes: attributes(size: titleSize, alpha: 1))
             let origin = NSPoint(x: screen.minX + screen.width * 0.07, y: screen.midY - title.size().height / 2)
             let shown = min(Int(cursor), RytmBoot.title.count)
-            let edge = origin.x + NSAttributedString(string: String(RytmBoot.title.prefix(shown)), attributes: [.font: octaFont(titleSize)]).size().width
+            let edge = origin.x + NSAttributedString(string: String(RytmBoot.title.prefix(shown)), attributes: [.font: panelFont(titleSize)]).size().width
             let typing = shown < RytmBoot.title.count
-            let glitchWidth: CGFloat = typing ? octaFont(titleSize).pointSize * 0.7 : 0
+            let glitchWidth: CGFloat = typing ? panelFont(titleSize).pointSize * 0.7 : 0
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: NSRect(x: edge + glitchWidth, y: screen.minY, width: screen.maxX - edge, height: screen.height)).addClip()
             ink.withAlphaComponent(brightness).setFill(); logo.fill()
@@ -137,7 +137,7 @@ final class RytmDisplayView: NSView {
     private func drawStatus(_ status: RytmScreenStatus, in screen: NSRect) {
         let bar = NSRect(x: screen.minX + 3, y: screen.maxY - 17, width: screen.width - 6, height: 14)
         ink.withAlphaComponent(brightness).setFill(); bar.fill()
-        let inverted: [NSAttributedString.Key: Any] = [.font: octaFont(10), .foregroundColor: glass]
+        let inverted: [NSAttributedString.Key: Any] = [.font: panelFont(10), .foregroundColor: glass]
         NSAttributedString(string: status.record.label.map { "● \($0)" } ?? "RYTM MKII", attributes: inverted).draw(at: NSPoint(x: bar.minX + 3, y: bar.minY + 1))
         let bpm = NSAttributedString(string: "BPM:\(status.bpm)", attributes: inverted)
         bpm.draw(at: NSPoint(x: bar.maxX - bpm.size().width - 3, y: bar.minY + 1))

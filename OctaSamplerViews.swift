@@ -11,8 +11,8 @@ private let octaWaveColor = NSColor(white: 0.72, alpha: 1)
 /// Draws `text` in the pixel font, truncated to `width`.
 private func drawOctaText(_ text: String, at point: NSPoint, width: CGFloat, size: CGFloat = 10, color: NSColor) {
     let style = NSMutableParagraphStyle(); style.lineBreakMode = .byTruncatingTail
-    let attributes: [NSAttributedString.Key: Any] = [.font: octaFont(size), .foregroundColor: color, .paragraphStyle: style]
-    NSAttributedString(string: octaPixelText(text), attributes: attributes).draw(in: NSRect(x: point.x, y: point.y, width: width, height: size + 6))
+    let attributes: [NSAttributedString.Key: Any] = [.font: panelFont(size), .foregroundColor: color, .paragraphStyle: style]
+    NSAttributedString(string: panelPixelText(text), attributes: attributes).draw(in: NSRect(x: point.x, y: point.y, width: width, height: size + 6))
 }
 
 /// Mirrored peak bars, one per value, across `rect`.

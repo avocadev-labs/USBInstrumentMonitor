@@ -55,7 +55,7 @@ extension LaneControls {
     /// Adds the SETTINGS caption, the PERFORMANCE label, the ECO | BALANCED | FULL keys and the title leaf.
     func installRytmPerformanceSwitch(in view: NSView) {
         rytmPerformanceSwitch.onChoose = { [weak self] mode in self?.chooseRytmPerformance(mode) }
-        rytmPerformanceLabel.font = octaFont(10); rytmPerformanceLabel.textColor = .tertiaryLabelColor
+        rytmPerformanceLabel.font = panelFont(10); rytmPerformanceLabel.textColor = .tertiaryLabelColor
         rytmPerformanceLabel.stringValue = "PERFORMANCE"
         for sub in [rytmSettingsLabel, rytmPerformanceLabel, rytmPerformanceSwitch, rytmEcoLeaf] { view.addSubview(sub) }
         rytmPerformanceObserver = NotificationCenter.default.addObserver(forName: RytmPerformanceMode.didChange, object: nil, queue: .main) { [weak self] _ in
@@ -77,9 +77,9 @@ extension LaneControls {
     }
     /// The SETTINGS row under MONITOR · APP; returns its divider.
     func layoutRytmSettingsRow(top: CGFloat, panelHeight height: CGFloat, titleWidth: CGFloat) -> NSRect {
-        let m = OctaMetrics.self, right = m.width - m.margin
+        let m = PanelMetrics.self, right = m.width - m.margin
         func box(_ x: CGFloat, _ top: CGFloat, _ width: CGFloat, _ boxHeight: CGFloat) -> NSRect { panelRect(x, top, width, boxHeight, panelHeight: height) }
-        rytmSettingsLabel.font = octaFont(10); rytmSettingsLabel.textColor = .tertiaryLabelColor
+        rytmSettingsLabel.font = panelFont(10); rytmSettingsLabel.textColor = .tertiaryLabelColor
         rytmSettingsLabel.stringValue = "SETTINGS"
         rytmSettingsLabel.frame = box(m.margin, top + 8, 120, 14)
         rytmPerformanceLabel.frame = box(m.margin, top + 26, 96, 14)

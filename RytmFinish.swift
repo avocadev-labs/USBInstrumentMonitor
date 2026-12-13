@@ -120,14 +120,14 @@ extension LaneControls {
         octaBackground.paint(finish)
         rytmPads.forEach { $0.applyFinish() }
         container?.appearance = finish.appearance
-        for check in [clockToggle, startMachine] { (check.cell as? OctaCheckCell)?.titleColor = finish.ink }
+        for check in [clockToggle, startMachine] { (check.cell as? PanelCheckCell)?.titleColor = finish.ink }
         rytmFinishSwitch.finish = finish
         mixer?.applyFinish(finish)
         container.map(redrawSubtree)
     }
 }
 
-extension OctaPanelView {
+extension PanelView {
     /// Panel colour, section grooves and (on GREY) the matte aluminium surface of `finish`.
     func paint(_ finish: RytmFinish) {
         baseColor = finish.panelBase

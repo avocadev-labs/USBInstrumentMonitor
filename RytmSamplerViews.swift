@@ -98,7 +98,7 @@ final class RytmKnob: NSView {
         // Caption and value are printed on the panel, so they take the finish's lettering.
         let ink = RytmFinish.current.ink
         func text(_ string: String, y: CGFloat, size: CGFloat, emphasis: CGFloat) {
-            let attributed = NSAttributedString(string: octaPixelText(string), attributes: [.font: octaFont(size), .foregroundColor: ink.withAlphaComponent(emphasis * alpha)])
+            let attributed = NSAttributedString(string: panelPixelText(string), attributes: [.font: panelFont(size), .foregroundColor: ink.withAlphaComponent(emphasis * alpha)])
             attributed.draw(at: NSPoint(x: bounds.midX - attributed.size().width / 2, y: y))
         }
         text(param?.label ?? "", y: 0, size: 10, emphasis: 0.85)
@@ -229,7 +229,7 @@ final class RytmWaveformView: NSView {
             }
             NSColor(white: 0.85, alpha: 1).setStroke(); path.lineWidth = 1; path.stroke()
         } else {
-            let text = NSAttributedString(string: octaPixelText(emptyText), attributes: [.font: octaFont(10), .foregroundColor: NSColor.secondaryLabelColor])
+            let text = NSAttributedString(string: panelPixelText(emptyText), attributes: [.font: panelFont(10), .foregroundColor: NSColor.secondaryLabelColor])
             text.draw(at: NSPoint(x: bounds.midX - text.size().width / 2, y: midY - 6))
         }
         for (isStart, value) in [(true, lo), (false, hi)] {
@@ -238,14 +238,14 @@ final class RytmWaveformView: NSView {
             guard px >= -1, px <= bounds.width + 1 else { continue }
             (isStart ? rytmWhite : NSColor.systemOrange).setFill()
             NSRect(x: px - 1, y: 0, width: 2, height: bounds.height).fill()
-            let flag = NSAttributedString(string: isStart ? "STA" : "END", attributes: [.font: octaFont(10), .foregroundColor: NSColor.black])
+            let flag = NSAttributedString(string: isStart ? "STA" : "END", attributes: [.font: panelFont(10), .foregroundColor: NSColor.black])
             let box = NSRect(x: isStart ? px : px - flag.size().width - 6, y: isStart ? 2 : bounds.height - 15, width: flag.size().width + 6, height: 13)
             NSBezierPath(roundedRect: box, xRadius: 2, yRadius: 2).fill(); flag.draw(at: NSPoint(x: box.minX + 3, y: box.minY))
         }
         if let lo, let hi {
             let reverse = hi < lo
             let label = (reverse ? "◀ REVERSE" : "FORWARD ▶") + (loop ? "  ⟲ LOOP" : "")
-            let text = NSAttributedString(string: label, attributes: [.font: octaFont(10), .foregroundColor: reverse ? NSColor.systemOrange : NSColor(white: 0.8, alpha: 1)])
+            let text = NSAttributedString(string: label, attributes: [.font: panelFont(10), .foregroundColor: reverse ? NSColor.systemOrange : NSColor(white: 0.8, alpha: 1)])
             text.draw(at: NSPoint(x: bounds.width - text.size().width - 8, y: 3))
         }
         if zoom > 1 {

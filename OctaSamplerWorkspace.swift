@@ -7,7 +7,7 @@ private func samplerKey(_ title: String, _ target: AnyObject, _ action: Selector
 
 private func samplerLabel(_ size: CGFloat = 10, color: NSColor = .secondaryLabelColor) -> NSTextField {
     let label = NSTextField(labelWithString: "")
-    label.font = octaFont(size); label.textColor = color; label.lineBreakMode = .byTruncatingTail
+    label.font = panelFont(size); label.textColor = color; label.lineBreakMode = .byTruncatingTail
     return label
 }
 
@@ -21,7 +21,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     /// Clock tempo, written to each exported .ot.
     var tempo: () -> Double = { 120 }
 
-    private let midiLamp = DelugeLamp("MIDI"), audioLamp = DelugeLamp("USB AUDIO"), cardLamp = DelugeLamp("CARD")
+    private let midiLamp = samplerLamp("MIDI"), audioLamp = samplerLamp("USB AUDIO"), cardLamp = samplerLamp("CARD")
     private let rootPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let search = NSSearchField()
     private let table = NSTableView()
@@ -91,9 +91,9 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     // MARK: Building
 
     private func build() {
-        for lamp in [midiLamp, audioLamp, cardLamp] { lamp.titleFont = octaFont(10); view.addSubview(lamp) }
+        for lamp in [midiLamp, audioLamp, cardLamp] { view.addSubview(lamp) }
         rootPopup.target = self; rootPopup.action = #selector(rootChosen)
-        rootPopup.font = octaFont(10); rootPopup.controlSize = .small
+        rootPopup.font = panelFont(10); rootPopup.controlSize = .small
         search.placeholderString = "Search"; search.font = .systemFont(ofSize: 11); search.controlSize = .small
         search.target = self; search.action = #selector(searchChanged); search.sendsSearchStringImmediately = true
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("name"))
@@ -124,7 +124,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         addKey.toolTip = "Append the selected slices (orange) to the chain. Double-click a slice adds it too."
         octaKey = samplerKey("FILE TO OCTA", self, #selector(sendFileToOcta))
         octaKey.toolTip = "Send this file with its slices (up to 64) to the card as one WAV + .ot. Without the card it waits and sends when MICROCTA mounts."
-        hintLabel.stringValue = octaPixelText("HOVER 1-9 SLICES · OPT-CLICK CUTS · DRAG MARKERS")
+        hintLabel.stringValue = panelPixelText("HOVER 1-9 SLICES · OPT-CLICK CUTS · DRAG MARKERS")
         hintLabel.toolTip = "Hover + 1–9: that many equal slices from the mouse to the end. Option-click cuts (on a marker: removes it). "
             + "Drag a marker to move it. Wheel zooms, Shift-wheel scrolls. Click plays, Shift / ⌘ select, double-click adds to the chain."
         [valueDown, valueUp, valueLabel, auditionKey, addKey, octaKey, hintLabel].forEach { view.addSubview($0) }
@@ -144,7 +144,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         chainStrip.onDuplicate = { [weak self] in self?.duplicateSelected() }
         [chainLabel, playChainKey, duplicateKey, removeKey, clearKey, chainScroll].forEach { view.addSubview($0) }
 
-        nameField.font = octaFont(15); nameField.placeholderString = "CHAIN"
+        nameField.font = panelFont(15); nameField.placeholderString = "CHAIN"
         nameField.toolTip = "File name (ASCII, up to 32 characters; longer chains get _01, _02…)"
         nameField.target = self; nameField.action = #selector(nameEdited)
         folderKey = samplerKey("FOLDER", self, #selector(chooseExportFolder))
@@ -280,7 +280,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         scanGeneration += 1
         let generation = scanGeneration
         allPaths = []; applySearch()
-        countLabel.stringValue = octaPixelText("SCANNING...")
+        countLabel.stringValue = panelPixelText("SCANNING...")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let paths = octaScanAudio(root: root)
             DispatchQueue.main.async { [weak self] in
@@ -299,18 +299,18 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             return words.allSatisfy { haystack.contains($0) }
         }
         table.reloadData()
-        countLabel.stringValue = octaPixelText("\(shownPaths.count) OF \(allPaths.count) FILES")
+        countLabel.stringValue = panelPixelText("\(shownPaths.count) OF \(allPaths.count) FILES")
     }
     func numberOfRows(in tableView: NSTableView) -> Int { shownPaths.count }
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let identifier = NSUserInterfaceItemIdentifier("cell")
         let cell = tableView.makeView(withIdentifier: identifier, owner: self) as? NSTextField ?? {
             let field = NSTextField(labelWithString: ""); field.identifier = identifier
-            field.font = octaFont(10); field.lineBreakMode = .byTruncatingMiddle; field.textColor = NSColor(white: 0.86, alpha: 1)
+            field.font = panelFont(10); field.lineBreakMode = .byTruncatingMiddle; field.textColor = NSColor(white: 0.86, alpha: 1)
             return field
         }()
         let path = shownPaths[row]
-        cell.stringValue = octaPixelText((path as NSString).lastPathComponent)
+        cell.stringValue = panelPixelText((path as NSString).lastPathComponent)
         cell.toolTip = path
         return cell
     }
@@ -323,8 +323,8 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
 
     /// Decodes off the main thread; only the newest request is shown. The chain is not touched.
     private func loadSource(_ url: URL) {
-        fileLabel.stringValue = octaPixelText(url.deletingPathExtension().lastPathComponent)
-        infoLabel.stringValue = octaPixelText("LOADING...")
+        fileLabel.stringValue = panelPixelText(url.deletingPathExtension().lastPathComponent)
+        infoLabel.stringValue = panelPixelText("LOADING...")
         DispatchQueue.global(qos: .userInitiated).async { [weak self, cache] in
             let result = Result { try cache.source(url) }
             DispatchQueue.main.async { [weak self] in
@@ -334,7 +334,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
                 case let .failure(error):
                     self.source = nil; self.waveform.setSource(mono: []); self.waveform.slices = []
                     self.waveform.placeholder = "CANNOT READ THIS FILE"
-                    self.infoLabel.stringValue = octaPixelText(error.localizedDescription.uppercased())
+                    self.infoLabel.stringValue = panelPixelText(error.localizedDescription.uppercased())
                     self.updateSliceControls()
                 }
             }
@@ -352,7 +352,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         let compatibility = OctaCompatibility.of(OctaSampleInfo(channels: format.channels, sampleRate: format.sampleRate,
                                                                 bits: format.encoding == .float ? 32 : format.bitsPerSample, frames: loaded.wav.frameCount))
         let converts = compatibility == .ready ? "" : " · EXPORT CONVERTS TO 44.1K"
-        infoLabel.stringValue = octaPixelText(String(format: "%.2f S · %.1fK · %d-BIT · %@%@%@", loaded.wav.duration, Double(format.sampleRate) / 1000,
+        infoLabel.stringValue = panelPixelText(String(format: "%.2f S · %.1fK · %d-BIT · %@%@%@", loaded.wav.duration, Double(format.sampleRate) / 1000,
                                                      format.bitsPerSample, format.channels == 1 ? "MONO" : "STEREO", loaded.otSlices.map { " · .OT \($0.count) SLICES" } ?? "", converts))
         reslice()
         if autoAudition { auditionSource(range: nil) }
@@ -546,8 +546,8 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
 
     private func updateChainControls() {
         let count = chain.count, parts = octaChainParts(count: count).count
-        chainLabel.stringValue = octaPixelText("SLICE CHAIN \(String(format: "%02d", count))/\(OctaSamplerConfig.maxSlices)")
-            + (parts > 1 ? octaPixelText(" · \(parts) PAIRS") : "")
+        chainLabel.stringValue = panelPixelText("SLICE CHAIN \(String(format: "%02d", count))/\(OctaSamplerConfig.maxSlices)")
+            + (parts > 1 ? panelPixelText(" · \(parts) PAIRS") : "")
         chainLabel.textColor = count > OctaSamplerConfig.maxSlices ? octaOrange : NSColor(white: 0.86, alpha: 1)
         let hasSelection = !chainSelection.isEmpty
         duplicateKey.isEnabled = hasSelection && !busy; removeKey.isEnabled = hasSelection && !busy
@@ -626,4 +626,9 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     private func report(_ text: String) {
         resultLabel.stringValue = text; resultLabel.toolTip = text
     }
+}
+
+/// A sampler status lamp in the pixel font with a cream label; its LED colour is set on every update.
+private func samplerLamp(_ title: String) -> StatusLamp {
+    StatusLamp(title, color: octaReadyGreen, titleFont: panelFont(10), textColor: NSColor(srgbRed: 0.953, green: 0.922, blue: 0.867, alpha: 1))
 }

@@ -24,8 +24,8 @@ final class RytmTrigStripView: NSView {
         return NSRect(x: x, y: top, width: width, height: bounds.height - top - 2)
     }
     override func draw(_ dirtyRect: NSRect) {
-        let attributes: [NSAttributedString.Key: Any] = [.font: octaFont(10), .foregroundColor: NSColor.secondaryLabelColor]
-        (octaPixelText(header) as NSString).draw(at: NSPoint(x: 2, y: 2), withAttributes: attributes)
+        let attributes: [NSAttributedString.Key: Any] = [.font: panelFont(10), .foregroundColor: NSColor.secondaryLabelColor]
+        (panelPixelText(header) as NSString).draw(at: NSPoint(x: 2, y: 2), withAttributes: attributes)
         for (index, cell) in cells.enumerated() {
             let rect = cellRect(index)
             let body = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
@@ -35,7 +35,7 @@ final class RytmTrigStripView: NSView {
             if cell.accent { NSColor.white.setFill(); NSRect(x: rect.minX + 4, y: rect.maxY - 6, width: rect.width - 8, height: 2).fill() }
             if cell.conditioned { NSColor.systemTeal.setFill(); NSBezierPath(ovalIn: NSRect(x: rect.minX + 4, y: rect.minY + 4, width: 5, height: 5)).fill() }
             let label = keyHints.flatMap { index < $0.count ? $0[index] : nil } ?? String(index + 1)
-            let text = NSAttributedString(string: label, attributes: [.font: octaFont(keyHints == nil ? 9 : 11), .foregroundColor: keyHints == nil ? NSColor(white: 1, alpha: 0.45) : NSColor.systemYellow])
+            let text = NSAttributedString(string: label, attributes: [.font: panelFont(keyHints == nil ? 9 : 11), .foregroundColor: keyHints == nil ? NSColor(white: 1, alpha: 0.45) : NSColor.systemYellow])
             text.draw(at: NSPoint(x: rect.midX - text.size().width / 2, y: rect.midY - text.size().height / 2))
         }
     }

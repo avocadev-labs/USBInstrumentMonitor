@@ -15,7 +15,7 @@ final class OctaCardWindowController: NSWindowController {
     private(set) var shown: [OctaCardSample] = []
     let folderTable = makeOctaCardTable(columns: [("folder", "FOLDER", 200)])
     let sampleTable = makeOctaCardTable(columns: OctaCardColumn.allCases.map { ($0.rawValue, $0.rawValue, $0.width) })
-    private let panel = OctaPanelView()
+    private let panel = PanelView()
     private let sourceLabel = NSTextField(labelWithString: "")
     let statusLabel = NSTextField(labelWithString: "")
     private let inspector = NSTextField(wrappingLabelWithString: "")
@@ -75,9 +75,9 @@ final class OctaCardWindowController: NSWindowController {
         panel.frame = NSRect(x: 0, y: 0, width: m.width, height: m.height)
         window?.contentView = panel
         let title = NSTextField(labelWithString: "Octatrack Card")
-        title.font = octaFont(25); title.frame = box(m.margin, 14, 300, 32); panel.addSubview(title)
+        title.font = panelFont(25); title.frame = box(m.margin, 14, 300, 32); panel.addSubview(title)
         for (label, top) in [(sourceLabel, CGFloat(20)), (statusLabel, CGFloat(54))] {
-            label.font = octaFont(10); label.textColor = .secondaryLabelColor; label.lineBreakMode = .byTruncatingTail
+            label.font = panelFont(10); label.textColor = .secondaryLabelColor; label.lineBreakMode = .byTruncatingTail
             label.frame = box(300, top, m.width - 300 - m.margin, 18); panel.addSubview(label)
         }
         search.placeholderString = "Filter"; search.frame = box(m.margin, 50, 200, 24)
@@ -92,7 +92,7 @@ final class OctaCardWindowController: NSWindowController {
         sampleTable.doubleAction = #selector(playClicked); sampleTable.target = self
         sampleTable.allowsMultipleSelection = true
         installListKeys()
-        inspector.font = octaFont(10); inspector.textColor = NSColor(white: 0.93, alpha: 1)
+        inspector.font = panelFont(10); inspector.textColor = NSColor(white: 0.93, alpha: 1)
         inspector.drawsBackground = true; inspector.backgroundColor = NSColor(white: 0.01, alpha: 1)
         inspector.frame = box(m.margin + 804, m.listTop, m.width - m.margin * 2 - 804, listHeight); panel.addSubview(inspector)
         key("PLAY", #selector(playClicked), x: m.margin, tip: "Play / Stop the selected sample", edits: false)
@@ -117,7 +117,7 @@ final class OctaCardWindowController: NSWindowController {
             if store.isCard != previous.isCard || store.setRoot != previous.setRoot { fileUndo.removeAllActions() }
         }
         let current = store
-        statusLabel.stringValue = octaPixelText("Scanning…")
+        statusLabel.stringValue = panelPixelText("Scanning…")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let result = current.scan()
             DispatchQueue.main.async { self?.apply(result, from: current) }
@@ -131,12 +131,12 @@ final class OctaCardWindowController: NSWindowController {
         folderTable.reloadData()
         folderTable.selectRowIndexes([folders.firstIndex(of: selectedFolder) ?? 0], byExtendingSelection: false)
         let wrong = result.samples.filter { OctaCompatibility.of($0.info) != .ready }.count
-        sourceLabel.stringValue = octaPixelText(store.isCard
+        sourceLabel.stringValue = panelPixelText(store.isCard
             ? "MICROCTA / \(OctaCardPaths.setName) · \(result.samples.count) samples · \(wrong) not 44.1k/16-24 bit · \(result.projects.count) projects · \(result.missing.count) missing slot samples"
             : customSetRoot.map { "\($0.path) · read-only · ⌘O to pick the card again" }
                 ?? "CARD NOT MOUNTED · Mac mirror, read-only · USB DISK MODE on the Octatrack to edit")
         editKeys.forEach { $0.isEnabled = store.isCard }
-        statusLabel.stringValue = octaPixelText(lastMessage ?? (store.isCard ? "Drop files on the list to send · drag samples onto a folder to move" : "Showing \(store.setRoot.path)"))
+        statusLabel.stringValue = panelPixelText(lastMessage ?? (store.isCard ? "Drop files on the list to send · drag samples onto a folder to move" : "Showing \(store.setRoot.path)"))
         showFolder()
     }
     /// Fills the sample list from the selected folder (its own files only) and the filter.
@@ -151,7 +151,7 @@ final class OctaCardWindowController: NSWindowController {
     /// The selected folder, or nil while none is.
     var selectedFolder: String? { folderTable.selectedRow >= 0 && folderTable.selectedRow < folders.count ? folders[folderTable.selectedRow] : nil }
     /// The LCD on the right: facts about the selected sample and the project slots that load it.
-    func updateInspector() { inspector.stringValue = octaPixelText(inspectorLines().joined(separator: "\n")) }
+    func updateInspector() { inspector.stringValue = panelPixelText(inspectorLines().joined(separator: "\n")) }
     /// The inspector's lines, also shown by Show Info (⌘I).
     func inspectorLines() -> [String] {
         guard let sample = selected.first else {
@@ -252,7 +252,7 @@ final class OctaCardWindowController: NSWindowController {
     func sendFiles(_ urls: [URL]) {
         let audio = urls.filter { OctaCardPaths.audioExtensions.contains($0.pathExtension.lowercased()) || $0.pathExtension.lowercased() == "flac" }
         guard !audio.isEmpty else { return }
-        statusLabel.stringValue = octaPixelText("Sending \(audio.count) file(s)…")
+        statusLabel.stringValue = panelPixelText("Sending \(audio.count) file(s)…")
         let current = store
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let message: String

@@ -33,7 +33,8 @@ login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
 | `RytmSnapshots.swift` | `--render-rytm <folder>`: offscreen PNGs of MIXER, SOUND (`smpl-*`, incl. `smpl-trig-*`) and the PADS LEDs in every mode state (`pads-*.png`; no MIDI / audio) |
 | `HardwareKeyStyle.swift` | **every visual value of the keys and pads** (RYTM_BUTTONS.md): `HardwareKeyFamily`, `HardwareKeyState`, `HardwareKeyLook`, `HardwarePadLook`, transport LED colours, `LEDLevel` |
 | `HardwareKeys.swift` | the key components: `drawLEDKeyBody` / `drawLEDLegend`, `HardwareKeyCell` (was `OctaKeyCell`), `HardwareTapKeyCell`, `HardwareKeySegments`, `setOctaLit`, and the one factory `hardwareKey` / `styleHardwareKey`; self-test |
-| `OctaStyle.swift` | shared panel look: pixel font, `OctaMetrics` / `octaGridLayout`, channel lights, `OctaCheckCell`, `OctaPanelView` |
+| `PanelStyle.swift`, `PanelControls.swift` | shared panel look: pixel font, `PanelMetrics`, key lights, `PanelCheckCell`, `PanelView`; shared key/title/transport layout |
+| `OctaStyle.swift` | Octatrack grid geometry (`OctaMetrics`, `octaGridLayout`) |
 | `Fonts/` | Elektron Pixel Font by savingaurora (CC BY-SA 3.0) + its licence and readme; must ship together in `Contents/Resources/Fonts` |
 | `Buttons/` | Analog Rytm MKII button sprites (user's asset pack, 256 × 256 RGBA PNGs + its README): transport `play/stop/record_{idle,pressed,active}`, blank `pad_01_{idle,pressed}` (all 12 pad sprites in the pack are byte-identical), `encoder_idle`; shipped as `Contents/Resources/Buttons`, loaded by `RytmButtonArt.swift` (see *Rytm button sprites*) |
 | `RytmButtonArt.swift` | `RytmButtonArt`: loads a sprite family once, derives the active-ring and printed-symbol masks, draws keys (`drawKey`), the encoder (`drawEncoder`) and maps the pad body / face geometry; `rytmButtonArtSelfTest` |
@@ -210,8 +211,8 @@ UserDefaults: `octaMIDISource`, `octaMIDIDestination` (unique IDs, absent = AUTO
   the pads of tracks on that channel. Option- or right-click = monitor that voice (the old plain click; soft ring marks it).
   Red LED = muted on the Rytm; green LED on Input L/R = sampler MON. Main Out / Inputs are keys in the Monitor column.
   Continue is sent only when its key is pressed; clock and transport code are unchanged.
-- **Octatrack font** (v36): every Octatrack panel text uses the Elektron Pixel Font via `octaFont(size)`, snapped to 10/15/20/25 pt;
-  `octaPixelText` swaps – · … (not in the font) for - / .... The bare build has no bundle, so it falls back to the system font;
+- **Octatrack font** (v36): every Octatrack panel text uses the Elektron Pixel Font via `panelFont(size)` (PanelStyle.swift), snapped to 10/15/20/25 pt;
+  `panelPixelText` swaps – · … (not in the font) for - / .... The bare build has no bundle, so it falls back to the system font;
   `--self-test` prints an `INFO:` line naming the font (run the installed binary to see `ElektronPixelFont`).
 - **Octatrack panel look** (v34): 720 pt dark panel modelled on the hardware: rounded bevelled keys that glow orange when lit,
   routing grid T1/T2 … T7/T8 with Main/Cue as the last row (`octaGridLayout`), Track 8 / Cue as key pairs driving the hidden

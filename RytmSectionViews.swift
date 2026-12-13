@@ -38,11 +38,11 @@ final class RytmSectionStrip: NSView {
         openKey = rytmPanelKey("OPEN", target: self, action: #selector(openClicked), size: 9)
         openKey.frame = NSRect(x: width - m.openWidth, y: 1, width: m.openWidth, height: m.headerHeight - 2)
         openKey.toolTip = "Open the section in its focused view (double-click or Return)."
-        titleLabel.stringValue = octaPixelText(section.title); titleLabel.font = octaFont(11)
+        titleLabel.stringValue = panelPixelText(section.title); titleLabel.font = panelFont(11)
         titleLabel.frame = NSRect(x: m.toggleWidth + 8, y: 6, width: 120, height: 16)
-        summary.font = octaFont(9); summary.lineBreakMode = .byTruncatingTail
+        summary.font = panelFont(9); summary.lineBreakMode = .byTruncatingTail
         summary.frame = NSRect(x: m.toggleWidth + 132, y: 7, width: width - m.toggleWidth - 140 - m.openWidth, height: 14)
-        facts.font = octaFont(9); facts.frame = NSRect(x: m.toggleWidth + 8, y: m.headerHeight + 6, width: width - m.toggleWidth - 16, height: m.bodyHeight - 12)
+        facts.font = panelFont(9); facts.frame = NSRect(x: m.toggleWidth + 8, y: m.headerHeight + 6, width: width - m.toggleWidth - 16, height: m.bodyHeight - 12)
         for field in [titleLabel, summary, facts] { field.isSelectable = false; field.textColor = .secondaryLabelColor }
         [toggleKey, titleLabel, summary, openKey, facts].forEach(addSubview)
         let knobWidth = width / 8
@@ -72,8 +72,8 @@ final class RytmSectionStrip: NSView {
             knob.enabled = inRange && enabled[index]
             knob.toolTip = control.map { "\($0.param.name): \(rytmMIDIAddress($0.param).replacingOccurrences(of: "\n", with: " · "))\($0.fxTrack ? " on the FX channel" : "")." }
         }
-        summary.stringValue = octaPixelText(text)
-        facts.stringValue = octaPixelText(body)
+        summary.stringValue = panelPixelText(text)
+        facts.stringValue = panelPixelText(body)
         layoutBody()
     }
     private func layoutBody() {

@@ -83,3 +83,10 @@ func octaCardKeysSelfTest() -> String {
     window.close()
     return "PASS: Octatrack Card keys: copy/.ot/mirror, empty-folder removal, read-only + typing disable ⌘ keys, ←/Return/⌘A navigation, ⌘C/⌘V/⌘Z targets"
 }
+
+/// Registers this self-test from Tests/ so builds without Tests/ (the AvocadoRytm plug-in) never name it.
+final class OctaCardKeysSelfTestRegistration: MonitorMachineRegistration {
+    override class var entry: MonitorMachineEntry {
+        MonitorMachineEntry(order: 5, selfTest: { print(octaCardKeysSelfTest()) }, commands: [])
+    }
+}

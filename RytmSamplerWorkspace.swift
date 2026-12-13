@@ -4,7 +4,7 @@ import AVFoundation
 /// SOUND view geometry (flipped, top-left origin), in points. The waveform exists only on the SMPL page; every other
 /// page uses the whole content area below the page keys.
 enum RytmSamplerMetrics {
-    static let width = OctaMetrics.width, margin = OctaMetrics.margin
+    static let width = PanelMetrics.width, margin = PanelMetrics.margin
     static let tracksTop: CGFloat = 0, infoTop: CGFloat = 40, pagesTop: CGFloat = 60, contentTop: CGFloat = 98, contentHeight: CGFloat = 320
     /// SMPL page: waveform, its tool row, then the eight SMPL knobs.
     static let waveTop = contentTop, waveHeight: CGFloat = 140, toolsTop = contentTop + 146, sampleKnobsTop = contentTop + 180
@@ -134,7 +134,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     private func key(_ title: String, _ action: Selector, tag: Int = 0, size: CGFloat = 10) -> NSButton {
         rytmPanelKey(title, target: self, action: action, tag: tag, size: size)
     }
-    private func label(_ field: NSTextField, size: CGFloat = 10) { field.font = octaFont(size); field.textColor = .secondaryLabelColor; field.isSelectable = false }
+    private func label(_ field: NSTextField, size: CGFloat = 10) { field.font = panelFont(size); field.textColor = .secondaryLabelColor; field.isSelectable = false }
     /// A full-width row of equal keys, tagged 0…n−1.
     private func keyRow(_ titles: [String], _ action: Selector, y: CGFloat, height: CGFloat, in parent: NSView, x: CGFloat? = nil, width: CGFloat? = nil) -> [NSButton] {
         let m = RytmSamplerMetrics.self, left = x ?? m.margin, span = width ?? m.width - 2 * m.margin
@@ -201,7 +201,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             view.addSubview(knob); knobs.append(knob); view.addSubview(reference); references.append(reference)
         }
         machineButton.target = self; machineButton.action = #selector(machineChosen)
-        machineButton.frame = NSRect(x: m.margin, y: m.contentTop + 2, width: 240, height: 24); machineButton.font = octaFont(10)
+        machineButton.frame = NSRect(x: m.margin, y: m.contentTop + 2, width: 240, height: 24); machineButton.font = panelFont(10)
         view.addSubview(machineButton)
         fxKeys = keyRow(rytmFXPages.map(\.title), #selector(fxPageClicked(_:)), y: m.contentTop, height: 28, in: view)
         trigKeys = keyRow(rytmTrigPages(track: 0).map(\.title), #selector(trigPageClicked(_:)), y: m.contentTop, height: 28, in: view, width: inner * 0.62)
@@ -217,8 +217,8 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     private func buildSampling() {
         let m = RytmSamplerMetrics.self, inner = m.width - 2 * m.margin
         samplingView.frame = NSRect(x: m.margin, y: m.contentTop, width: inner, height: m.contentHeight); view.addSubview(samplingView)
-        let sourceTitle = NSTextField(labelWithString: octaPixelText("SRC")); label(sourceTitle); sourceTitle.frame = NSRect(x: 0, y: 6, width: 40, height: 16)
-        sourceButton.addItems(withTitles: rytmSamplerSources); sourceButton.font = octaFont(10)
+        let sourceTitle = NSTextField(labelWithString: panelPixelText("SRC")); label(sourceTitle); sourceTitle.frame = NSRect(x: 0, y: 6, width: 40, height: 16)
+        sourceButton.addItems(withTitles: rytmSamplerSources); sourceButton.font = panelFont(10)
         sourceButton.target = self; sourceButton.action = #selector(sourceChosen)
         sourceButton.frame = NSRect(x: 40, y: 2, width: 110, height: 24)
         monitorKey.title = "MON"; monitorKey.target = self; monitorKey.action = #selector(monitorClicked)
@@ -230,7 +230,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         thresholdKnob.frame = NSRect(x: 0, y: 36, width: inner / 8, height: 104); lengthKnob.frame = NSRect(x: inner / 8, y: 36, width: inner / 8, height: 104)
         thresholdKnob.onChange = { [weak self] value in self?.settingChanged(0x1D, value) }
         lengthKnob.onChange = { [weak self] value in self?.settingChanged(0x820, value) }
-        let note = NSTextField(wrappingLabelWithString: octaPixelText(
+        let note = NSTextField(wrappingLabelWithString: panelPixelText(
             "ARM / RECORD / STOP, TRIM, PREVIEW, SAVE and ASSIGN exist only on the machine (no MIDI command), so there are no such buttons here. " +
             "In the SAMPLING menu: [YES] arms (THR starts it), [FUNC]+[YES] records at once, [YES] stops; knobs A / C trim, [FUNC]+[YES] previews, " +
             "[YES] trims, [YES] saves to +Drive /recorded, then a [PAD] assigns it. Direct: [SAMPLING]+[YES] arms, [FUNC]+[SAMPLING] starts / stops. " +
@@ -270,7 +270,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             let button = key(title, action); button.frame = NSRect(x: 510, y: y, width: inner - 510, height: 26)
             libraryView.addSubview(button); y += 32
         }
-        let pools = NSTextField(wrappingLabelWithString: octaPixelText(rytmLibraryNote)); label(pools, size: 9)
+        let pools = NSTextField(wrappingLabelWithString: panelPixelText(rytmLibraryNote)); label(pools, size: 9)
         pools.frame = NSRect(x: 0, y: height - 40, width: inner, height: 40); libraryView.addSubview(pools)
     }
     private func buildDrive() {
@@ -325,14 +325,14 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         let slotText = slot.map { $0 == 0 ? "OFF" : "\($0)" + (sampleName(slot: $0).map { " " + $0 } ?? "") } ?? "--"
         if page == .fx {
             let fxChannel = link.channel(track: rytmFXTrack).map { "CH \($0 + 1)" } ?? "NO CH"
-            info.stringValue = octaPixelText("FX TRACK · \(rytmFXPages[safe: fxPage]?.title ?? "") · \(fxChannel) · \(link.kitName.isEmpty ? "" : link.kitName + " · ")\(freshness)")
+            info.stringValue = panelPixelText("FX TRACK · \(rytmFXPages[safe: fxPage]?.title ?? "") · \(fxChannel) · \(link.kitName.isEmpty ? "" : link.kitName + " · ")\(freshness)")
         } else if page == .trig {
             let patternAge = link.lastPatternRead > 0 ? Date.timeIntervalSinceReferenceDate - link.lastPatternRead : nil
             let patternFreshness = patternAge.map { $0 < 3 ? "PATTERN READ FROM RYTM" : String(format: "PATTERN READ %.0f S AGO", $0) } ?? "PATTERN NOT READ YET"
             let blockTitle = rytmTrigPages(track: track)[safe: trigPage]?.title ?? ""
-            info.stringValue = octaPixelText("\(rytmPadName(track)) · TRIG · \(blockTitle) · \(channelText) · \(patternFreshness)")
+            info.stringValue = panelPixelText("\(rytmPadName(track)) · TRIG · \(blockTitle) · \(channelText) · \(patternFreshness)")
         } else {
-            info.stringValue = octaPixelText("\(rytmPadName(track)) · \(machine?.name ?? "--") · SMP \(slotText) · \(channelText) · \(link.kitName.isEmpty ? "" : link.kitName + " · ")\(freshness)")
+            info.stringValue = panelPixelText("\(rytmPadName(track)) · \(machine?.name ?? "--") · SMP \(slotText) · \(channelText) · \(link.kitName.isEmpty ? "" : link.kitName + " · ")\(freshness)")
         }
         refreshKnobs(blocker: blocker)
         machineButton.isHidden = page != .src
@@ -343,14 +343,14 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         if page == .sections { sections.refresh(track: track) }
         libraryView.isHidden = page != .library || libraryShowsDrive; driveView.isHidden = page != .library || !libraryShowsDrive
         pageNote.isHidden = !page.isKnobPage || page == .sample
-        pageNote.stringValue = octaPixelText(pageFacts)
+        pageNote.stringValue = panelPixelText(pageFacts)
         if page == .sampling { refreshSampling() }
         if page == .library { libraryShowsDrive ? refreshDrivePage() : reloadKeepingSelection(table) }
         resolveNamesIfNeeded()
         refreshWaveform()
         // Auditioning needs only MIDI notes, so PLAY stays usable while PARAM RECEIVE blocks editing.
         playKey.isEnabled = link.auditionBlocker(track: track) == nil
-        if let blocker, status.stringValue.isEmpty || !link.connected { status.stringValue = octaPixelText(blocker) }
+        if let blocker, status.stringValue.isEmpty || !link.connected { status.stringValue = panelPixelText(blocker) }
     }
     /// The eight knobs of a knob tab: placed under the waveform on SAMPLE, under the header row elsewhere; each with its
     /// MIDI address below it. A knob shows a value only once the Rytm reported one.
@@ -366,7 +366,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             let shown = param.map { link.value($0, track: editTrack) }
             knob.value = shown?.value; knob.source = shown?.source ?? .unknown
             knob.enabled = blocker == nil && param?.verified == true
-            references[index].stringValue = param.map { octaPixelText(rytmMIDIAddress($0)) } ?? ""
+            references[index].stringValue = param.map { panelPixelText(rytmMIDIAddress($0)) } ?? ""
             knob.toolTip = param.map { param in
                 let note = !param.hasMIDI ? "No CC / NRPN exists for this parameter: shown from the kit dump, change it on the machine."
                     : !param.readable ? "Its place in the kit dump is not confirmed yet: no value shown, nothing sent."
@@ -443,7 +443,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
     }
     private func refreshDrivePage() {
         let state = driveBusy ? "READING…" : driveError.map { "ERROR: " + $0 } ?? "\(driveEntries.count) ITEMS"
-        drivePathLabel.stringValue = octaPixelText("+DRIVE \(driveFolder) · \(state)")
+        drivePathLabel.stringValue = panelPixelText("+DRIVE \(driveFolder) · \(state)")
         drivePathLabel.toolTip = driveError
     }
 
@@ -495,7 +495,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             }
             if let device = deviceSample, device.key == target.key {
                 waveform.sample = device.sample; previewKey.isEnabled = true
-                waveNote.stringValue = octaPixelText("RYTM +DRIVE \(path) · " + String(format: "%.2f S", Double(device.sample.frames48k) / 48_000) + direction)
+                waveNote.stringValue = panelPixelText("RYTM +DRIVE \(path) · " + String(format: "%.2f S", Double(device.sample.frames48k) / 48_000) + direction)
                 waveNote.toolTip = "Read from the Rytm's +Drive over USB-MIDI (Elektron transfer protocol): the machine's own sample data."
                 return
             }
@@ -512,7 +512,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         waveform.emptyText = waveStateText(target)
         guard let sample = loaded?.sample, let slot = target?.slot else { waveNote.stringValue = ""; return }
         let match = abs(slot.pcmBytes / 2 - sample.frames48k) <= 2 ? "LENGTH MATCHES SLOT" : "LENGTH DIFFERS FROM SLOT"
-        waveNote.stringValue = octaPixelText("LOCAL FILE \(sample.url.lastPathComponent) · \(match)" + direction)
+        waveNote.stringValue = panelPixelText("LOCAL FILE \(sample.url.lastPathComponent) · \(match)" + direction)
         waveNote.toolTip = "A local file you linked to this slot, not read from the Rytm. The length check compares it at 48 kHz with the slot's size (16-bit mono)."
     }
     /// The waveform's message while there is nothing to draw: loading, error, or why.
@@ -552,7 +552,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             self.refresh()
         })
     }
-    private func say(_ text: String) { status.stringValue = octaPixelText(text) }
+    private func say(_ text: String) { status.stringValue = panelPixelText(text) }
 
     // MARK: Actions
 
@@ -782,7 +782,7 @@ final class RytmSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
             }
             dim = id == "name" && (known ?? "").isEmpty
         }
-        let field = NSTextField(labelWithString: text); field.font = octaFont(10); field.lineBreakMode = .byTruncatingMiddle
+        let field = NSTextField(labelWithString: text); field.font = panelFont(10); field.lineBreakMode = .byTruncatingMiddle
         if dim { field.textColor = .secondaryLabelColor }
         return field
     }

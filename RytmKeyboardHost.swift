@@ -31,8 +31,8 @@ final class RytmKeyboardController: NSObject {
         settings = RytmKeyboardSettings()
         engine = RytmKeyboardEngine(bindings: settings.preset.bindings, timing: settings.preset.timing)
         dispatcher = RytmActionDispatcher(settings: settings, sequencer: RytmLocalSequencer())
-        captureKey = owner.octaKey(title: "KBD", action: #selector(RytmKeyboardController.captureClicked), family: .indicator, light: rytmWhite, fontSize: 9)
-        helpKey = owner.octaKey(title: "?", action: #selector(RytmKeyboardController.helpClicked), family: .indicator, light: rytmWhite, fontSize: 11)
+        captureKey = owner.panelKey(title: "KBD", action: #selector(RytmKeyboardController.captureClicked), family: .indicator, light: rytmWhite, fontSize: 9)
+        helpKey = owner.panelKey(title: "?", action: #selector(RytmKeyboardController.helpClicked), family: .indicator, light: rytmWhite, fontSize: 11)
         super.init()
         dispatcher.performer = owner
         for key in [captureKey, helpKey] { key.setButtonType(.momentaryPushIn); key.target = self; view.addSubview(key) }
@@ -153,7 +153,7 @@ final class RytmKeyboardController: NSObject {
     /// Extra PADS height for the trig strip.
     var stripHeight: CGFloat { dispatcher.sequencerActive && owner.rytmView == .pads ? RytmTrigStripView.height + 8 : 0 }
     func layoutStrip(gridBottom: CGFloat, panelHeight: CGFloat) {
-        let m = OctaMetrics.self
+        let m = PanelMetrics.self
         strip.isHidden = stripHeight == 0
         strip.frame = panelRect(m.margin, gridBottom + 8, m.width - 2 * m.margin, RytmTrigStripView.height, panelHeight: panelHeight)
     }
@@ -335,7 +335,7 @@ extension LaneControls: RytmKeyboardPerformer {
         guard rytmView == .sampler, let sampler = rytmSampler else { return "Open SOUND (⌘2): the encoders turn its eight knobs." }
         return sampler.keyboardReset(index)
     }
-    func say(_ text: String) { status.stringValue = octaPixelText(text) }
+    func say(_ text: String) { status.stringValue = panelPixelText(text) }
     func sequencerChanged() { rytmKeyboard?.refreshStrip() }
     func keyboardStateChanged() { rytmKeyboard?.showState() }
     func showReference(settings: Bool) { rytmKeyboard?.showReference(settings: settings) }

@@ -186,7 +186,7 @@ final class HardwareTapKeyCell: NSButtonCell {
         drawLEDLegend(color: .white, level: .dark, dim: false, look: look) { colour in
             drawTintedSymbol("metronome", pointSize: side * look.tapSymbolFraction, weight: .regular, colour: colour, center: NSPoint(x: face.midX, y: face.midY))
         }
-        let caption = NSAttributedString(string: octaPixelText(title), attributes: [.font: octaFont(look.tapCaptionFontSize), .foregroundColor: look.tapCaptionColor])
+        let caption = NSAttributedString(string: panelPixelText(title), attributes: [.font: panelFont(look.tapCaptionFontSize), .foregroundColor: look.tapCaptionColor])
         let captionY = flipped ? square.maxY + look.tapCaptionGap : square.minY - look.tapCaptionGap - caption.size().height
         caption.draw(at: NSPoint(x: cellFrame.midX - caption.size().width / 2, y: captionY))
     }
@@ -209,8 +209,8 @@ final class HardwareKeyCell: NSButtonCell, HardwareLitCell {
     var isTrackKey = false
     /// Small status LED in the top-right corner (e.g. sampler MON); nil = no LED.
     var ledColor: NSColor?
-    /// Rytm transport keys: the MKII sprite family drawn instead of `drawLEDKeyBody`, lit in `lightColor` (RytmButtonArt.swift).
-    var art: RytmButtonArt?
+    /// Sprite art drawn instead of `drawLEDKeyBody`, lit in `lightColor` (the Rytm transport keys' RytmButtonArt).
+    var art: HardwareKeyArt?
     /// Channel and MIDI-track keys only: replaces `lit` / `lightColor` with the ready / audio / MIDI colours; nil = plain key.
     var channelLight: OctaChannelLight? {
         didSet {
@@ -243,7 +243,7 @@ final class HardwareKeyCell: NSButtonCell, HardwareLitCell {
             let side = min(cellFrame.width, cellFrame.height) - look.trackKeyInset
             let square = NSRect(x: cellFrame.midX - side / 2, y: cellFrame.midY - side / 2, width: side, height: side)
             let face = drawLEDKeyBody(in: square, radius: side * look.trackKeyRadiusFraction, color: lightColor, level: state.level, pressed: state.pressed, flipped: flipped, look: look)
-            return drawLabel(in: face, state: state, font: octaFont(look.trackKeyFontSize), flipped: flipped, look: look)
+            return drawLabel(in: face, state: state, font: panelFont(look.trackKeyFontSize), flipped: flipped, look: look)
         }
         let radius = min(look.keyRadiusMax, cellFrame.height * look.keyRadiusFraction)
         let face = drawLEDKeyBody(in: cellFrame.insetBy(dx: look.keyInset, dy: look.keyInset), radius: radius, color: lightColor,
@@ -256,12 +256,12 @@ final class HardwareKeyCell: NSButtonCell, HardwareLitCell {
             led.setFill(); NSBezierPath(ovalIn: dot).fill()
             NSGraphicsContext.restoreGraphicsState()
         }
-        drawLabel(in: face, state: state, font: octaFont(fontSize), flipped: flipped, look: look)
+        drawLabel(in: face, state: state, font: panelFont(fontSize), flipped: flipped, look: look)
     }
 
     /// The title (and transport symbol above it) as the key's LED legend.
     private func drawLabel(in face: NSRect, state: HardwareKeyState, font: NSFont, flipped: Bool, look: HardwareKeyLook) {
-        let size = NSAttributedString(string: octaPixelText(title), attributes: [.font: font]).size()
+        let size = NSAttributedString(string: panelPixelText(title), attributes: [.font: font]).size()
         var textY = face.midY - size.height / 2
         var symbolCenter: NSPoint?
         if symbolName != nil {
@@ -272,7 +272,7 @@ final class HardwareKeyCell: NSButtonCell, HardwareLitCell {
         }
         drawLEDLegend(color: lightColor, level: state.level, dim: state.dim, look: look) { colour in
             if let name = symbolName, let center = symbolCenter { drawTintedSymbol(name, pointSize: look.symbolPointSize, weight: look.symbolWeight, colour: colour, center: center) }
-            NSAttributedString(string: octaPixelText(title), attributes: [.font: font, .foregroundColor: colour])
+            NSAttributedString(string: panelPixelText(title), attributes: [.font: font, .foregroundColor: colour])
                 .draw(at: NSPoint(x: face.midX - size.width / 2, y: textY))
         }
     }
@@ -333,7 +333,7 @@ class HardwareKeySegments: NSView {
     }
     /// The title of key `index` in the legend font and `colour`.
     func legendText(_ index: Int, colour: NSColor) -> NSAttributedString {
-        NSAttributedString(string: octaPixelText(titles[index]), attributes: [.font: octaFont(look.segmentFontSize), .foregroundColor: colour])
+        NSAttributedString(string: panelPixelText(titles[index]), attributes: [.font: panelFont(look.segmentFontSize), .foregroundColor: colour])
     }
     /// Draws the legend of key `index` centred on its face; subclasses override to add a mark.
     func drawLegend(_ index: Int, in face: NSRect, colour: NSColor) {
@@ -342,10 +342,20 @@ class HardwareKeySegments: NSView {
     }
 }
 
+/// Sprite art a key can draw instead of the shared LED key body.
+protocol HardwareKeyArt: AnyObject {
+    /// Draws the key body and its light.
+    /// - Parameters: `rect` the cell frame, `pressed`/`level`/`dim` its state, `color` the light, `flipped` the view's flip, `look` the panel look.
+    func drawKey(in rect: NSRect, pressed: Bool, color: NSColor, level: LEDLevel, dim: Bool, flipped: Bool, look: HardwareKeyLook)
+}
+
+/// An `NSButton` subclass for the self-test: styling must keep the subclass.
+private final class SelfTestKeySubclass: NSButton { let marker = true }
+
 /// Families, factory, state and segmented keys; returns one PASS line.
 func hardwareKeySelfTest() -> String {
     for family in HardwareKeyFamily.allCases {
-        precondition(octaFont(family.fontSize).pointSize >= 10, "\(family): lettering size is a pixel-font step")
+        precondition(panelFont(family.fontSize).pointSize >= 10, "\(family): lettering size is a pixel-font step")
     }
     let key = hardwareKey("MUTE", family: .navigation, light: ledRecRed, target: nil, action: nil, tag: 7, type: .pushOnPushOff)
     guard let cell = key.cell as? HardwareKeyCell else { preconditionFailure("the factory installs HardwareKeyCell") }
@@ -353,8 +363,8 @@ func hardwareKeySelfTest() -> String {
     precondition(cell.visualState == HardwareKeyState(level: .dark), "a new key is dark, up and available")
     setOctaLit(key, true); precondition(cell.ledLevel == .full, "setOctaLit lights the key")
     key.isEnabled = false; precondition(cell.visualState.dim, "a disabled key is dim")
-    let small = styleHardwareKey(RytmHoldKey(title: "SCNE", target: nil, action: nil), family: .mode, light: rytmWhite, fontSize: 10)
-    precondition((small.cell as? HardwareKeyCell)?.family == .mode && small.onHold == nil, "a subclass keeps its class and cell through styling")
+    let small = styleHardwareKey(SelfTestKeySubclass(title: "SCNE", target: nil, action: nil), family: .mode, light: rytmWhite, fontSize: 10)
+    precondition((small.cell as? HardwareKeyCell)?.family == .mode && small.marker, "a subclass keeps its class and cell through styling")
     let segments = HardwareKeySegments(frame: NSRect(x: 0, y: 0, width: 116, height: 18))
     segments.titles = ["A", "B", "C"]
     let rects = segments.titles.indices.map(segments.keyRect(index:))

@@ -86,7 +86,7 @@ final class RytmMixerPanel: NSObject, NSWindowDelegate {
 
     init(owner: RytmMixerHost, link: RytmMixerLink) {
         self.owner = owner; self.link = link
-        let root = RytmMixerRootView(frame: NSRect(x: 0, y: 0, width: OctaMetrics.width, height: RytmMixerMetrics.height))
+        let root = RytmMixerRootView(frame: NSRect(x: 0, y: 0, width: PanelMetrics.width, height: RytmMixerMetrics.height))
         view = root
         super.init()
         mode.selectedSegment = 0; sourceMode.selectedSegment = 0
@@ -100,8 +100,8 @@ final class RytmMixerPanel: NSObject, NSWindowDelegate {
         windowKey.toolTip = "Open the mixer in its own resizable window; close the window to bring it back here."
         refreshKey = key("REFRESH", #selector(refreshClicked))
         refreshKey.toolTip = "Machine: read levels, mutes, channels and routing again. Computer: re-open the Rytm audio device."
-        status.font = octaFont(10); status.textColor = .secondaryLabelColor; status.maximumNumberOfLines = 2
-        for caption in groupCaptions { caption.font = octaFont(10); caption.textColor = .secondaryLabelColor; caption.lineBreakMode = .byTruncatingTail }
+        status.font = panelFont(10); status.textColor = .secondaryLabelColor; status.maximumNumberOfLines = 2
+        for caption in groupCaptions { caption.font = panelFont(10); caption.textColor = .secondaryLabelColor; caption.lineBreakMode = .byTruncatingTail }
         ([backing] + groupCaptions + modeKeys + sourceKeys + [windowKey, refreshKey, status] as [NSView]).forEach(view.addSubview)
         root.onResize = { [weak self] in self?.layout() }
         rebuild()
@@ -138,7 +138,7 @@ final class RytmMixerPanel: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.contentMinSize = RytmMixerMetrics.minimumWindowSize
         window.delegate = self
-        let background = OctaPanelView(frame: window.contentLayoutRect)
+        let background = PanelView(frame: window.contentLayoutRect)
         background.paint(RytmFinish.current)
         window.contentView = background
         if !window.setFrameUsingName("RytmMixerWindow") { window.center() }
@@ -154,7 +154,7 @@ final class RytmMixerPanel: NSObject, NSWindowDelegate {
     func applyFinish(_ finish: RytmFinish) {
         guard let window else { return }
         window.appearance = finish.appearance
-        (window.contentView as? OctaPanelView)?.paint(finish)
+        (window.contentView as? PanelView)?.paint(finish)
         window.contentView.map(redrawSubtree)
     }
     func windowWillClose(_ notification: Notification) {
@@ -217,14 +217,14 @@ final class RytmMixerPanel: NSObject, NSWindowDelegate {
             }
             view.addSubview(strip)
         }
-        groupCaptions[0].stringValue = octaPixelText(machine ? "TRACKS 1–12 · KIT LEVEL · MUTE · SOLO · GLOBAL MAIN / FX ROUTING" : "VOICES · USB STEMS · MAC MONITORING ONLY")
-        groupCaptions[1].stringValue = octaPixelText(machine ? "FX" : "MAIN")
+        groupCaptions[0].stringValue = panelPixelText(machine ? "TRACKS 1–12 · KIT LEVEL · MUTE · SOLO · GLOBAL MAIN / FX ROUTING" : "VOICES · USB STEMS · MAC MONITORING ONLY")
+        groupCaptions[1].stringValue = panelPixelText(machine ? "FX" : "MAIN")
         status.stringValue = machine ? "Reading current levels, MIDI channels and routing…" : "Stems: individual dry voices. Main Out: the Rytm's complete stereo mix, including its FX."
         layout(); refreshValues(); refreshRoutes()
     }
     /// Places header, group captions, strips and footer for the view's current size.
     func layout() {
-        let m = RytmMixerMetrics.self, margin = OctaMetrics.margin
+        let m = RytmMixerMetrics.self, margin = PanelMetrics.margin
         let width = view.bounds.width, height = view.bounds.height, inner = width - 2 * margin
         modeKeys[0].frame = NSRect(x: margin, y: 0, width: 104, height: m.headerHeight)
         modeKeys[1].frame = NSRect(x: margin + 108, y: 0, width: 96, height: m.headerHeight)

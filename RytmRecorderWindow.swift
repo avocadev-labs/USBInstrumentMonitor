@@ -3,7 +3,7 @@ import Cocoa
 
 /// Layout of the RECORDER view inside the Rytm panel, measured from the view's top.
 enum RecorderMetrics {
-    static let width: CGFloat = OctaMetrics.width, margin: CGFloat = OctaMetrics.margin
+    static let width: CGFloat = PanelMetrics.width, margin: CGFloat = PanelMetrics.margin
     static let rowsTop: CGFloat = 44, rowHeight: CGFloat = 28
     static let transportTop = rowsTop + CGFloat(rytmRecorderTracks.count) * rowHeight + 12
     static let height = transportTop + 46 + 28
@@ -86,8 +86,8 @@ final class RytmRecorderPanel: NSObject {
         return button
     }
     private func label(_ text: String, size: CGFloat, color: NSColor = .secondaryLabelColor) -> NSTextField {
-        let field = NSTextField(labelWithString: octaPixelText(text))
-        field.font = octaFont(size); field.textColor = color
+        let field = NSTextField(labelWithString: panelPixelText(text))
+        field.font = panelFont(size); field.textColor = color
         panel.addSubview(field)
         return field
     }
@@ -98,7 +98,7 @@ final class RytmRecorderPanel: NSObject {
     private func buildViews() {
         let m = RecorderMetrics.self, right = m.width - m.margin
         panel.frame = NSRect(x: 0, y: 0, width: m.width, height: m.height)
-        statusLabel.font = octaFont(10); statusLabel.textColor = .secondaryLabelColor
+        statusLabel.font = panelFont(10); statusLabel.textColor = .secondaryLabelColor
         statusLabel.frame = box(m.margin, 2, right - m.margin, 32); panel.addSubview(statusLabel)
         for (index, track) in rytmRecorderTracks.enumerated() {
             let top = m.rowsTop + CGFloat(index) * m.rowHeight
@@ -120,9 +120,9 @@ final class RytmRecorderPanel: NSObject {
         stopKey = key("STOP", #selector(stopClicked)); stopKey.frame = box(m.margin + 140, top, 130, 46)
         allKey = key("ARM ALL", #selector(allClicked), family: .function); allKey.frame = box(m.margin + 290, top, 100, 46)
         key("FOLDER", #selector(folderClicked), family: .function).frame = box(m.margin + 400, top, 100, 46)
-        timeLabel.font = octaFont(25); timeLabel.textColor = .labelColor; timeLabel.alignment = .right
+        timeLabel.font = panelFont(25); timeLabel.textColor = .labelColor; timeLabel.alignment = .right
         timeLabel.frame = box(right - 170, top + 8, 170, 32); panel.addSubview(timeLabel)
-        takeLabel.font = octaFont(10); takeLabel.textColor = .secondaryLabelColor
+        takeLabel.font = panelFont(10); takeLabel.textColor = .secondaryLabelColor
         takeLabel.frame = box(m.margin, top + 54, right - m.margin, 18); panel.addSubview(takeLabel)
     }
     /// Section rules between status, track rows and transport, in this view's coordinates (drawn by the Rytm panel background).
@@ -233,13 +233,13 @@ final class RytmRecorderPanel: NSObject {
         if !recorder.isOpen { device = "Rytm audio not connected. Set USB CONFIG to OVERBRIDGE with Overbridge installed for the voice outputs." }
         else if recorder.channelCount < 10 { device = "\(recorder.channelCount)-channel USB audio: only Main can record. Set USB CONFIG to OVERBRIDGE for the voices." }
         else { device = "Overbridge / \(recorder.channelCount) channels / \(Int(recorder.sampleRate)) Hz / 24-bit WAV" }
-        statusLabel.stringValue = octaPixelText(message.isEmpty ? device : message + "\n" + device)
+        statusLabel.stringValue = panelPixelText(message.isEmpty ? device : message + "\n" + device)
         let root = rytmRecordingsRoot()
         let place = (root.path as NSString).abbreviatingWithTildeInPath
-        if recording, let take = lastTake { takeLabel.stringValue = octaPixelText("Recording \(take.lastPathComponent) into \(place)") }
+        if recording, let take = lastTake { takeLabel.stringValue = panelPixelText("Recording \(take.lastPathComponent) into \(place)") }
         else {
             let next = rytmTakeName(nextRytmTake(existing: (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []))
-            takeLabel.stringValue = octaPixelText("Next take \(next) in \(place)")
+            takeLabel.stringValue = panelPixelText("Next take \(next) in \(place)")
         }
         if !recording { timeLabel.stringValue = formatTime(0) }
     }

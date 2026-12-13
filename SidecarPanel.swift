@@ -2,7 +2,7 @@ import Cocoa
 
 /// Layout of the SDCR (Sidecar) view inside the Rytm panel, measured from the view's top.
 enum SidecarMetrics {
-    static let width: CGFloat = OctaMetrics.width, margin: CGFloat = OctaMetrics.margin
+    static let width: CGFloat = PanelMetrics.width, margin: CGFloat = PanelMetrics.margin
     static let stripTop: CGFloat = 8, stripHeight: CGFloat = 26
     static let screensTop: CGFloat = 44, screenHeight: CGFloat = 214
     static let keysTop = screensTop + screenHeight + 10
@@ -39,7 +39,7 @@ final class SidecarScreen: NSView {
                 draw(text, at: NSPoint(x: 12, y: y), size: 25, color: color); y += 36
             case .pair(let name, let value):
                 draw(name, at: NSPoint(x: 12, y: y), size: 10, color: Self.dim)
-                let width = (value as NSString).size(withAttributes: [.font: octaFont(10)]).width
+                let width = (value as NSString).size(withAttributes: [.font: panelFont(10)]).width
                 draw(value, at: NSPoint(x: bounds.width - 12 - width, y: y), size: 10, color: Self.ink); y += 19
             case .twin(let name1, let value1, let name2, let value2):
                 let half = bounds.width / 2
@@ -60,7 +60,7 @@ final class SidecarScreen: NSView {
     }
 
     private func draw(_ text: String, at point: NSPoint, size: CGFloat, color: NSColor) {
-        (octaPixelText(text) as NSString).draw(at: point, withAttributes: [.font: octaFont(size), .foregroundColor: color])
+        (panelPixelText(text) as NSString).draw(at: point, withAttributes: [.font: panelFont(size), .foregroundColor: color])
     }
 }
 
@@ -119,7 +119,7 @@ final class SidecarPanel: NSObject {
 
     private func buildViews() {
         let m = SidecarMetrics.self
-        strip.font = octaFont(10); strip.textColor = .secondaryLabelColor; strip.lineBreakMode = .byTruncatingTail
+        strip.font = panelFont(10); strip.textColor = .secondaryLabelColor; strip.lineBreakMode = .byTruncatingTail
         view.addSubview(strip)
         strip.frame = box(m.margin, m.stripTop, m.width - 2 * m.margin, m.stripHeight)
         let screens = [streamScreen, voiceScreen, cardScreen]
@@ -160,7 +160,7 @@ final class SidecarPanel: NSObject {
 
     /// Redraws from one status (internal so the offscreen render can show a sample).
     func refresh(_ status: SidecarStatus?, _ health: SidecarHealth) {
-        strip.stringValue = octaPixelText(sendNote ?? Self.stripText(status, health: health, host: link.host, paired: link.isPaired))
+        strip.stringValue = panelPixelText(sendNote ?? Self.stripText(status, health: health, host: link.host, paired: link.isPaired))
         pairKey.title = link.isPaired ? "PAIRED" : "PAIR"
         guard let s = status else {
             streamScreen.rows = [.big("OFFLINE", SidecarScreen.dim), .pair("PI", "not answering"), .pair("TRY", "Ethernet cable to the Mac")]
@@ -345,10 +345,10 @@ func sidecarSelfTest() -> String {
     precondition(SidecarPanel.stripText(status, health: .ok, host: "x", paired: true) == "SIDECAR 0.4.4 · 169.254.61.60 · up 3:20:34 · paired", "strip text")
     precondition(SidecarPanel.stripText(nil, health: .offline, host: "sidecar.local", paired: false) == "SIDECAR not found at sidecar.local", "offline strip")
     // Five header keys share the row beside the panel title (layoutRytm); every title must fit its key.
-    let titleWidth = ("Analog Rytm MKII" as NSString).size(withAttributes: [.font: octaFont(25)]).width
-    let keyWidth = min(120, (OctaMetrics.width - 2 * OctaMetrics.margin - titleWidth - 16) / CGFloat(RytmView.allCases.count) - 6)
+    let titleWidth = ("Analog Rytm MKII" as NSString).size(withAttributes: [.font: panelFont(25)]).width
+    let keyWidth = min(120, (PanelMetrics.width - 2 * PanelMetrics.margin - titleWidth - 16) / CGFloat(RytmView.allCases.count) - 6)
     for view in RytmView.allCases {
-        precondition((view.title as NSString).size(withAttributes: [.font: octaFont(15)]).width <= keyWidth - 8, "\(view.title) fits its header key")
+        precondition((view.title as NSString).size(withAttributes: [.font: panelFont(15)]).width <= keyWidth - 8, "\(view.title) fits its header key")
     }
     return "PASS: Sidecar status decode, health, strip text, header keys fit"
 }

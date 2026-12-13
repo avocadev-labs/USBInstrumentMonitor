@@ -32,8 +32,8 @@ final class RytmKeyboardReferenceView: NSView, NSTableViewDataSource, NSTableVie
         wantsLayer = true
         layer?.backgroundColor = NSColor(white: 0.07, alpha: 0.98).cgColor
         layer?.borderColor = NSColor(white: 0.3, alpha: 1).cgColor; layer?.borderWidth = 1; layer?.cornerRadius = 8
-        header.font = octaFont(10); header.textColor = .secondaryLabelColor; header.lineBreakMode = .byTruncatingTail
-        tabs.target = self; tabs.action = #selector(tabChanged); tabs.font = octaFont(10)
+        header.font = panelFont(10); header.textColor = .secondaryLabelColor; header.lineBreakMode = .byTruncatingTail
+        tabs.target = self; tabs.action = #selector(tabChanged); tabs.font = panelFont(10)
         search.placeholderString = "Search actions, keys or MIDI class (A–E)"; search.delegate = self
         let columns: [(String, String, CGFloat)] = [("action", "ACTION", 250), ("keys", "KEYS", 150), ("context", "CONTEXT", 120), ("midi", "MIDI", 54), ("how", "HOW IT REACHES THE RYTM", 600)]
         for (id, title, width) in columns {
@@ -108,7 +108,7 @@ final class RytmKeyboardReferenceView: NSView, NSTableViewDataSource, NSTableVie
 
     private func refresh() {
         let tab = Tab(rawValue: tabs.selectedSegment) ?? .guide
-        header.stringValue = octaPixelText("RYTM KEYBOARD · NOW: \(controller.contextDescription)")
+        header.stringValue = panelPixelText("RYTM KEYBOARD · NOW: \(controller.contextDescription)")
         tableScroll.isHidden = tab != .shortcuts; search.isHidden = tab != .shortcuts && tab != .guide
         guideScroll.isHidden = tab != .guide
         conflictsScroll.isHidden = tab != .conflicts; settingsPane.isHidden = tab != .settings

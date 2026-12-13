@@ -183,3 +183,5 @@ func rytmButtonArtSelfTest() -> String {
     precondition(abs(RytmButtonArt.bodyHeight(forWidth: 84) - 80.83) < 0.01, "aspect kept")
     return "PASS: Rytm button art: transport / pad / encoder sprites bundled, ring + symbol masks derived, geometry maps body and face"
 }
+
+extension RytmButtonArt: HardwareKeyArt {}

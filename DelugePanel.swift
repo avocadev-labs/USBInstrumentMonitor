@@ -125,7 +125,7 @@ extension LaneControls {
         (transportPlay.cell as? DelugePadCell)?.lightColor = delugeSignal
         applyDelugePad(button, fontSize: 12)
         for check in [clockToggle, startMachine] {
-            let cell = OctaCheckCell(); cell.fillColor = delugeLED; cell.titleFont = delugeFont(13, weight: .semibold)
+            let cell = PanelCheckCell(); cell.fillColor = delugeLED; cell.titleFont = delugeFont(13, weight: .semibold)
             applyOctaCell(check, cell); check.setButtonType(.switch)
         }
         volume.trackFillColor = delugeLED

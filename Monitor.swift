@@ -67,74 +67,10 @@ func channelChoices(device: String, count: Int, mono: Bool, track8Master: Bool =
     }
 }
 
-/// USB channels an Octatrack key covers: a mono key its own channel, a pair key both of its channels.
-/// - Parameter choice: an Octatrack pair or mono choice.
-/// - Returns: zero-based USB channels.
-func octaChannels(_ choice: ChannelChoice) -> Set<Int> {
-    choice.mono ? [choice.index] : [choice.index * 2, choice.index * 2 + 1]
-}
-
-/// USB channels the Octatrack monitor is playing: the Shift-picked set, or the channels of the single selected choice.
-/// - Parameters:
-///   - single: the single selected choice, when there is no multi-selection.
-///   - channels: the Shift-picked mono channels, or nil while a single choice is selected.
-/// - Returns: zero-based USB channels (empty = silence).
-func octaMonitoredChannels(single: ChannelChoice?, channels: Set<Int>?) -> Set<Int> {
-    channels ?? single.map(octaChannels) ?? []
-}
-
-/// One track's state, shared by its square key, its label and its routing-row label: audio red wins, then MIDI yellow,
-/// then green (audio in the USB stream or MIDI port present) or grey. Main / Cue pass `midiSelected` false: audio only.
-/// - Parameters:
-///   - pair: zero-based Octatrack pair (0–7 tracks, 8 Main, 9 Cue).
-///   - monitored: channels from `octaMonitoredChannels`; L, R or both make the track red.
-///   - assigned: the track has an audio or MIDI assignment.
-///   - midiSelected: the matching MIDI track (M1–M8) is selected.
-func octaTrackLight(pair: Int, monitored: Set<Int>, assigned: Bool, midiSelected: Bool) -> OctaChannelLight {
-    if !monitored.isDisjoint(with: [pair * 2, pair * 2 + 1]) { return .audio }
-    if midiSelected { return .midi }
-    return assigned ? .ready : .unassigned
-}
-
-/// Shift-click on an Octatrack key: flips that mono channel, or both channels of a pair, in the multi-selection.
-/// - Parameters:
-///   - current: mono channels already multi-selected, or nil while a single choice is selected.
-///   - single: the single selected choice, which seeds the set with the channels it covers.
-///   - choice: the shift-clicked pair or mono channel.
-/// - Returns: the new set of selected mono channels (may be empty).
-func toggleOctaMono(current: Set<Int>?, single: ChannelChoice?, choice: ChannelChoice) -> Set<Int> {
-    var channels = current ?? single.map(octaChannels) ?? []
-    let keys = octaChannels(choice)
-    if keys.isSubset(of: channels) { channels.subtract(keys) } else { channels.formUnion(keys) }
-    return channels
-}
-
-/// Monitor weights for several Octatrack mono channels: each one is its own signal, centred in both speakers,
-/// so channels 1 + 2 are heard as two mono sources and never as the 1–2 stereo pair.
-/// - Parameter channels: zero-based USB channels to play.
-/// - Returns: (channel, left gain, right gain) for `sumMonitorMix`.
-func octaMonoMix(_ channels: Set<Int>) -> [(Int, Float, Float)] {
-    channels.sorted().map { ($0, 1, 1) }
-}
-
-/// Plain click on an Octatrack key: a lit key turns off (if it was the only one, nothing plays), an unlit key becomes the only selection.
-/// - Parameters:
-///   - choice: the clicked pair or mono channel.
-///   - single: the single selected choice, when there is no multi-selection.
-///   - channels: the Shift-picked mono channels, or nil while a single choice is selected.
-/// - Returns: the mono channels left after turning the key off (empty = silence), or nil to select `choice` alone.
-func octaClickToggling(_ choice: ChannelChoice, single: ChannelChoice?, channels: Set<Int>?) -> Set<Int>? {
-    if let channels = channels {
-        let keys = octaChannels(choice)
-        return keys.isSubset(of: channels) ? channels.subtracting(keys) : nil
-    }
-    guard let single = single, single.index == choice.index, single.mono == choice.mono else { return nil }
-    return []
-}
-
-// Monochrome menu-bar marks: the Deluge's own pixel logo (DelugeLogo) and the round AR / OT knob badges.
+// Monochrome menu-bar marks: a machine's own logo (registry `logo`, e.g. the Deluge's) or the round AR / OT knob badges.
 func brandImage(machine: String) -> NSImage {
-    guard let letters = MachineBadge.letters(for: machine) else { return delugeLogoImage() }
+    if let logo = MonitorMachineRegistration.entry(for: machine)?.logo { return logo() }
+    guard let letters = MachineBadge.letters(for: machine) else { return NSImage() }
     let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
         NSColor.labelColor.setFill()
         MachineBadge.path(letters, topLeft: NSPoint(x: 0.5, y: 17.5), scale: 17 / MachineBadge.bounds.width).fill()
@@ -167,8 +103,9 @@ func waveformBars(_ envelope: [(Float, Float)]) -> [Int] {
 /// replacing a status-item image makes WindowServer redraw the menu bar, which cost ~30 % CPU while idle.
 struct PlaybackMarkState: Equatable {
     var bars: [Int]?    // nil = idle logo
-    var dot: SidecarDot
-    var sidecarNote: String
+    /// The machine's status badge (`MarkBadge.key`), e.g. the Rytm's Sidecar dot; "" = none.
+    var badge: String
+    var note: String
 }
 /// Self-test for the menu-bar mark change detection.
 func playbackMarkSelfTest() -> String {
@@ -179,9 +116,9 @@ func playbackMarkSelfTest() -> String {
     precondition(waveformBars(hit) != waveformBars(silent), "a hit changes the mark")
     var tiny = silent; tiny[23] = (0, 0.0001)
     precondition(waveformBars(tiny) == waveformBars(silent), "sub-pixel noise does not redraw")
-    let idle = PlaybackMarkState(bars: nil, dot: .none, sidecarNote: "")
-    precondition(idle == PlaybackMarkState(bars: nil, dot: .none, sidecarNote: ""))
-    precondition(idle != PlaybackMarkState(bars: nil, dot: .ok, sidecarNote: ""), "a Sidecar dot change redraws")
+    let idle = PlaybackMarkState(bars: nil, badge: "none", note: "")
+    precondition(idle == PlaybackMarkState(bars: nil, badge: "none", note: ""))
+    precondition(idle != PlaybackMarkState(bars: nil, badge: "ok", note: ""), "a Sidecar dot change redraws")
     return "PASS: menu-bar mark redraws only when its waveform, dot or tooltip changes"
 }
 
@@ -368,7 +305,9 @@ final class MachineTransport {
     private(set) var clockConflict = false
     /// Endpoint lookup that replaces the name match (the Octatrack's PORT choice); nil = match `instrument` by name.
     private let endpoints: (source: () -> MIDIEndpointRef, destination: () -> MIDIEndpointRef)?
-    init(instrument: String, endpoints: (source: () -> MIDIEndpointRef, destination: () -> MIDIEndpointRef)? = nil) {
+    /// - Parameter refreshOn: posted when the machine's port choice changes; nil = only CoreMIDI setup changes refresh.
+    init(instrument: String, endpoints: (source: () -> MIDIEndpointRef, destination: () -> MIDIEndpointRef)? = nil,
+         refreshOn: Notification.Name? = nil) {
         self.instrument = instrument
         self.endpoints = endpoints
         guard MIDIClientCreateWithBlock("USB Instrument Monitor \(instrument)" as CFString, &client, { [weak self] _ in
@@ -379,8 +318,8 @@ final class MachineTransport {
             self?.receive(list)
         }
         if port != 0 { clock = MIDIClockGenerator(port: port) }
-        if endpoints != nil {
-            NotificationCenter.default.addObserver(forName: OctaMIDIPortChoice.changed, object: nil, queue: nil) { [weak self] _ in
+        if let refreshOn = refreshOn {
+            NotificationCenter.default.addObserver(forName: refreshOn, object: nil, queue: nil) { [weak self] _ in
                 self?.refresh(force: true)
             }
         }
@@ -469,10 +408,6 @@ func sumMonitorMix(_ samples: [Float], channels: Int, weights: [(Int, Float, Flo
 
 final class LaneControls: NSObject {
     let preferred: String
-    /// Rytm only: the MIXER view, made on first use and kept so its mix survives view switches.
-    var mixer: RytmMixerPanel?
-    /// Rytm only: shared sysex/CC link that keeps the machine's mute state current for the buttons and the mixer.
-    var rytmLink: RytmMixerLink?
     weak var container: NSView?
     var sizeChanged: ((NSSize) -> Void)?
     let titleLabel = NSTextField(labelWithString: "")
@@ -492,103 +427,22 @@ final class LaneControls: NSObject {
     let transportPlay = NSButton(title: "▶ Play", target: nil, action: nil)
     let transportContinue = NSButton(title: "Continue", target: nil, action: nil)
     let transportStop = NSButton(title: "■ Stop", target: nil, action: nil)
-    /// Rytm only: RECORD key and the record mode it mirrors (RytmTransport.swift).
+    /// RECORD key; only the Rytm panel shows it (RytmTransport.swift).
     let transportRecord = NSButton(title: "Record", target: nil, action: nil)
-    var rytmRecord = RytmRecordMode.off
 
     var selectedDevice: AVCaptureDevice?
-    /// Octatrack only: the OctaBAM USB audio interface CoreAudio publishes; nil = AUDIO tab disabled.
-    var octaBAM: CoreAudioDeviceInfo?
     let playbackMark = NSButton()
     let channelGrid = NSView()
     var channelButtons: [NSButton] = []
-    var rytmPads: [RytmPad] = []
     var channelNames: [String] = []
-    var delugeLink: DelugeSongLink?
-    /// Deluge-only views and the last song report.
-    var delugeChrome: DelugeChrome?
-    /// KIT section and SYNTH page; both play the clip selected on the Deluge via MIDI Follow.
-    var delugeKit: DelugeKitSection?
-    var delugeSynth: DelugeSynthPage?
-    var delugeParams: DelugeParamsWindowController?
-    var delugePreset: DelugePresetWindowController?
-    var delugeCommands: DelugeCommandsSection?
     var choices: [ChannelChoice] = []
     var selectedPair = 0
     var mono = false
-    /// Octatrack rows: one label and three keys (pair · L · R) per channel pair; a key's tag is its choice index.
-    var pairLabels: [NSTextField] = []
-    var octaKeys: [NSButton] = []
-    var octaModeKeys: [NSButton] = []
-    let octaBackground = OctaPanelView()
-    let octaSubtitle = NSTextField(labelWithString: "OCTABAM")
     /// Refresh, Quit and the output note, owned by `Monitor` and placed by the hardware-panel layout (Octatrack, Rytm).
     var hardwareFooter: [NSView] = []
-    /// Octatrack: app-wide key monitor for Space = Play / Stop while the pointer is over the panel.
-    var spaceKeyMonitor: Any?
-    let rytmMonitorLabel = NSTextField(labelWithString: "MONITOR")
+    /// Hardware-panel background with divider lines, shared by the Octatrack, Rytm and Deluge looks.
+    let octaBackground = PanelView()
     let volumeLabel = NSTextField(labelWithString: "Volume")
-    /// Index into `choices` for the Octatrack, remembered across unplugs; Main Out stereo until the user picks.
-    var savedOctaChoice: Int { monitorDefaults.object(forKey: "octaChoice") as? Int ?? 24 }
-    /// Octatrack mono channels picked with Shift-click, each played as its own signal; nil = the single `selectedPair` plays.
-    var octaMonoChannels: Set<Int>? = (monitorDefaults.array(forKey: "octaMonoChannels") as? [Int]).map(Set.init) {
-        didSet { monitorDefaults.set(octaMonoChannels.map { $0.sorted() }, forKey: "octaMonoChannels") }
-    }
-    /// Octatrack MIDI output port present: MIDI track keys are green when it is, grey when not.
-    var octaMIDIConnected = false
-    /// Octatrack MIDI tracks 1–8 (zero-based) selected on the M1–M8 keys; display only, unrelated to USB audio channels and MIDI channel numbers.
-    var octaMIDIKeys: [NSButton] = []
-    /// Square T1–T8 track keys (tag = the track's pair choice); state comes from `updateOctaPairLabels`.
-    var octaTrackKeys: [NSButton] = []
-    /// Rytm only: the open internal view (PADS / RECORDER / MIXER), its header keys and the RECORDER view (made on first use).
-    var rytmView = RytmView.pads
-    /// PADS view PLAY | MUTE | CHRO | SCNE | PERF mode and the SCNE / PERF inspector (RytmMacroViews.swift).
-    let rytmPadModes = RytmPadsState()
-    /// Rytm only: keyboard control (RytmKeyboardHost.swift, RYTM_KEYBOARD.md).
-    var rytmKeyboard: RytmKeyboardController?
-    var rytmViewKeys: [NSButton] = []
-    var rytmRecorder: RytmRecorderPanel?
-    /// RYTM › SAMPLER (track sound editor), made on first use.
-    var rytmSampler: RytmSamplerWorkspace?
-    /// RYTM › SDCR (Sidecar status), made on first use.
-    var rytmSidecar: SidecarPanel?
-    /// Rytm sampler MON (INPUT MONITOR) and sampler SRC keys in the Monitor column.
-    var rytmInputMonitorKey: NSButton?
-    var rytmSourceKey: NSButton?
-    /// CLOCK / TRANSPORT / MONITOR / APP captions over the Rytm panel's shared controls.
-    var rytmSectionLabels: [NSTextField] = []
-    /// Rytm only: connection phase (OFFLINE → … → ONLINE), the virtual screen and the frame timer of the boot / power-off.
-    var rytmPower = RytmConnectionTracker()
-    let rytmDisplay = RytmDisplayView()
-    /// GREY | BLACK under the Rytm panel title.
-    let rytmFinishSwitch = RytmFinishSwitch(frame: .zero)
-    /// SETTINGS → PERFORMANCE: the ECO | BALANCED | FULL keys, their captions and the title leaf (RytmPerformanceSwitch.swift).
-    let rytmPerformanceSwitch = RytmPerformanceSwitch(frame: .zero)
-    let rytmSettingsLabel = NSTextField(labelWithString: ""), rytmPerformanceLabel = NSTextField(labelWithString: "")
-    let rytmEcoLeaf = RytmEcoLeafView(frame: .zero)
-    var rytmPerformanceObserver: NSObjectProtocol?
-    var rytmScreenStatus = RytmScreenStatus()
-    /// Boot / power-off frames, paced by the performance mode's animation rate; nil outside the two animated phases.
-    var rytmAnimator: RytmUITicker?
-    /// How far the boot had got when the connection was lost, so the power-off fades the pads from what they showed.
-    var rytmBootTimeAtLoss: Double?
-    let octaMIDILabel = NSTextField(labelWithString: "MIDI tracks")
-    /// Column header over the right (T5–T8) half of the mirrored grid; `channelLabel` heads the left half.
-    let octaRightChannelLabel = NSTextField(labelWithString: "")
-    /// AUDIO / MIDI / SAMPLER / REMOTE page keys in the Octatrack header (tag = `octaPage`).
-    var octaTabKeys: [NSButton] = []
-    /// Octatrack page: 0 = audio routing, 1 = MIDI tracks, 2 = sampler, 3 = remote; first launch follows the old MIDI-page setting.
-    var octaPage = monitorDefaults.object(forKey: "octaPage") as? Int ?? (monitorDefaults.bool(forKey: "octaShowsMIDI") ? 1 : 0) {
-        didSet { monitorDefaults.set(octaPage, forKey: "octaPage") }
-    }
-    var octaShowsMIDI: Bool { octaPage == 1 }
-    /// The SAMPLER page, created the first time it is shown (it scans the sample library).
-    var octaSampler: OctaSamplerWorkspace?
-    /// The REMOTE page (Octatrack Remote), created the first time it is shown so its MIDI client opens only then.
-    var octaRemote: OctaRemoteSurface?
-    var octaMIDITracks: Set<Int> = Set(monitorDefaults.array(forKey: "octaMIDITracks") as? [Int] ?? []) {
-        didSet { monitorDefaults.set(octaMIDITracks.sorted(), forKey: "octaMIDITracks") }
-    }
     var channelCount = 0
     let mode = NSSegmentedControl(labels: ["Stereo", "Mono"], trackingMode: .selectOne, target: nil, action: nil)
     let track8Mode = NSSegmentedControl(labels: ["Normal", "Master"], trackingMode: .selectOne, target: nil, action: nil)
@@ -601,31 +455,18 @@ final class LaneControls: NSObject {
     var desiredListening = false
     var lastTransportRevision = 0
     var cuePausedByUser = false
+    /// The machine's own state and hooks (Octa/Rytm/DelugeLaneState.swift); set first thing in `init`.
+    private(set) var machine: LaneMachine!
     init(title: String, preferred: String, y: CGFloat, view: NSView) {
         self.preferred = preferred
         super.init()
         container = view
-        transport = MachineTransport(instrument: preferred, endpoints: preferred != "octa" ? nil : (
-            source: { OctaMIDIPorts.source(for: .load()) }, destination: { OctaMIDIPorts.destination(for: .load()) }))
-        if preferred == "octa" { adoptOctaLook(in: view); installSpaceTransport() }
-        if preferred == "rytm" {
-            adoptRytmLook(in: view)
-            let link = RytmMixerLink()
-            link.changed = { [weak self] in self?.showRytmMutes(); self?.mixer?.linkChanged() }
-            link.noteReceived = { [weak self] channel in self?.rytmNoteReceived(channel: channel) }
-            link.statusChanged = { [weak self] text in self?.showRytmLinkStatus(text) }
-            link.machineTrackChanged = { [weak self] track in self?.rytmMachineTrackChanged(track) }
-            link.startPolling()
-            rytmLink = link
-            rytmKeyboard = RytmKeyboardController(owner: self, view: view)
+        guard let machine = MonitorMachineRegistration.makeLane(for: preferred, lane: self) else {
+            preconditionFailure("No linked machine serves \(preferred)")
         }
-        if preferred == "deluge" {
-            adoptDelugeLook(in: view)
-            let link = DelugeSongLink()
-            link.changed = { [weak self] state in self?.delugeSongChanged(state) }
-            delugeLink = link
-            installDelugeInstrument(in: view)
-        }
+        self.machine = machine
+        transport = MachineTransport(instrument: preferred, endpoints: machine.transportEndpoints, refreshOn: machine.transportRefresh)
+        machine.adoptLook(in: view)
         transportStatus.frame = NSRect(x: 18, y: 158, width: 354, height: 32)
         transportStatus.font = .systemFont(ofSize: 11); transportStatus.maximumNumberOfLines = 2
         view.addSubview(transportStatus)
@@ -644,21 +485,7 @@ final class LaneControls: NSObject {
         mode.isHidden = preferred != "deluge"
         if preferred == "octa" { channelLabel.stringValue = "Channels · pair / L / R" }
         view.addSubview(mode)
-        if preferred == "octa" {
-            track8Mode.selectedSegment = monitorDefaults.bool(forKey: "octaTrack8Master") ? 1 : 0
-            cueMode.selectedSegment = monitorDefaults.bool(forKey: "octaCueStudio") ? 1 : 0
-            for (title, control, ypos) in [("Track 8", track8Mode, CGFloat(411)), ("Cue", cueMode, CGFloat(379))] {
-                let settingLabel = title == "Track 8" ? track8Label : cueLabel
-                settingLabel.frame = NSRect(x: 24, y: ypos + 3, width: 180, height: 22)
-                control.frame = NSRect(x: 394, y: ypos, width: 190, height: 26)
-                control.target = self; control.action = #selector(octaConfigChanged)
-                view.addSubview(settingLabel)
-            }
-            buildOctaModeKeys(in: view)
-            buildOctaMIDIKeys(in: view)
-            buildOctaTrackKeys(in: view)
-            buildOctaTabs(in: view)
-        }
+        machine.buildControls(in: view)
         channelGrid.frame = NSRect(x: 24, y: 166, width: 560, height: 206)
         button.frame = NSRect(x: 282, y: 125, width: 90, height: 30)
         button.target = self; button.action = #selector(toggle)
@@ -683,7 +510,7 @@ final class LaneControls: NSObject {
         view.addSubview(startMachine)
         for item in [label, channelLabel, channelGrid, button, volumeLabel, volume, status] as [NSView] { view.addSubview(item) }
         layoutCompact()
-        delugeLink?.start()
+        machine.didFinishSetup()
     }
     /// Continuous 24 PPQN clock to the machine, on by default so machines in clock-receive mode always run.
     func setupClockControls(in view: NSView) {
@@ -729,71 +556,43 @@ final class LaneControls: NSObject {
         updateTransportStatus()
     }
     func layoutCompact() {
-        if preferred == "octa" { return layoutOcta() }
-        if preferred == "rytm" { return layoutRytm() }
-        layoutDeluge()
+        machine.layout()
     }
     func reload() {
         guard lane == nil, !requesting else { return }
         let oldID = selectedDevice?.uniqueID
         let previousPair = selectedPair
-        if preferred == "octa" { octaBAM = OctaBAMDetector.current() }
+        machine.refreshDevices()
         selectedDevice = machineAudioDevice()
         channelButtons.forEach { $0.removeFromSuperview() }; channelButtons.removeAll(); channelNames.removeAll()
         guard let dev = selectedDevice else {
             button.isEnabled = false
-            if preferred == "octa" { channelCount = 20; renderChannels(selected: savedOctaChoice) }
-            else if preferred == "rytm" { channelCount = 12; renderChannels(selected: selectedPair) }
-            else { channelCount = 8; renderChannels(selected: savedDelugeChoice) }
-            status.stringValue = preferred == "rytm" ? "Connect Rytm and enable USB AUDIO/MIDI, then refresh."
-                : preferred == "octa" ? "No OctaBAM USB audio: AUDIO is off. MIDI and SAMPLER work as usual."
-                : "Device not connected. Connect by USB, then refresh."
+            let unplugged = machine.unplugged
+            channelCount = unplugged.channels; renderChannels(selected: unplugged.selection)
+            status.stringValue = unplugged.status
             return
         }
         button.isEnabled = true
         let count = Int(CMAudioFormatDescriptionGetStreamBasicDescription(dev.activeFormat.formatDescription)?.pointee.mChannelsPerFrame ?? 0)
         channelCount = count
-        let initial = oldID == dev.uniqueID ? previousPair : (preferred == "octa" ? savedOctaChoice : preferred == "deluge" ? savedDelugeChoice : 0)
+        let initial = oldID == dev.uniqueID ? previousPair : machine.savedChoice
         renderChannels(selected: initial)
-        if preferred == "rytm" { status.stringValue = "Drum voices: mono. Main Out: stereo mix." }
-        else { status.stringValue = preferred == "octa" && count != 20 ? "Choose a stereo pair. Names depend on the octabam USB layout." : "Choose a channel, then CUE — or press Play on the machine." }
+        status.stringValue = machine.connectedStatus(channelCount: count)
     }
     /// The machine's USB audio input: the Octatrack's is the OctaBAM device CoreAudio identified (matched by UID, never by
     /// a loose name); the others match their name.
     func machineAudioDevice() -> AVCaptureDevice? {
-        let devices = AVCaptureDevice.devices(for: .audio)
-        guard preferred == "octa" else { return devices.first { $0.localizedName.lowercased().contains(preferred) } }
-        guard let uid = octaBAM?.uid else { return nil }
-        return devices.first { $0.uniqueID == uid }
-    }
-    /// Octatrack: follows OctaBAM plug / unplug. Losing it stops the monitor (Auto CUE resumes on return); saved routing stays.
-    func octaBAMDevicesChanged() {
-        let found = OctaBAMDetector.current()
-        guard found != octaBAM else { return }
-        if found == nil, lane != nil {
-            desiredListening = false
-            lane?.stop(); lane = nil; button.title = "CUE"; button.state = .off; button.contentTintColor = nil
-        }
-        reload()
-        keepCueOn()
+        machine.audioDevice(in: AVCaptureDevice.devices(for: .audio), name: preferred)
     }
     func renderChannels(selected: Int) {
         channelButtons.forEach { $0.removeFromSuperview() }; channelButtons.removeAll(); channelNames.removeAll()
-        pairLabels.forEach { $0.removeFromSuperview() }; pairLabels.removeAll()
-        octaKeys.forEach { $0.removeFromSuperview() }; octaKeys.removeAll()
+        machine.clearChannelKeys()
         guard channelCount > 0 else { return }
         choices = channelChoices(device: preferred, count: channelCount, mono: mono, track8Master: track8Mode.selectedSegment == 1, cueStudio: cueMode.selectedSegment == 1)
         channelNames = choices.map { $0.name }
-        if preferred == "octa" { renderPairRows() } else if preferred == "rytm" { renderRytmPads() } else { renderDelugePads() }
+        machine.renderChannelKeys()
         selectedPair = min(max(selected, 0), channelNames.count - 1)
-        updateSelection(); showRytmMutes(); layoutCompact()
-    }
-    @objc func octaConfigChanged() {
-        monitorDefaults.set(track8Mode.selectedSegment == 1, forKey: "octaTrack8Master")
-        monitorDefaults.set(cueMode.selectedSegment == 1, forKey: "octaCueStudio")
-        renderChannels(selected: selectedPair)
-        updateOctaModeKeys()
-        status.stringValue = "Match these modes to your Octatrack settings. Audio routing stays the same."
+        updateSelection(); layoutCompact()
     }
     @objc func modeChanged() {
         let newMono = mode.selectedSegment == 1
@@ -812,80 +611,35 @@ final class LaneControls: NSObject {
             let selected = option.tag == selectedPair
             option.state = selected ? .on : .off
         }
-        if preferred == "rytm" { showRytmMutes() }
-        for key in octaKeys where choices.indices.contains(key.tag) {
-            setOctaChannelLight(key, .audioKey(selected: isOctaSelected(choice: key.tag), assigned: octaAudioAssigned(choices[key.tag])))
-        }
-        updateOctaPairLabels()
-        updateOctaMIDIKeys()
-    }
-    /// Colours the square track keys and the routing-row labels from the routing and MIDI track state.
-    func updateOctaPairLabels() {
-        let single = octaMonoChannels == nil && choices.indices.contains(selectedPair) ? choices[selectedPair] : nil
-        let monitored = octaMonitoredChannels(single: single, channels: octaMonoChannels)
-        for (pair, label) in pairLabels.enumerated() where choices.indices.contains(pair * 3) {
-            let track = pair < 8
-            let light = octaTrackLight(pair: pair, monitored: monitored, assigned: octaAudioAssigned(choices[pair * 3]) || (track && octaMIDIConnected),
-                                       midiSelected: track && octaMIDITracks.contains(pair))
-            setOctaLabelLight(label, light)
-            if octaTrackKeys.indices.contains(pair) { setOctaChannelLight(octaTrackKeys[pair], light) }
-        }
-    }
-    /// The key's channels are in the connected Octatrack's USB audio stream (the unplugged placeholder layout counts as none).
-    func octaAudioAssigned(_ choice: ChannelChoice) -> Bool {
-        selectedDevice != nil && octaChannels(choice).allSatisfy { $0 < channelCount }
-    }
-    /// Octatrack: a single choice, or every key whose channels are all Shift-picked (a pair lights when both its channels are).
-    func isOctaSelected(choice: Int) -> Bool {
-        guard let channels = octaMonoChannels else { return choice == selectedPair }
-        return choices.indices.contains(choice) && octaChannels(choices[choice]).isSubset(of: channels)
-    }
-    /// Shift-click: adds or removes one mono channel, or both channels of a pair; the others keep playing as separate signals.
-    func toggleMono(choice: Int) {
-        let single = octaMonoChannels == nil && choices.indices.contains(selectedPair) ? choices[selectedPair] : nil
-        setOctaChannels(toggleOctaMono(current: octaMonoChannels, single: single, choice: choices[choice]))
-    }
-    /// Plays exactly `channels` as separate mono signals; one channel becomes that mono key's single choice, none = silence.
-    func setOctaChannels(_ channels: Set<Int>) {
-        if channels.count == 1, let only = choices.firstIndex(where: { $0.mono && channels.contains($0.index) }) { return select(choice: only) }
-        octaMonoChannels = channels
-        updateSelection()
-        applySelection()
-        status.stringValue = channels.isEmpty ? "Nothing selected. Click a pair or channel to play it." : "\(lane == nil ? "Selected" : "Playing"): \(selectionName)"
+        machine.selectionChanged()
     }
     /// Status text for what is monitored: one choice name, or the Shift-picked mono channels joined with +.
     var selectionName: String {
-        guard preferred == "octa", let channels = octaMonoChannels else { return channelNames.indices.contains(selectedPair) ? channelNames[selectedPair] : "" }
-        return choices.filter { $0.mono && channels.contains($0.index) }.map { $0.name }.joined(separator: " + ")
+        machine.selectionName ?? (channelNames.indices.contains(selectedPair) ? channelNames[selectedPair] : "")
     }
     @objc func selectChannels(_ sender: NSButton) { select(choice: sender.tag) }
     func select(choice: Int) {
         guard choices.indices.contains(choice) else { return }
         selectedPair = choice
-        if preferred == "octa" { octaMonoChannels = nil }
+        machine.willSelect(choice: choice)
         updateSelection()
         applySelection()
-        if preferred == "octa" { monitorDefaults.set(choice, forKey: "octaChoice") }
         status.stringValue = "\(lane == nil ? "Selected" : "Playing"): \(channelNames[selectedPair])"
     }
     func applySelection() {
         guard choices.indices.contains(selectedPair) else { return }
         let choice = choices[selectedPair]
-        lane?.setCustomMix(preferred == "octa" ? octaMonoChannels.map(octaMonoMix) : nil)
+        lane?.setCustomMix(machine.customMix)
         lane?.setPair(choice.index, mono: choice.mono)
-        if preferred == "deluge" { rememberDelugeChoice() }
+        machine.selectionApplied()
     }
-    @objc func openMixer() { showRytmView(.mixer) }
     @objc func sendTransport(_ sender: NSButton) { sendTransport(tag: sender.tag) }
     /// - Parameter tag: transport key tag: 0 Play, 1 Continue, 2 Stop.
     func sendTransport(tag: Int) {
         // A click flips NSButton.state even on momentary keys, and the hardware cells draw state == .on as lit:
         // without this a clicked Play stays lit after Stop. Only `transportLights` may light these keys.
         for key in [transportPlay, transportContinue, transportStop, transportRecord] { key.state = .off }
-        if preferred == "rytm" {
-            rytmTransportPressed(tag: tag, recordHeld: NSEvent.modifierFlags.contains(.option))
-            return updateTransportStatus()
-        }
+        if machine.transportPressed(tag: tag) { return updateTransportStatus() }
         let sent: Bool?
         switch tag {
         case 0: sent = transport?.play()
@@ -899,12 +653,7 @@ final class LaneControls: NSObject {
     func updateTransportStatus() {
         guard let (state, hasInput, hasOutput) = transport?.snapshot() else { return }
         transportPlay.isEnabled = hasOutput; transportContinue.isEnabled = hasOutput; transportStop.isEnabled = hasOutput
-        if preferred == "octa", octaMIDIConnected != hasOutput { octaMIDIConnected = hasOutput; updateSelection() }
-        if preferred == "rytm" { updateRytmPower(present: hasOutput, state: state) }
-        let lights = transportLights(playing: state.playing)
-        if preferred == "rytm" { updateRytmTransport(state: state, present: hasOutput) } else { setOctaLit(transportPlay, lights.play) }
-        if preferred == "deluge" { delugeSynth?.showTransport(playing: state.playing, sent: state.sent) }
-        if preferred == "octa" { setOctaLit(transportStop, lights.stop) }
+        machine.showTransport(state, hasOutput: hasOutput)
         let playback = state.playing.map { $0 ? "Playing" : state.paused ? "Paused" : "Stopped" } ?? (hasInput ? "Ready" : "MIDI disconnected")
         let reported = state.bpm.map { String(format: " · reports %.1f BPM", $0) } ?? ""
         let statusText = "Machine: \(playback)\(state.sent ? " (sent)" : "")\(reported)\n\(clockDescription(hasOutput: hasOutput))"
@@ -927,11 +676,11 @@ final class LaneControls: NSObject {
     var cueAlwaysOn: Bool { cueAlwaysOnMachines.contains(preferred) && !MonitorHost.isPlugin }
     @objc func autoListenChanged() {
         cuePausedByUser = false; keepCueOn()
-        if preferred == "rytm" { rytmAutoCueChanged() }
+        machine.autoCueChanged()
     }
     /// Auto CUE keeps the audio open whenever the machine is present, unless CUE was turned off by hand.
     func keepCueOn() {
-        if preferred == "octa" { octaBAMDevicesChanged() }
+        machine.pollDevices()
         guard startMachine.state == .on || cueAlwaysOn, !cuePausedByUser, lane == nil, !requesting else { return }
         guard machineAudioDevice() != nil else { return }
         reload(); beginListening()
@@ -980,8 +729,7 @@ final class LaneControls: NSObject {
                 }
                 do {
                     try lane.start(device: selected, pair: self.choices[self.selectedPair].index, mono: self.choices[self.selectedPair].mono)
-                    self.lane = lane; self.mixer?.applyComputerMix()
-                    if self.preferred == "octa" { self.applySelection() }
+                    self.lane = lane; self.machine.listeningStarted()
                     self.button.title = "CUE ON"; self.button.state = .on; self.button.contentTintColor = .systemGreen
                     self.status.stringValue = "Playing: \(self.selectionName)"
 
@@ -1017,13 +765,15 @@ final class Monitor: NSObject, NSApplicationDelegate {
     var items: [NSStatusItem] = []
     var shortNames: [String] = []
     /// Machines this bundle shows, from Info.plist `MonitorMachines`; the DLG and Elektron apps share one binary.
-    static let allMachines = [("DLG", "Deluge", "deluge"), ("OCT", "Octatrack MKII · octabam", "octa"), ("RYTM", "Analog Rytm MKII", "rytm")]
+    /// Every linked machine with a panel as (short name, title, key), menu-bar order = short name (DLG, OCT, RYTM).
+    static var allMachines: [(String, String, String)] {
+        MonitorMachineRegistration.all.filter { !$0.machine.isEmpty }.sorted { $0.shortName < $1.shortName }
+            .map { ($0.shortName, $0.title, $0.machine) }
+    }
     static var bundledMachines: [(String, String, String)] {
         guard let wanted = Bundle.main.object(forInfoDictionaryKey: "MonitorMachines") as? [String] else { return allMachines }
         return allMachines.filter { wanted.contains($0.2) }
     }
-    /// Machine → hardware key in the Avocado Live Loader catalog (right-click "Max for Live" submenu).
-    static let liveHardware = ["deluge": "deluge", "octa": "octatrack", "rytm": "analogRytm"]
     var popovers: [NSPopover] = []
     var rows: [LaneControls] = []
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -1059,7 +809,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             note.frame = NSRect(x: 18, y: 13, width: 354, height: 22)
             controller.view.addSubview(note)
             let popover = NSPopover()
-            if spec.2 == "deluge" { for key in [refresh, quit] { applyDelugePad(key, fontSize: 12) } }
+            if let style = MonitorMachineRegistration.entry(for: spec.2)?.styleFooterKeys { style([refresh, quit]) }
             else { for key in [refresh, quit] { styleHardwareKey(key, family: .function, light: octaOrange, fontSize: 14) } }
             row.hardwareFooter = [refresh, quit, note]
             row.layoutCompact()
@@ -1072,13 +822,16 @@ final class Monitor: NSObject, NSApplicationDelegate {
             items.append(item); popovers.append(popover)
         }
         if items.allSatisfy({ !$0.isVisible }) { showAllItems() }
-        if rows.contains(where: { $0.preferred == "rytm" }) { SidecarWatch.shared.start() }
+        let shown = MonitorMachineRegistration.all.compactMap { entry -> (MonitorMachineEntry, [LaneControls])? in
+            let machineRows = rows.filter { $0.preferred == entry.machine }
+            return machineRows.isEmpty ? nil : (entry, machineRows)
+        }
+        shown.forEach { $0.0.willLoad?($0.1) }
         reload()
         rows.forEach { $0.keepCueOn() }
-        OctaBAMDetector.observe { [weak self] in self?.rows.filter { $0.preferred == "octa" }.forEach { $0.octaBAMDevicesChanged() } }
+        shown.forEach { $0.0.didLoad?($0.1) }
         cueTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.rows.forEach { $0.keepCueOn() } }
-        if CommandLine.arguments.contains("--show-mixer") { rows.first { $0.preferred == "rytm" }?.openMixer() }
-        if CommandLine.arguments.contains("--show-recorder") { rows.first { $0.preferred == "rytm" }?.showRytmView(.recorder) }
+        shown.forEach { $0.0.didStart?($0.1) }
         for (index, row) in rows.enumerated() where CommandLine.arguments.contains("--show-\(row.preferred)") {
             guard let anchor = items[index].button else { continue }
             popovers[index].show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
@@ -1094,19 +847,19 @@ final class Monitor: NSObject, NSApplicationDelegate {
         if markStates.count != rows.count { markStates = Array(repeating: nil, count: rows.count) }
         for (index, row) in rows.enumerated() {
             row.updateTransportStatus()
-            if row.preferred == "deluge" { row.updateDelugeSignals() }
+            row.machine.markTick()
             let envelope = row.lane?.visualEnvelope()
-            let sidecar = row.preferred == "rytm" ? SidecarWatch.shared : nil
-            let state = PlaybackMarkState(bars: envelope.map(waveformBars), dot: sidecar?.dot ?? .none,
-                                          sidecarNote: sidecar?.tooltipText ?? "")
+            let badge = row.machine.markBadge
+            let state = PlaybackMarkState(bars: envelope.map(waveformBars), badge: badge?.key ?? "none",
+                                          note: badge?.note ?? "")
             if markStates[index] == state { continue }
             markStates[index] = state
             let image = envelope.map(waveformImage) ?? idleImages[index]
-            items[index].button?.image = sidecar.map { sidecarDotted(image, $0.dot) } ?? image
+            items[index].button?.image = badge.map { $0.decorate(image) } ?? image
             row.playbackMark.image = image
             row.playbackMark.toolTip = row.lane == nil ? "Click to listen" : "Click to stop"
-            let sidecarNote = sidecar?.tooltipText.map { " · \($0)" } ?? ""
-            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); right-click or ⌥-click for channels\(sidecarNote)"
+            let badgeNote = badge?.note.map { " · \($0)" } ?? ""
+            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); right-click or ⌥-click for channels\(badgeNote)"
         }
     }
     @objc func showControls(_ sender: NSStatusBarButton) {
@@ -1144,15 +897,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let channels = NSMenuItem(title: "Channels…", action: #selector(openChannels(_:)), keyEquivalent: "")
         channels.target = self; channels.tag = index
         menu.addItem(channels)
-        if Monitor.bundledMachines[index].2 == "octa" {
-            let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(openOctaRemote), keyEquivalent: "")
-            remote.target = self
-            menu.addItem(remote)
-            let card = NSMenuItem(title: "Octatrack Card…", action: #selector(openOctaCard), keyEquivalent: "")
-            card.target = self
-            menu.addItem(card)
-        }
-        if let hardware = Monitor.liveHardware[rows[index].preferred],
+        MonitorMachineRegistration.entry(for: rows[index].preferred)?.menuItems?(self).forEach { menu.addItem($0) }
+        if let hardware = MonitorMachineRegistration.entry(for: rows[index].preferred)?.liveHardware,
            let liveDevices = LiveDeviceMenu.shared.menuItem(for: [hardware]) {
             menu.addItem(.separator())
             menu.addItem(liveDevices)
@@ -1178,15 +924,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         menu.addItem(quit)
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
     }
-    /// Right-click "Octatrack Remote…": opens the Octatrack panel on its REMOTE tab.
-    @objc func openOctaRemote() {
-        guard let index = rows.firstIndex(where: { $0.preferred == "octa" }) else { return }
-        rows[index].octaPage = 3
-        rows[index].layoutOcta()
-        items[index].isVisible = true
-        showPopover(index)
-    }
-    @objc func openOctaCard() { showOctaCard() }
     @objc func openChannels(_ sender: NSMenuItem) { showPopover(sender.tag) }
     func showPopover(_ index: Int) {
         guard let button = items[index].button else { return }
