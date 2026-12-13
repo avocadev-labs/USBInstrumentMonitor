@@ -4,13 +4,7 @@ import CoreMIDI
 /// Registers the Octatrack self-tests and command-line tools with the shared app.
 final class OctaMachineRegistration: MonitorMachineRegistration {
     override class var entry: MonitorMachineEntry {
-        MonitorMachineEntry(order: 1, selfTest: octaMachineSelfTest, commands: [
-            MachineCommand(flag: "--octa-loopback-test", argumentCount: 0) { _ in
-                let lines = octaMIDILoopbackTest()
-                lines.forEach { print($0) }
-                exit(lines.allSatisfy { $0.hasPrefix("PASS") } ? 0 : 1)
-            }
-        ], machine: "octa", makeLane: { OctaLaneState(lane: $0) }, shortName: "OCT", title: "Octatrack MKII · octabam",
+        MonitorMachineEntry(order: 1, selfTest: octaMachineSelfTest, commands: [], machine: "octa", makeLane: { OctaLaneState(lane: $0) }, shortName: "OCT", title: "Octatrack MKII · octabam",
            liveHardware: "octatrack",
            menuItems: { monitor in
             let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(Monitor.openOctaRemote), keyEquivalent: "")
@@ -120,7 +114,6 @@ private func octaMachineSelfTest() {
     print(octaRemoteSyncSelfTest())
     print(octaCardSelfTest())
     print(octaCardShortcutSelfTest())
-    print(octaCardKeysSelfTest())
     print(octaSamplerSelfTest())
     print(octaSliceEditSelfTest())
 }

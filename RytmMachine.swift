@@ -135,7 +135,6 @@ private func rytmMachineSelfTest() {
     print(rytmSectionsSelfTest())
     print(rytmMacroSelfTest())
     print(rytmPadEditSelfTest())
-    print(rytmKeyboardSelfTest())
     print(rytmDriveSelfTest())
     print("PASS: Rytm recorder: Main + 8 voices + inputs channel map, REC_RYTM_NN takes never overwritten, 24-bit aligned stems read back")
 }

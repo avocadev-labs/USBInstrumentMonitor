@@ -306,3 +306,10 @@ func rytmKeyboardSelfTest() -> String {
 
     return "PASS: Rytm keyboard: 12 pads, 16 trigs, 5 pad modes, FUNC/TRK/REC/YES/NO holds, long press + double tap, note pairing, CC/PC ranges, encoders + local p-locks, context copy/paste/clear, text/modal protection, conflict matrix, cancel on disconnect, prefs persistence"
 }
+
+/// Registers this self-test from Tests/ so builds without Tests/ (the AvocadoRytm plug-in) never name it.
+final class RytmKeyboardSelfTestRegistration: MonitorMachineRegistration {
+    override class var entry: MonitorMachineEntry {
+        MonitorMachineEntry(order: 6, selfTest: { print(rytmKeyboardSelfTest()) }, commands: [])
+    }
+}

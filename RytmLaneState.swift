@@ -84,6 +84,7 @@ final class RytmLaneState: LaneMachine {
 
 /// Keeps the panel code's `mixer`-style names working on the Rytm state object.
 extension LaneControls {
+    // Safe: only this machine's files reach these names, and they run only on lanes whose machine is a RytmLaneState (makeLane builds it).
     private var rytmState: RytmLaneState { machine as! RytmLaneState }
     var mixer: RytmMixerPanel? { get { rytmState.mixer } set { rytmState.mixer = newValue } }
     var rytmLink: RytmMixerLink? { get { rytmState.rytmLink } set { rytmState.rytmLink = newValue } }

@@ -76,3 +76,16 @@ func octaMIDILoopbackTest() -> [String] {
           && capture.bytes == outgoing, "offline sends nothing and keeps listening")
     return results
 }
+
+/// Registers `--octa-loopback-test` here, not in OctaMachine.swift, so builds without Tests/ (the AvocadoRytm plug-in) never name it.
+final class OctaMIDILoopbackRegistration: MonitorMachineRegistration {
+    override class var entry: MonitorMachineEntry {
+        MonitorMachineEntry(order: 4, selfTest: {}, commands: [
+            MachineCommand(flag: "--octa-loopback-test", argumentCount: 0) { _ in
+                let lines = octaMIDILoopbackTest()
+                lines.forEach { print($0) }
+                exit(lines.allSatisfy { $0.hasPrefix("PASS") } ? 0 : 1)
+            }
+        ])
+    }
+}

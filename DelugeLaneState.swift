@@ -41,6 +41,7 @@ final class DelugeLaneState: LaneMachine {
 
 /// Keeps the panel code's `delugeLink`-style names working on the Deluge state object.
 extension LaneControls {
+    // Safe: only this machine's files reach these names, and they run only on lanes whose machine is a DelugeLaneState (makeLane builds it).
     private var delugeState: DelugeLaneState { machine as! DelugeLaneState }
     var delugeLink: DelugeSongLink? { get { delugeState.delugeLink } set { delugeState.delugeLink = newValue } }
     var delugeChrome: DelugeChrome? { get { delugeState.delugeChrome } set { delugeState.delugeChrome = newValue } }

@@ -96,6 +96,7 @@ final class OctaLaneState: LaneMachine {
 
 /// Keeps the panel code's `octaBAM`-style names working on the Octatrack state object.
 extension LaneControls {
+    // Safe: only this machine's files reach these names, and they run only on lanes whose machine is an OctaLaneState (makeLane builds it).
     private var octaState: OctaLaneState { machine as! OctaLaneState }
     var octaBAM: CoreAudioDeviceInfo? { get { octaState.octaBAM } set { octaState.octaBAM = newValue } }
     var pairLabels: [NSTextField] { get { octaState.pairLabels } set { octaState.pairLabels = newValue } }
