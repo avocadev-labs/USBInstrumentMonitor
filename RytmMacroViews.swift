@@ -290,7 +290,7 @@ final class RytmMacroInspector: NSView {
         super.init(frame: frame)
         wantsLayer = true; layer?.backgroundColor = NSColor(white: 0.07, alpha: 1).cgColor; layer?.cornerRadius = 6
         appearance = NSAppearance(named: .darkAqua) // a dark screen in either finish
-        title.font = octaFont(15); title.textColor = rytmWhite
+        title.font = panelFont(15); title.textColor = rytmWhite
         summary.font = .systemFont(ofSize: 12, weight: .semibold); summary.textColor = rytmWhite
         source.font = .systemFont(ofSize: 10); source.textColor = .secondaryLabelColor; source.lineBreakMode = .byTruncatingTail
         message.font = .systemFont(ofSize: 13, weight: .medium); message.textColor = NSColor(white: 0.75, alpha: 1); message.alignment = .center
@@ -345,7 +345,7 @@ extension LaneControls {
                 let hold = styleHardwareKey(RytmHoldKey(title: mode.title, target: self, action: #selector(rytmPadModeClicked(_:))), family: .mode, light: rytmWhite)
                 hold.onHold = { [weak self] in self?.applyRytmPadMode(key: mode, hold: true) }
                 key = hold
-            } else { key = octaKey(title: mode.title, action: #selector(rytmPadModeClicked(_:)), family: .mode, light: rytmWhite) }
+            } else { key = panelKey(title: mode.title, action: #selector(rytmPadModeClicked(_:)), family: .mode, light: rytmWhite) }
             key.setButtonType(.momentaryPushIn); key.tag = mode.rawValue; key.toolTip = mode.help
             view.addSubview(key); rytmPadModes.keys.append(key)
         }
@@ -361,7 +361,7 @@ extension LaneControls {
         (state.mode, state.editing) = rytmPadModeAfter(key: key, hold: hold, mode: state.mode, editing: state.editing)
         state.held = nil
         let edit = state.editing ? "\(state.mode == .scene ? "SCENE" : "PERF") EDIT: pads show what each \(state.mode == .scene ? "scene" : "macro") locks; set locks on the Rytm. Hold the key again to leave EDIT." : nil
-        status.stringValue = octaPixelText(edit ?? state.mode.help)
+        status.stringValue = panelPixelText(edit ?? state.mode.help)
         layoutRytm(); showRytmMutes()
     }
     /// Pad click (or pad key), by mode.
@@ -377,7 +377,7 @@ extension LaneControls {
             if problem == nil, !link.pressPad(track, channel: link.channels[track], note: 36, velocity: velocity ?? rytmPadVelocity) { problem = "MIDI send failed. Refresh the Rytm connection." }
             if problem == nil { rytmPads.first { $0.track == track }?.flash() }
             autoCueRytm(track: track)
-            status.stringValue = octaPixelText(problem ?? "\(rytmPadName(track)) played, editing \(rytmPadName(rytmPadModes.selectedTrack))")
+            status.stringValue = panelPixelText(problem ?? "\(rytmPadName(track)) played, editing \(rytmPadName(rytmPadModes.selectedTrack))")
         case .chromatic: playRytmChromatic(pad: track, velocity: velocity ?? rytmPadVelocity)
         case .scene, .performance:
             guard let kind = rytmPadModes.mode.macroKind else { return }
@@ -396,13 +396,13 @@ extension LaneControls {
             : rytmLink?.machineTrack == track ? "also selected on the Rytm"
             : rytmLink?.trackWriteDisabled == true ? "pick it on the Rytm too (the Rytm did not take a remote selection)"
             : "Rytm not synced (settings not read yet)"
-        status.stringValue = octaPixelText("Editing \(rytmPadName(track)), \(note)")
+        status.stringValue = panelPixelText("Editing \(rytmPadName(track)), \(note)")
     }
     /// The Rytm's own selected track changed (picked on the machine): follow it without writing anything back.
     func rytmMachineTrackChanged(_ track: Int) {
         guard track != rytmPadModes.selectedTrack else { return }
         showRytmEditTrack(track)
-        status.stringValue = octaPixelText("Editing \(rytmPadName(track)), selected on the Rytm")
+        status.stringValue = panelPixelText("Editing \(rytmPadName(track)), selected on the Rytm")
     }
     private func showRytmEditTrack(_ track: Int) {
         rytmPadModes.selectedTrack = track
@@ -423,12 +423,12 @@ extension LaneControls {
     /// - Parameters: pad: pad 0–11, bottom left = lowest semitone (the range base); velocity: 1–127.
     func playRytmChromatic(pad semitone: Int, velocity: UInt8 = 100) {
         guard let link = rytmLink, link.globalReady, link.autoChannel < 16 else {
-            status.stringValue = octaPixelText("CHRO needs the Rytm AUTO CHANNEL (GLOBAL > MIDI CONFIG > CHANNELS).")
+            status.stringValue = panelPixelText("CHRO needs the Rytm AUTO CHANNEL (GLOBAL > MIDI CONFIG > CHANNELS).")
             return
         }
         let channel = link.autoChannel, note = rytmPadModes.chromaticBase + semitone
         guard link.pressPad(semitone, channel: channel, note: UInt8(note), velocity: velocity) else { status.stringValue = "MIDI send failed. Refresh the Rytm connection."; return }
-        status.stringValue = octaPixelText("CHRO active track \(RytmChromatic.name(note)) (note \(note), auto ch \(channel + 1))")
+        status.stringValue = panelPixelText("CHRO active track \(RytmChromatic.name(note)) (note \(note), auto ch \(channel + 1))")
     }
     /// Scroll over a pad. In CHRO it moves the playable range (up/down = ±1 row of 4, Shift = ±1); other modes ignore it.
     /// Always swallowed in CHRO so nothing behind the grid scrolls. A note already held keeps its pitch and still gets its
@@ -464,12 +464,12 @@ extension LaneControls {
             pad.showLabel(RytmChromatic.name(note))
             pad.toolTip = "Plays the active track at \(RytmChromatic.name(note)) (note \(note), AUTO channel). Scroll: ±1 row (4 semitones), Shift-scroll: ±1 semitone."
         }
-        channelLabel.stringValue = octaPixelText("CHRO \(RytmChromatic.name(base))–\(RytmChromatic.name(base + 11)) · notes \(base)–\(base + 11) of \(RytmChromatic.lowest)–\(RytmChromatic.highest)")
+        channelLabel.stringValue = panelPixelText("CHRO \(RytmChromatic.name(base))–\(RytmChromatic.name(base + 11)) · notes \(base)–\(base + 11) of \(RytmChromatic.lowest)–\(RytmChromatic.highest)")
     }
     /// Mode keys in the row above the pad grid, and the inspector below it. Called from `layoutRytm`.
     /// - Returns: extra height the PADS view needs below the grid.
     func layoutRytmPadModes(gridBottom: CGFloat, panelHeight: CGFloat) {
-        let m = OctaMetrics.self, r = RytmMacroMetrics.self, pads = rytmView == .pads
+        let m = PanelMetrics.self, r = RytmMacroMetrics.self, pads = rytmView == .pads
         for key in rytmPadModes.keys {
             key.isHidden = !pads
             key.frame = panelRect(m.margin + CGFloat(key.tag) * (r.modeKeyWidth + 4), 58, r.modeKeyWidth, r.modeKeyHeight, panelHeight: panelHeight)
@@ -512,7 +512,7 @@ extension LaneControls {
         inspector.setKind(kind, editing: state.editing)
         let active = kind == .scene ? link.kit.flatMap(rytmActiveScene) : nil
         let tag = state.editing ? " EDIT" : active == pad ? " ACTIVE" : ""
-        inspector.title.stringValue = octaPixelText("\(kind.short) \(pad + 1)\(tag)")
+        inspector.title.stringValue = panelPixelText("\(kind.short) \(pad + 1)\(tag)")
         func noData(_ text: String, summary: String = "") {
             state.overlays.forEach { $0.count = nil }
             inspector.summary.stringValue = summary; inspector.source.stringValue = ""

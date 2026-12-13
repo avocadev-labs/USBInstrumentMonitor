@@ -36,7 +36,7 @@ enum HardwareKeyFamily: CaseIterable {
     /// Small illuminated indicators: KBD, ?, GREY | BLACK, ECO | BALANCED | FULL.
     case indicator
 
-    /// Default lettering size, snapped to the pixel font's steps by `octaFont`.
+    /// Default lettering size, snapped to the pixel font's steps by `panelFont`.
     var fontSize: CGFloat {
         switch self {
         case .function, .mode, .pad, .indicator: return 10

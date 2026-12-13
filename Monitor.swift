@@ -520,7 +520,7 @@ final class LaneControls: NSObject {
     var pairLabels: [NSTextField] = []
     var octaKeys: [NSButton] = []
     var octaModeKeys: [NSButton] = []
-    let octaBackground = OctaPanelView()
+    let octaBackground = PanelView()
     let octaSubtitle = NSTextField(labelWithString: "OCTABAM")
     /// Refresh, Quit and the output note, owned by `Monitor` and placed by the hardware-panel layout (Octatrack, Rytm).
     var hardwareFooter: [NSView] = []

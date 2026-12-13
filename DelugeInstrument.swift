@@ -349,7 +349,7 @@ func delugeRenderInstrument(to folder: URL) {
     let header: CGFloat = 56, sectionsTop = header + 12
     let width: CGFloat = 560
     let height = sectionsTop + DelugeSynthPage.height + DelugeKitSection.height + 48
-    let background = OctaPanelView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+    let background = PanelView(frame: NSRect(x: 0, y: 0, width: width, height: height))
     background.baseColor = delugeCharcoal
     for (index, key) in tabs.enumerated() {
         key.frame = index == 0 ? panelRect(166, 12, 74, 32, panelHeight: height) : panelRect(214 + CGFloat(index) * 36, 10, 36, 36, panelHeight: height)
@@ -397,7 +397,7 @@ func delugeRenderInstrument(to folder: URL) {
     presetEditor.section = savedSection
 
     let commands = DelugeCommandsSection(link: link)
-    let commandsPanel = OctaPanelView(frame: NSRect(x: 0, y: 0, width: width, height: DelugeCommandsSection.height + 40))
+    let commandsPanel = PanelView(frame: NSRect(x: 0, y: 0, width: width, height: DelugeCommandsSection.height + 40))
     commandsPanel.baseColor = delugeCharcoal
     commands.frame = NSRect(x: 20, y: 20, width: width - 40, height: DelugeCommandsSection.height)
     commandsPanel.addSubview(commands)

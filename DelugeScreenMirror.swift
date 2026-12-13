@@ -104,7 +104,7 @@ final class DelugeScreenView: NSView {
         NSColor(white: 1, alpha: 0.12).setStroke(); bezel.lineWidth = 1; bezel.stroke()
         let screen = pixelRect
         guard let frame128, let image = delugeScreenImage(frame128) else {
-            let note = NSAttributedString(string: placeholder, attributes: [.font: octaFont(10), .foregroundColor: delugeCream.withAlphaComponent(0.45)])
+            let note = NSAttributedString(string: placeholder, attributes: [.font: panelFont(10), .foregroundColor: delugeCream.withAlphaComponent(0.45)])
             note.draw(at: NSPoint(x: bounds.midX - note.size().width / 2, y: bounds.midY - note.size().height / 2))
             return
         }
@@ -117,7 +117,7 @@ final class DelugeScreenView: NSView {
         context.draw(image, in: screen)
         context.restoreGState()
         if !live {
-            let tag = NSAttributedString(string: "STALE", attributes: [.font: octaFont(9), .foregroundColor: delugeAmber])
+            let tag = NSAttributedString(string: "STALE", attributes: [.font: panelFont(9), .foregroundColor: delugeAmber])
             tag.draw(at: NSPoint(x: bounds.maxX - tag.size().width - 6, y: 4))
         }
     }

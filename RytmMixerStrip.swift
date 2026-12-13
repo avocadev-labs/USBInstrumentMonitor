@@ -144,8 +144,8 @@ final class MixerStrip: NSView {
     init(name: String, sourceText: String, index: Int, controller: RytmMixerPanel, routes: [String], mutable: Bool, soloable: Bool, stereo: Bool, showsChannel: Bool) {
         self.index = index; self.showsChannel = showsChannel
         super.init(frame: .zero)
-        title.stringValue = octaPixelText(name); title.font = octaFont(15); title.alignment = .center
-        source.stringValue = octaPixelText(sourceText); source.font = octaFont(10); source.alignment = .center; source.textColor = .secondaryLabelColor
+        title.stringValue = panelPixelText(name); title.font = panelFont(15); title.alignment = .center
+        source.stringValue = panelPixelText(sourceText); source.font = panelFont(10); source.alignment = .center; source.textColor = .secondaryLabelColor
         for (key, light, action) in [(mute, rytmMuteRed, #selector(RytmMixerPanel.muteChanged(_:))), (solo, rytmSoloYellow, #selector(RytmMixerPanel.soloChanged(_:)))] {
             styleHardwareKey(key, family: .navigation, light: light, type: .pushOnPushOff)
             key.tag = index; key.target = controller; key.action = action
@@ -154,7 +154,7 @@ final class MixerStrip: NSView {
         mute.isHidden = !mutable; solo.isHidden = !soloable
         fader.onChange = { [weak controller] level in controller?.levelChanged(index, level) }
         meter.levels = stereo ? [0, 0] : [0]
-        value.font = octaFont(10); value.alignment = .center
+        value.font = panelFont(10); value.alignment = .center
         for (row, routeTitle) in routes.enumerated() {
             let key = NSButton(title: routeTitle, target: controller, action: #selector(RytmMixerPanel.routeClicked(_:)))
             styleHardwareKey(key, family: .function, light: rytmWhite, type: .pushOnPushOff)

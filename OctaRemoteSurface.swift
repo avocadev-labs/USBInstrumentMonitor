@@ -70,7 +70,7 @@ final class OctaRemoteSurface: NSObject {
         return button
     }
     private func buildViews() {
-        setupLabel.font = octaFont(15); setupLabel.textColor = .secondaryLabelColor
+        setupLabel.font = panelFont(15); setupLabel.textColor = .secondaryLabelColor
         view.addSubview(setupLabel)
         cardKey = key("CARD", #selector(cardClicked), tag: 0, fontSize: 10)
         view.addSubview(screen)
@@ -281,7 +281,7 @@ final class OctaRemoteSurface: NSObject {
         let stored = (monitorDefaults.array(forKey: "octaRemoteTrackChannels") as? [Int]).flatMap { $0.count == 8 ? $0 : nil }?
             .map { (1...16).contains($0) ? $0 : nil }
         channels.tracks = autoOnly ? Array(repeating: nil, count: 8) : stored ?? (1...8).map { $0 }
-        setupLabel.stringValue = octaPixelText(autoOnly
+        setupLabel.stringValue = panelPixelText(autoOnly
             ? "AUTO CH \(channels.auto): every message reaches the unit's ACTIVE track only.\nFor per-track control set PROJECT > MIDI > CHANNELS T1–T8 = 1–8\nand turn AUTO CH off."
             : "CHANNELS: T1–T8 = 1–8, AUTO \(channels.auto)\nCONTROL: AUDIO CC IN on, AUDIO CC OUT INT+EXT\nSYNC: PROG CH SEND + RECEIVE on")
     }

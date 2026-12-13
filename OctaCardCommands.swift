@@ -106,7 +106,7 @@ extension OctaCardWindowController: NSMenuItemValidation, NSWindowDelegate, NSSe
         let urls = selected.map(store.url(of:))
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects(urls as [NSURL])
-        statusLabel.stringValue = octaPixelText("Copied \(urls.count) sample(s) · ⌘V pastes into the selected AUDIO folder")
+        statusLabel.stringValue = panelPixelText("Copied \(urls.count) sample(s) · ⌘V pastes into the selected AUDIO folder")
     }
     /// Card samples are copied into the selected folder; files from elsewhere are sent like ADD.
     @objc func paste(_ sender: Any?) {
@@ -143,7 +143,7 @@ extension OctaCardWindowController: NSMenuItemValidation, NSWindowDelegate, NSSe
         let root = (fileManager.fileExists(atPath: nested.path) ? nested : url).standardizedFileURL
         let card = OctaCardPaths.cardVolume.appendingPathComponent(OctaCardPaths.setName).standardizedFileURL
         guard fileManager.fileExists(atPath: root.appendingPathComponent("AUDIO").path) else {
-            statusLabel.stringValue = octaPixelText("No AUDIO folder in \(root.path)"); return
+            statusLabel.stringValue = panelPixelText("No AUDIO folder in \(root.path)"); return
         }
         customSetRoot = root == card ? nil : root
         reload(resetStore: true)

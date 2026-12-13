@@ -241,7 +241,7 @@ if let index = CommandLine.arguments.firstIndex(of: "--render-rytm"), CommandLin
     print("PASS: Rytm hardware channel mapping, mono voices and stereo Main Mix")
     print("PASS: Track 8 Normal/Master and Cue Normal/Studio labels preserve routing")
     print("PASS: Octatrack ten pairs (T1–T8, Main, Cue), each stereo or L / R mono; pairs never cross")
-    print("INFO: Octatrack panel font = \(octaFont(15).fontName)")
+    print("INFO: Octatrack panel font = \(panelFont(15).fontName)")
     precondition(octaSpaceAction(keyCode: 49, isRepeat: false, hovering: true, typing: false, playing: nil) == .play, "Space plays when state is unknown")
     precondition(octaSpaceAction(keyCode: 49, isRepeat: false, hovering: true, typing: false, playing: false) == .play)
     precondition(octaSpaceAction(keyCode: 49, isRepeat: false, hovering: true, typing: false, playing: true) == .stop, "Space again stops")

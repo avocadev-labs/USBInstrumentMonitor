@@ -146,3 +146,39 @@ func tapTempo(taps: [TimeInterval], now: TimeInterval) -> (taps: [TimeInterval],
     let bpm = min(max(60 / beat, MIDIClockGenerator.tempoRange.lowerBound), MIDIClockGenerator.tempoRange.upperBound)
     return (kept, (bpm * 10).rounded() / 10)
 }
+
+/// Collects one complete sysex message (F0 … F7) at a time from a MIDI byte stream; real-time bytes pass through it.
+struct SysExAssembler {
+    private var buffer: [UInt8] = []
+    let limit: Int
+    init(limit: Int = 40000) { self.limit = limit }
+    /// - Returns: the finished message when `byte` is its F7.
+    mutating func receive(_ byte: UInt8) -> [UInt8]? {
+        if byte >= 0xF8 { return nil }
+        if byte == 0xF0 { buffer = [byte]; return nil }
+        guard !buffer.isEmpty else { return nil }
+        buffer.append(byte)
+        if byte == 0xF7 { defer { buffer.removeAll() }; return buffer }
+        if buffer.count > limit { buffer.removeAll() }
+        return nil
+    }
+}
+
+/// Sends raw MIDI bytes (one message or a whole sysex) to one destination.
+@discardableResult func sendMIDIBytes(_ bytes: [UInt8], port: MIDIPortRef, to destination: MIDIEndpointRef) -> Bool {
+    // Inside a plug-in the host's MIDI out mirrors channel-voice messages, and carries them alone while the USB port is absent.
+    let mirrored = MonitorHost.midiOut.map { tap -> Bool in
+        guard let status = bytes.first, status < 0xF0 else { return false }
+        tap(bytes); return true
+    } ?? false
+    guard destination != 0, !bytes.isEmpty else { return mirrored }
+    let size = bytes.count + 1024
+    let allocation = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: MemoryLayout<MIDIPacketList>.alignment)
+    defer { allocation.deallocate() }
+    let list = allocation.bindMemory(to: MIDIPacketList.self, capacity: 1)
+    let first = MIDIPacketListInit(list)
+    return bytes.withUnsafeBufferPointer { data in
+        MIDIPacketListAdd(list, size, first, 0, bytes.count, data.baseAddress!)
+        return MIDISend(port, destination, list) == noErr
+    }
+}

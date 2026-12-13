@@ -22,7 +22,7 @@ final class RytmKeyGuideView: NSView {
     ]
     private static let gapWidth: CGFloat = 8, columnGap: CGFloat = 18, rowHeight: CGFloat = 20, capHeight: CGFloat = 16
     private static let capFont = NSFont.monospacedSystemFont(ofSize: 10, weight: .bold)
-    private static let titleFont = NSFont.systemFont(ofSize: 11), headingFont = octaFont(10)
+    private static let titleFont = NSFont.systemFont(ofSize: 11), headingFont = panelFont(10)
 
     private(set) var sections: [Section] = []
     private var showsHowItWorks = true
@@ -170,7 +170,7 @@ final class RytmKeyGuideView: NSView {
         for item in items {
             switch item {
             case .heading(let text, let origin):
-                (octaPixelText(text.uppercased()) as NSString).draw(at: origin, withAttributes: [.font: Self.headingFont, .foregroundColor: NSColor.secondaryLabelColor])
+                (panelPixelText(text.uppercased()) as NSString).draw(at: origin, withAttributes: [.font: Self.headingFont, .foregroundColor: NSColor.secondaryLabelColor])
             case .text(let text, let origin, let font, let color, let maxWidth):
                 guard let maxWidth else { (text as NSString).draw(at: origin, withAttributes: [.font: font, .foregroundColor: color]); continue }
                 let style = NSMutableParagraphStyle(); style.lineBreakMode = .byTruncatingTail

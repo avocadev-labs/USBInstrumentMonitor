@@ -85,7 +85,7 @@ final class RytmPad: NSView {
     private let trackLabel: String
     init(track: Int, name: String) {
         self.track = track
-        trackLabel = octaPixelText("\(track + 1) \(name)")
+        trackLabel = panelPixelText("\(track + 1) \(name)")
         let size = RytmMetrics.pad
         super.init(frame: NSRect(x: 0, y: 0, width: size, height: size + RytmMetrics.caption))
         wantsLayer = true
@@ -128,7 +128,7 @@ final class RytmPad: NSView {
         // Unplugged: the rubber reads a shade darker, so "off" is visible even with every LED dark.
         unpowered.frame = padRect; unpowered.cornerRadius = radius; unpowered.backgroundColor = NSColor(white: 0, alpha: look.unpoweredAlpha).cgColor
         [body, tone, ledFill, ledCore, bootLight, light, ringLayer, unpowered].forEach { layer?.addSublayer($0) }
-        caption.stringValue = trackLabel; caption.font = octaFont(look.captionFontSize)
+        caption.stringValue = trackLabel; caption.font = panelFont(look.captionFontSize)
         caption.alignment = .center; caption.frame = NSRect(x: 0, y: 0, width: size, height: look.captionHeight)
         addSubview(caption)
         applyFinish()
@@ -200,7 +200,7 @@ final class RytmPad: NSView {
     }
     /// Label under the pad: a mode's own text (CHRO note name), or nil for the track name.
     func showLabel(_ text: String?) {
-        let label = text.map(octaPixelText) ?? trackLabel
+        let label = text.map(panelPixelText) ?? trackLabel
         if caption.stringValue != label { caption.stringValue = label }
     }
     /// The pressed sprite while the mouse holds the pad (a momentary press, separate from any lit state).
@@ -263,16 +263,16 @@ extension LaneControls {
         // The MKII sprites (Buttons/) replace the drawn transport keys; their LEDs are still lit only from `rytmTransportLights`.
         for (key, name) in [(transportPlay, "play"), (transportStop, "stop")] { (key.cell as? HardwareKeyCell)?.art = RytmButtonArt.named(name, legend: true) }
         buildRytmRecordKey(in: view)
-        rytmMonitorLabel.font = octaFont(10); rytmMonitorLabel.textColor = .secondaryLabelColor
+        rytmMonitorLabel.font = panelFont(10); rytmMonitorLabel.textColor = .secondaryLabelColor
         channelGrid.addSubview(rytmMonitorLabel); channelGrid.addSubview(rytmDisplay)
         for page in RytmView.allCases {
-            let key = octaKey(title: page.title, action: #selector(rytmViewClicked(_:)), family: .navigation, light: rytmWhite)
+            let key = panelKey(title: page.title, action: #selector(rytmViewClicked(_:)), family: .navigation, light: rytmWhite)
             key.setButtonType(.momentaryPushIn); key.tag = page.rawValue; key.toolTip = page.help
             view.addSubview(key); rytmViewKeys.append(key)
         }
-        let monitor = octaKey(title: "INPUT MONITOR", action: #selector(rytmInputMonitorClicked), family: .function, light: .systemGreen)
+        let monitor = panelKey(title: "INPUT MONITOR", action: #selector(rytmInputMonitorClicked), family: .function, light: .systemGreen)
         monitor.setButtonType(.momentaryPushIn)
-        let source = octaKey(title: "SRC", action: #selector(rytmSampleSourceClicked), family: .function, light: rytmWhite)
+        let source = panelKey(title: "SRC", action: #selector(rytmSampleSourceClicked), family: .function, light: rytmWhite)
         source.setButtonType(.momentaryPushIn)
         source.toolTip = "Sampler SRC: what the Rytm samples from (inputs L+R, L or R). Selecting it does not make anything audible."
         channelGrid.addSubview(monitor); channelGrid.addSubview(source)
@@ -353,7 +353,7 @@ extension LaneControls {
     }
     /// Messages from the shared Rytm link go to the panel status line and, when it exists, the mixer's.
     func showRytmLinkStatus(_ text: String) {
-        status.stringValue = octaPixelText(text)
+        status.stringValue = panelPixelText(text)
         mixer?.status.stringValue = text
     }
     /// All twelve pads, always (also while the Rytm is unplugged), then Main Out and the inputs as keys (tag = choice index).
@@ -373,7 +373,7 @@ extension LaneControls {
             rytmPairedTracks.forEach { _ in channelGrid.addSubview(RytmPairMark()) }
         }
         for (index, choice) in choices.enumerated() where choice.index < 2 || choice.index > 9 {
-            let option = octaKey(title: choice.name, action: #selector(selectChannels(_:)), family: .navigation, light: rytmWhite)
+            let option = panelKey(title: choice.name, action: #selector(selectChannels(_:)), family: .navigation, light: rytmWhite)
             option.setButtonType(.pushOnPushOff)
             option.tag = index
             channelGrid.addSubview(option); channelButtons.append(option)
@@ -382,9 +382,9 @@ extension LaneControls {
     /// Pad click: flips the track's mute on the Rytm (CC 94 on its MIDI channel), from the state the Rytm reported.
     func toggleRytmMute(_ track: Int) {
         guard rytmPower.phase.playable, let link = rytmLink else { status.stringValue = "RYTM OFFLINE: connect the Rytm by USB to mute tracks."; return }
-        guard link.settingsReady else { status.stringValue = octaPixelText("Waiting for the Rytm's mute state. Nothing was sent."); return }
+        guard link.settingsReady else { status.stringValue = panelPixelText("Waiting for the Rytm's mute state. Nothing was sent."); return }
         let muting = !link.muted[track]
-        status.stringValue = octaPixelText("\(rytmPadName(track)) \(muting ? "muted" : "unmuted")")
+        status.stringValue = panelPixelText("\(rytmPadName(track)) \(muting ? "muted" : "unmuted")")
         link.setMute(track, enabled: muting)
         link.changed?()
     }
@@ -394,7 +394,7 @@ extension LaneControls {
         rytmInputMonitorKey?.state = .off
         guard let link = rytmSettingsLink(for: "INPUT MONITOR") else { return }
         let on = !link.samplerMonitor
-        status.stringValue = octaPixelText("INPUT MONITOR \(on ? "ON" : "OFF") sent. Waiting for the Rytm to confirm…")
+        status.stringValue = panelPixelText("INPUT MONITOR \(on ? "ON" : "OFF") sent. Waiting for the Rytm to confirm…")
         link.setSamplerMonitor(on)
     }
     /// Steps the sampler SRC through inputs L+R → L → R (sampling selection only; never changes what is heard).
@@ -402,21 +402,21 @@ extension LaneControls {
         rytmSourceKey?.state = .off
         guard let link = rytmSettingsLink(for: "SRC") else { return }
         let next: UInt8 = link.samplerSource < 2 ? link.samplerSource + 1 : 0
-        status.stringValue = octaPixelText("Sampler SRC \(rytmSamplerSources[Int(next)]) sent. Waiting for the Rytm to confirm…")
+        status.stringValue = panelPixelText("Sampler SRC \(rytmSamplerSources[Int(next)]) sent. Waiting for the Rytm to confirm…")
         link.setSamplerSource(next)
     }
     /// The link when the Rytm is online, its settings are read and no other sampler write is in flight; otherwise says why.
     private func rytmSettingsLink(for control: String) -> RytmMixerLink? {
-        guard rytmPower.phase.playable, let link = rytmLink else { status.stringValue = octaPixelText("RYTM OFFLINE: connect the Rytm by USB to use \(control)."); return nil }
-        guard link.settingsReady else { status.stringValue = octaPixelText("Waiting for the Rytm's settings. Nothing was sent."); return nil }
-        guard !link.settingsWritePending else { status.stringValue = octaPixelText("Still waiting for the Rytm to confirm the last sampler change."); return nil }
+        guard rytmPower.phase.playable, let link = rytmLink else { status.stringValue = panelPixelText("RYTM OFFLINE: connect the Rytm by USB to use \(control)."); return nil }
+        guard link.settingsReady else { status.stringValue = panelPixelText("Waiting for the Rytm's settings. Nothing was sent."); return nil }
+        guard !link.settingsWritePending else { status.stringValue = panelPixelText("Still waiting for the Rytm to confirm the last sampler change."); return nil }
         return link
     }
     /// AUTO CUE: pad hits route CUE to their voice. CUE itself is locked on either way, so pads stay audible.
     var rytmAutoCue: Bool { startMachine.state == .on }
     func rytmAutoCueChanged() {
         monitorDefaults.set(rytmAutoCue, forKey: "rytmAutoCue")
-        status.stringValue = octaPixelText(rytmAutoCue ? "AUTO CUE ON: pad hits route CUE to their voice." : "AUTO CUE OFF: pads still play; CUE stays on the output you pick.")
+        status.stringValue = panelPixelText(rytmAutoCue ? "AUTO CUE ON: pad hits route CUE to their voice." : "AUTO CUE OFF: pads still play; CUE stays on the output you pick.")
     }
     /// Routes CUE to the track's voice when AUTO CUE is on and it is not already there.
     func autoCueRytm(track: Int) {
@@ -470,7 +470,7 @@ extension LaneControls {
         showRytmSamplerKeys(link)
         rytmKeyboard?.refreshStrip()
         if chromatic { showRytmChromatic { rytmTrackChannel($0.track) == selectedChannel } }
-        else { channelLabel.stringValue = octaPixelText(rytmMuteLegend(globalReady: link.globalReady, settingsReady: link.settingsReady, muteDest: link.muteDest, paramOutput: link.paramOutput)) }
+        else { channelLabel.stringValue = panelPixelText(rytmMuteLegend(globalReady: link.globalReady, settingsReady: link.settingsReady, muteDest: link.muteDest, paramOutput: link.paramOutput)) }
     }
     func showRytmSamplerKeys(_ link: RytmMixerLink) {
         if let key = rytmInputMonitorKey {
@@ -494,7 +494,7 @@ extension LaneControls {
     /// Header (title + PADS / RECORDER / MIXER), then the open view, then the shared machine controls. PADS = pads on the left
     /// in the machine's order and the Monitor column on the right; RECORDER and MIXER take the same place at their own height.
     func layoutRytm() {
-        let m = OctaMetrics.self, r = RytmMetrics.self
+        let m = PanelMetrics.self, r = RytmMetrics.self
         let pads = rytmView == .pads
         let contentTop: CGFloat = pads ? 86 : 66
         let contentHeight: CGFloat
@@ -529,7 +529,7 @@ extension LaneControls {
         rytmSampler?.view.frame = box(0, contentTop + 8, m.width, RytmSamplerMetrics.height)
         if mixer?.isDetached != true { mixer?.view.frame = box(0, contentTop, m.width, RytmMixerMetrics.height) }
         rytmRecorder?.view.frame = box(0, contentTop, m.width, RecorderMetrics.height)
-        channelLabel.font = octaFont(10); channelLabel.textColor = .secondaryLabelColor
+        channelLabel.font = panelFont(10); channelLabel.textColor = .secondaryLabelColor
         // The PLAY | MUTE | CHRO | SCNE | PERF keys take the left of this row; the mute legend keeps the rest.
         let modeKeysWidth = CGFloat(RytmPadMode.allCases.count) * (RytmMacroMetrics.modeKeyWidth + 4) + 8
         channelLabel.frame = box(m.margin + modeKeysWidth, 62, right - m.margin - modeKeysWidth, 18)
@@ -676,7 +676,7 @@ func rytmInPanelSelfTest() -> String {
     // Views fit the 720 pt popover.
     precondition(RytmView.allCases.map(\.title) == ["PADS", "SOUND", "REC", "MIXR", "SDCR"], "five internal Rytm views")
     precondition(RytmSamplerMetrics.height + 74 + 210 < 800, "sampler view stays under 800 pt")
-    for width in [OctaMetrics.width - 2 * OctaMetrics.margin, 1400] {
+    for width in [PanelMetrics.width - 2 * PanelMetrics.margin, 1400] {
         for (count, scale) in [(13, CGFloat(1.25)), (9, CGFloat(1.9))] {
             let frames = RytmMixerMetrics.stripFrames(count: count, width: width, height: 300, lastScale: scale, maxWidth: 96)
             precondition(frames.count == count && frames.first!.minX >= 0 && frames.last!.maxX <= width, "mixer strips fit \(width) pt")
@@ -695,25 +695,25 @@ extension LaneControls: RytmMixerHost {}
 /// APP) with the CUE key first in its row. Same controls and actions as `layoutMachineControls`, which the Octatrack keeps.
 extension LaneControls {
     func layoutRytmMachineControls(below: CGFloat, panelHeight height: CGFloat) -> [NSRect] {
-        let m = OctaMetrics.self
+        let m = PanelMetrics.self
         let right = m.width - m.margin
         func box(_ x: CGFloat, _ top: CGFloat, _ width: CGFloat, _ boxHeight: CGFloat) -> NSRect { panelRect(x, top, width, boxHeight, panelHeight: height) }
         octaBackground.frame = NSRect(x: 0, y: 0, width: m.width, height: height)
         let captions = [("CLOCK", m.margin, 14.0), ("TRANSPORT", right - 312, 14.0), ("MONITOR", m.margin, 112.0), ("APP", right - 210, 112.0)]
         while rytmSectionLabels.count < captions.count {
-            let label = NSTextField(labelWithString: ""); label.font = octaFont(10); label.textColor = .tertiaryLabelColor
+            let label = NSTextField(labelWithString: ""); label.font = panelFont(10); label.textColor = .tertiaryLabelColor
             container?.addSubview(label); rytmSectionLabels.append(label)
         }
         for (label, caption) in zip(rytmSectionLabels, captions) {
             label.stringValue = caption.0; label.frame = box(caption.1, below + caption.2, 120, 14)
         }
         clockToggle.frame = box(m.margin, below + 36, 130, 28)
-        bpmField.font = octaFont(15); bpmLabel.font = octaFont(10)
+        bpmField.font = panelFont(15); bpmLabel.font = panelFont(10)
         bpmField.frame = box(160, below + 36, 56, 26)
         bpmStepper.frame = box(216, below + 35, 19, 28)
         bpmLabel.frame = box(242, below + 40, 40, 18)
         tapTempoKey.frame = box(292, below + 30, 60, 60)
-        transportStatus.font = octaFont(10); transportStatus.textColor = .secondaryLabelColor
+        transportStatus.font = panelFont(10); transportStatus.textColor = .secondaryLabelColor
         transportStatus.frame = box(m.margin, below + 68, 262, 30)
         // Square MKII key sprites, drawn at the slot's height and centred in it (aspect kept).
         for (index, key) in [transportRecord, transportPlay, transportStop].enumerated() {
@@ -721,7 +721,7 @@ extension LaneControls {
         }
         button.frame = box(m.margin, below + 128, 80, 36)
         playbackMark.frame = box(m.margin + 88, below + 135, 28, 22)
-        volumeLabel.font = octaFont(15)
+        volumeLabel.font = panelFont(15)
         volumeLabel.frame = box(m.margin + 126, below + 136, 64, 20)
         volume.frame = box(m.margin + 192, below + 133, 120, 26)
         startMachine.frame = box(m.margin + 324, below + 133, 124, 28)
@@ -736,12 +736,12 @@ extension LaneControls {
             case 0, 1: item.frame = box(right - 210 + CGFloat(index) * 110, below + 128, 100, 36)
             default:
                 (item as? NSTextField)?.alignment = .right; (item as? NSTextField)?.textColor = .secondaryLabelColor
-                (item as? NSTextField)?.font = octaFont(10)
-                (item as? NSTextField).map { $0.stringValue = octaPixelText($0.stringValue) }
+                (item as? NSTextField)?.font = panelFont(10)
+                (item as? NSTextField).map { $0.stringValue = panelPixelText($0.stringValue) }
                 item.frame = box(right - 290, below + 178, 290, 18)
             }
         }
-        status.font = octaFont(10); status.textColor = .secondaryLabelColor
+        status.font = panelFont(10); status.textColor = .secondaryLabelColor
         status.frame = box(m.margin, below + 172, 380, 32)
         let size = NSSize(width: m.width, height: height)
         container?.setFrameSize(size); sizeChanged?(size)

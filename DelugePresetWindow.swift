@@ -299,7 +299,7 @@ final class DelugePresetWindowController: NSWindowController {
         window.appearance = NSAppearance(named: .darkAqua)
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("DelugePresetWindow")
-        let panel = OctaPanelView(frame: NSRect(origin: .zero, size: size))
+        let panel = PanelView(frame: NSRect(origin: .zero, size: size))
         panel.baseColor = delugeCharcoal
         panel.addSubview(editor)
         editor.frame = panel.bounds

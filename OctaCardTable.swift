@@ -53,8 +53,8 @@ func makeOctaCardTable(columns: [(id: String, title: String, width: CGFloat)]) -
     for column in columns {
         let tableColumn = NSTableColumn(identifier: .init(column.id))
         tableColumn.width = column.width
-        tableColumn.headerCell.attributedStringValue = NSAttributedString(string: octaPixelText(column.title),
-            attributes: [.font: octaFont(10), .foregroundColor: NSColor.secondaryLabelColor])
+        tableColumn.headerCell.attributedStringValue = NSAttributedString(string: panelPixelText(column.title),
+            attributes: [.font: panelFont(10), .foregroundColor: NSColor.secondaryLabelColor])
         table.addTableColumn(tableColumn)
     }
     if columns.count == 1 { table.headerView = nil }
@@ -74,8 +74,8 @@ func octaCardCell(_ table: NSTableView, _ text: String, colour: NSColor) -> NSTa
                                      field.centerYAnchor.constraint(equalTo: view.centerYAnchor)])
         return view
     }()
-    cell.textField?.font = octaFont(10); cell.textField?.textColor = colour
-    cell.textField?.stringValue = octaPixelText(text)
+    cell.textField?.font = panelFont(10); cell.textField?.textColor = colour
+    cell.textField?.stringValue = panelPixelText(text)
     return cell
 }
 

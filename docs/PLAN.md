@@ -17,7 +17,7 @@ Run mode: auto
       Measured 2026-12-13 with `scripts/check_split.sh` (typecheck of core + one machine): far over one ~300-line task,
       so split into 1a–1e. Baseline: rytm subset fails only on Octa style helpers; octa/deluge fail on
       MonitorMain.swift (self-tests/renders of all machines) and Monitor.swift `LaneControls` (stores Rytm/Deluge/Octa state).
-  - [ ] 1a. Move the de-facto shared panel look (`octaFont`, `octaPixelText`, `OctaMetrics`, `panelRect`,
+  - [x] 1a. Move the de-facto shared panel look (`octaFont`, `octaPixelText`, `OctaMetrics`, `panelRect`,
         `OctaPanelView`, `OctaCheckCell`, `rytmWhite`, `DelugeLamp`, `OctaRemoteKnob`) into a shared `PanelStyle.swift`.
   - [ ] 1b. MonitorMain.swift: per-machine self-tests and `--render-*` flags register through a `MonitorMachine`
         table in core; each machine file adds its own entry.

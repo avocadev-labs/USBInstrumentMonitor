@@ -66,7 +66,7 @@ final class OctaRemoteKnob: NSView {
             pointer.line(to: NSPoint(x: centre.x + cos(angle) * radius * 0.78, y: centre.y + sin(angle) * radius * 0.78))
             NSColor(white: 0.92, alpha: 1).setStroke(); pointer.lineWidth = 2.5; pointer.lineCapStyle = .round; pointer.stroke()
         }
-        let text = NSAttributedString(string: captionFont == nil ? octaPixelText(caption) : caption, attributes: [.font: captionFont ?? octaFont(10), .foregroundColor: NSColor(white: 0.82, alpha: 1)])
+        let text = NSAttributedString(string: captionFont == nil ? panelPixelText(caption) : caption, attributes: [.font: captionFont ?? panelFont(10), .foregroundColor: NSColor(white: 0.82, alpha: 1)])
         text.draw(at: NSPoint(x: bounds.midX - text.size().width / 2, y: dial.maxY + 4))
     }
 }
@@ -122,7 +122,7 @@ final class OctaRemoteScreen: NSView {
     override var isFlipped: Bool { true }
     private let ink = NSColor(srgbRed: 0.93, green: 0.94, blue: 0.95, alpha: 1)
     private func draw(_ text: String, size: CGFloat, at point: NSPoint, dim: Bool = false) {
-        NSAttributedString(string: octaPixelText(text), attributes: [.font: octaFont(size), .foregroundColor: ink.withAlphaComponent(dim ? 0.45 : 1)])
+        NSAttributedString(string: panelPixelText(text), attributes: [.font: panelFont(size), .foregroundColor: ink.withAlphaComponent(dim ? 0.45 : 1)])
             .draw(at: point)
     }
     override func draw(_ dirtyRect: NSRect) {
@@ -151,7 +151,7 @@ final class OctaRemoteScreen: NSView {
         let footerY = inner.maxY - 14
         // The lamps take the right 84 pt; a longer footer is cut rather than drawn under them.
         var footer = content.footer
-        while footer.count > 1, NSAttributedString(string: octaPixelText(footer), attributes: [.font: octaFont(10)]).size().width > inner.width - 92 {
+        while footer.count > 1, NSAttributedString(string: panelPixelText(footer), attributes: [.font: panelFont(10)]).size().width > inner.width - 92 {
             footer = String(footer.dropLast(2)) + "…"
         }
         draw(footer, size: 10, at: NSPoint(x: inner.minX, y: footerY), dim: true)
