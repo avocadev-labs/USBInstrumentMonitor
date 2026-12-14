@@ -2,7 +2,7 @@ import Foundation
 import XPC
 
 /// A USB device as launchd matches it: the numbers from its USB descriptor.
-struct USBDeviceID: Equatable {
+struct USBDeviceID: Hashable {
     let vendor: Int
     let product: Int
 }
@@ -56,31 +56,42 @@ enum OpenOnConnect {
         DispatchQueue.global(qos: .utility).async { apply(wanted, label: label, file: file) }
     }
 
-    /// Writes or removes the agent file and tells launchd, only when something changed.
+    /// Writes or removes the agent file and tells launchd, only when the file or what launchd has loaded is off.
     private static func apply(_ wanted: [String: Any]?, label: String, file: URL) {
         let current = NSDictionary(contentsOf: file)
-        if let wanted, current?.isEqual(to: wanted) == true { return }
-        if wanted == nil && current == nil { return }
         let domain = "gui/\(getuid())"
-        launchctl(["bootout", "\(domain)/\(label)"])
+        // An unchanged file is not enough: the first bootstrap may have failed, or the job was booted out by hand.
+        let loaded = launchctl(["print", "\(domain)/\(label)"]) == 0
+        let fileIsRight = wanted.map { current?.isEqual(to: $0) == true } ?? false
+        if fileIsRight && loaded { return }
+        if loaded { launchctl(["bootout", "\(domain)/\(label)"]) }
         guard let wanted else { try? FileManager.default.removeItem(at: file); return }
-        guard let data = try? PropertyListSerialization.data(fromPropertyList: wanted, format: .xml, options: 0),
-              (try? data.write(to: file, options: .atomic)) != nil else { return }
+        if !fileIsRight {
+            // A fresh account has no LaunchAgents folder yet.
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            guard let data = try? PropertyListSerialization.data(fromPropertyList: wanted, format: .xml, options: 0),
+                  (try? data.write(to: file, options: .atomic)) != nil else { return }
+        }
         launchctl(["bootstrap", domain, file.path])
     }
 
-    private static func launchctl(_ arguments: [String]) {
+    /// - Returns: launchctl's exit status, or nil when it could not start.
+    @discardableResult
+    private static func launchctl(_ arguments: [String]) -> Int32? {
         run("/bin/launchctl", arguments)
     }
 
-    private static func run(_ tool: String, _ arguments: [String]) {
+    /// - Returns: the tool's exit status, or nil when it could not start.
+    @discardableResult
+    private static func run(_ tool: String, _ arguments: [String]) -> Int32? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
-        guard (try? process.run()) != nil else { return }
+        guard (try? process.run()) != nil else { return nil }
         process.waitUntilExit()
+        return process.terminationStatus
     }
 
     /// Body of a `flag` launch: takes the USB event from launchd, opens the app in the background and exits.
@@ -111,5 +122,14 @@ func openOnConnectSelfTest() -> String {
     precondition(match?["idVendor"] as? Int == 0x1935 && match?["idProduct"] as? Int == 0x0b48, "USB numbers")
     precondition(match?["IOProviderClass"] as? String == "IOUSBHostDevice" && match?["IOMatchLaunchStream"] as? Bool == true,
                  "launchd starts the job on the USB match")
+    let machines = MonitorMachineRegistration.all.filter { !$0.machine.isEmpty }
+    for entry in machines {
+        precondition(!entry.usbDevices.isEmpty, "\(entry.machine) has a USB device to open on")
+        let agent = OpenOnConnect.agentPlist(label: entry.machine, executable: "/x", devices: entry.usbDevices)
+        let matches = (agent["LaunchEvents"] as? [String: [String: Any]])?["com.apple.iokit.matching"]
+        precondition(matches?.count == entry.usbDevices.count, "\(entry.machine): one match per USB device")
+    }
+    let claimed = machines.flatMap(\.usbDevices)
+    precondition(Set(claimed).count == claimed.count, "no USB device is claimed by two machines")
     return "PASS: open on connect: one launch agent per app, started by its machines' USB devices only"
 }
