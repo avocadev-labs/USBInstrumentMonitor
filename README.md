@@ -11,8 +11,10 @@ Since 2026-10-31 it ships as three apps built from one binary by `package_apps.s
 (OCT, bundle `local.monitor.octa`), `/Applications/Rytm.app` (RYTM, bundle `local.monitor.rytm`), both with the Elektron-logo
 icon, and `/Applications/DLG.app` (Deluge, bundle `local.monitor.dlg`, pixel-logo icon). Info.plist `MonitorMachines`
 (`deluge`/`octa`/`rytm`) picks the status items; without it all three show (e.g. running the bare build). The combined
-`Elektron.app` (`local.monitor.elektron`, 2026-10-29 to 10-31) and the older `USB Instrument Monitor.app` are retired; the
-login agent `local.deluge.usbmonitor.login` opens Octatrack, Rytm and DLG.
+`Elektron.app` (`local.monitor.elektron`, 2026-10-29 to 10-31) and the older `USB Instrument Monitor.app` are retired. The
+three apps no longer open at login (Dor, 2026-12-14): the login agent `local.deluge.usbmonitor.login`, which opened Octatrack,
+Rytm and DLG, is switched off and kept as `~/Library/LaunchAgents/local.deluge.usbmonitor.login.plist.disabled`; rename it
+back to `.plist` to restore it.
 
 ## Files
 
