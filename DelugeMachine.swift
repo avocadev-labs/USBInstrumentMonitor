@@ -7,7 +7,7 @@ final class DelugeMachineRegistration: MonitorMachineRegistration {
         MonitorMachineEntry(order: 2, selfTest: delugeMachineSelfTest, commands: [
             MachineCommand(flag: "--render-deluge", argumentCount: 1) { delugeRenderInstrument(to: URL(fileURLWithPath: $0[0])) }
         ], machine: "deluge", makeLane: { DelugeLaneState(lane: $0) }, shortName: "DLG", title: "Deluge",
-           liveHardware: "deluge", logo: { delugeLogoImage() },
+           liveHardware: "deluge", usbDevices: [USBDeviceID(vendor: 0x16d0, product: 0x0ce2)], logo: { delugeLogoImage() },
            styleFooterKeys: { keys in keys.forEach { applyDelugePad($0, fontSize: 12) } })
     }
 }

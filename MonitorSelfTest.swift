@@ -76,4 +76,5 @@ func monitorCoreSelfTest() {
     print("PASS: Tap Tempo: averages the last taps, restarts after 2 s, clamped")
     print(playbackMarkSelfTest())
     print(hardwareKeySelfTest())
+    print(openOnConnectSelfTest())
 }

@@ -13,7 +13,7 @@ final class RytmMachineRegistration: MonitorMachineRegistration {
             MachineCommand(flag: "--rytm-sections-spec", argumentCount: 1) { try? rytmWriteSectionControllerSpec(to: URL(fileURLWithPath: $0[0])) },
             MachineCommand(flag: "--keyboard-reference", argumentCount: 0) { _ in print(rytmKeyboardReferenceMarkdown()) }
         ], machine: "rytm", makeLane: { RytmLaneState(lane: $0) }, shortName: "RYTM", title: "Analog Rytm MKII",
-           liveHardware: "analogRytm",
+           liveHardware: "analogRytm", usbDevices: [USBDeviceID(vendor: 0x1935, product: 0x0b48)],
            willLoad: { _ in SidecarWatch.shared.start() },
            didStart: { rows in
             if CommandLine.arguments.contains("--show-mixer") { rows.first?.openMixer() }

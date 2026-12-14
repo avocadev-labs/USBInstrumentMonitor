@@ -5,7 +5,7 @@ import CoreMIDI
 final class OctaMachineRegistration: MonitorMachineRegistration {
     override class var entry: MonitorMachineEntry {
         MonitorMachineEntry(order: 1, selfTest: octaMachineSelfTest, commands: [], machine: "octa", makeLane: { OctaLaneState(lane: $0) }, shortName: "OCT", title: "Octatrack MKII · octabam",
-           liveHardware: "octatrack",
+           liveHardware: "octatrack", usbDevices: [USBDeviceID(vendor: 0x1935, product: 0x0002)],
            menuItems: { monitor in
             let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(Monitor.openOctaRemote), keyEquivalent: "")
             let card = NSMenuItem(title: "Octatrack Card…", action: #selector(Monitor.openOctaCard), keyEquivalent: "")

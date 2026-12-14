@@ -834,6 +834,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         shown.forEach { $0.0.didLoad?($0.1) }
         cueTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.rows.forEach { $0.keepCueOn() } }
         shown.forEach { $0.0.didStart?($0.1) }
+        OpenOnConnect.register(machines: shown.map(\.0.machine))
         for (index, row) in rows.enumerated() where CommandLine.arguments.contains("--show-\(row.preferred)") {
             guard let anchor = items[index].button else { continue }
             popovers[index].show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)

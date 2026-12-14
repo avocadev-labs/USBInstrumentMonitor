@@ -17,7 +17,7 @@ reference is `README.md` (long: grep it, do not read it whole).
 |---|---|
 | Gate (build + self-test + split check) | `AVOCADO_LIVE_LOADER=<path> scripts/check.sh` (exit 0 = pass; prints PASS count; the variable defaults to ~/github/AvocadoLiveLoader) |
 | Build | `./build.sh 2>&1 \| grep -v deprecat \| tail -n 40` (binary: /private/tmp/DelugeUSBMonitor-mixer) |
-| Self-test | `/private/tmp/DelugeUSBMonitor-mixer --self-test 2>&1 \| tail -n 40` (66 PASS on `untangle-machines`; sends no MIDI) |
+| Self-test | `/private/tmp/DelugeUSBMonitor-mixer --self-test 2>&1 \| tail -n 40` (67 PASS; sends no MIDI) |
 | Sampler export test | `Tests/run_sampler_export_test.sh 2>&1 \| tail -n 40` (needs Octatrack Slicer repo + otcheck; temp folder only) |
 | Install + relaunch | `./package_apps.sh` (writes /Applications; bump `CFBundleVersion` in Info.plist first) |
 | Offscreen renders | `--render-rytm <folder>`, `--render-deluge <folder>` on the built binary |
@@ -30,7 +30,7 @@ reference is `README.md` (long: grep it, do not read it whole).
 ## Where things live
 
 ```
-Monitor*.swift, MIDIClock.swift   app delegate, host abstraction, clock
+Monitor*.swift, MIDIClock.swift   app delegate, host abstraction, clock, open on connect (launch agent per app)
 Octa*.swift                       Octatrack panel, remote, card arranger, sampler
 Rytm*.swift                       Rytm panel, mixer, sound/sampler, recorder, keyboard, perf mode
 Deluge*.swift                     Deluge panel, song/synth/kit
