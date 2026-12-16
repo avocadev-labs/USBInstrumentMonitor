@@ -29,6 +29,8 @@ struct MonitorMachineEntry {
     var title = ""
     /// Hardware key in the Avocado Live Loader catalog (right-click "Max for Live" submenu); nil = none.
     var liveHardware: String?
+    /// The machine's USB devices; plugging one in opens the app (`OpenOnConnect`). Empty = never opened that way.
+    var usbDevices: [USBDeviceID] = []
     /// Own menu-bar logo; nil = the round `MachineBadge` knob.
     var logo: (() -> NSImage)?
     /// Styles the Refresh / Quit keys; nil = the Elektron function key.

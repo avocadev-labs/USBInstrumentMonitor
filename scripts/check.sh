@@ -5,7 +5,7 @@ set -uo pipefail
 root=${0:A:h:h}
 binary=/private/tmp/DelugeUSBMonitor-mixer
 failed=0
-expected_pass=66  # self-tests registered across all machines; fewer = a dropped registration
+expected_pass=68  # self-tests registered across all machines; fewer = a dropped registration
 log=""
 logs=()
 trap 'rm -f "${logs[@]}"' EXIT

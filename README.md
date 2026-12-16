@@ -16,6 +16,14 @@ three apps no longer open at login (Dor, 2026-12-14): the login agent `local.del
 Rytm and DLG, is switched off and kept as `~/Library/LaunchAgents/local.deluge.usbmonitor.login.plist.disabled`; rename it
 back to `.plist` to restore it.
 
+**Open on connect.** Each app opens when its own machine is plugged in (also at login when it is already plugged in), and
+not otherwise. At launch the app writes `~/Library/LaunchAgents/<bundle id>.onconnect.plist` (`MonitorOpenOnConnect.swift`):
+launchd starts the app's binary with `--device-connected` on a USB match, and that process opens the app and exits. The
+USB numbers are each machine's `usbDevices` (`*Machine.swift`): Deluge `16d0:0ce2`, Analog Rytm MKII `1935:0b48`, Octatrack
+`1935:0002`, read from CoreMIDI's remembered devices; a machine that shows other numbers in another USB mode needs them
+added there. The agent follows the app when it is moved. Off for one app: `defaults write <bundle id> openOnConnectOff
+-bool true`, then open the app once. Quitting an app while its machine stays plugged in keeps it closed until the next plug-in.
+
 ## Files
 
 | File | Job |

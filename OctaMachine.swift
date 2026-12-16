@@ -5,7 +5,7 @@ import CoreMIDI
 final class OctaMachineRegistration: MonitorMachineRegistration {
     override class var entry: MonitorMachineEntry {
         MonitorMachineEntry(order: 1, selfTest: octaMachineSelfTest, commands: [], machine: "octa", makeLane: { OctaLaneState(lane: $0) }, shortName: "OCT", title: "Octatrack MKII · octabam",
-           liveHardware: "octatrack",
+           liveHardware: "octatrack", usbDevices: [USBDeviceID(vendor: 0x1935, product: 0x0002)],
            menuItems: { monitor in
             let remote = NSMenuItem(title: "Octatrack Remote…", action: #selector(Monitor.openOctaRemote), keyEquivalent: "")
             let card = NSMenuItem(title: "Octatrack Card…", action: #selector(Monitor.openOctaCard), keyEquivalent: "")
@@ -110,6 +110,7 @@ private func octaMachineSelfTest() {
     print("PASS: Octatrack lights: audio keys green / red / grey, separate MIDI track keys M1–M8 green / yellow / grey")
     print("PASS: Octatrack compact backlit track keys T1–T8: red audio > yellow MIDI > green / grey; Main / Cue audio only")
     print("PASS: octabam MAIN 17–18, stereo, mono, and invalid-pair handling")
+    print(octaSidetrackKeySelfTest())
     print(octaRemoteSelfTest())
     print(octaRemoteSyncSelfTest())
     print(octaCardSelfTest())
