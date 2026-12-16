@@ -110,6 +110,7 @@ private func octaMachineSelfTest() {
     print("PASS: Octatrack lights: audio keys green / red / grey, separate MIDI track keys M1–M8 green / yellow / grey")
     print("PASS: Octatrack compact backlit track keys T1–T8: red audio > yellow MIDI > green / grey; Main / Cue audio only")
     print("PASS: octabam MAIN 17–18, stereo, mono, and invalid-pair handling")
+    print(octaSidetrackKeySelfTest())
     print(octaRemoteSelfTest())
     print(octaRemoteSyncSelfTest())
     print(octaCardSelfTest())

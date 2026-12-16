@@ -235,8 +235,11 @@ extension LaneControls {
         titleLabel.frame = box(m.margin, 16, titleWidth + 4, 22)
         octaSubtitle.frame = box(m.margin, 38, 220, 24)
         for (index, key) in octaTabKeys.enumerated() {
-            key.frame = box(m.width / 2 - CGFloat(octaTabKeys.count) * 43 + 2 + CGFloat(index) * 86, 14, 82, 40)
+            let slot = octaTabSlot(index, of: octaTabKeys.count)
+            key.frame = box(slot.lowerBound, 14, slot.upperBound - slot.lowerBound, 40)
         }
+        octaSidetrackKey?.frame = box(octaSidetrackSlot.lowerBound, 14, octaSidetrackSlot.upperBound - octaSidetrackSlot.lowerBound, 40)
+        octaSidetrackKey?.isEnabled = SidetrackApp.url != nil
         if page == 2, let view = container {
             let sampler = octaSamplerWorkspace(in: view)
             sampler.layout(width: gridWidth)

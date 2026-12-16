@@ -29,6 +29,8 @@ final class OctaLaneState: LaneMachine {
     let octaRightChannelLabel = NSTextField(labelWithString: "")
     /// AUDIO / MIDI / SAMPLER / REMOTE page keys in the Octatrack header (tag = `octaPage`).
     var octaTabKeys: [NSButton] = []
+    /// Opens the SIDETRACK app, at the right of the header on every page.
+    var octaSidetrackKey: NSButton?
     /// Octatrack page: 0 = audio routing, 1 = MIDI tracks, 2 = sampler, 3 = remote; first launch follows the old MIDI-page setting.
     var octaPage = monitorDefaults.object(forKey: "octaPage") as? Int ?? (monitorDefaults.bool(forKey: "octaShowsMIDI") ? 1 : 0) {
         didSet { monitorDefaults.set(octaPage, forKey: "octaPage") }
@@ -111,6 +113,7 @@ extension LaneControls {
     var octaMIDILabel: NSTextField { octaState.octaMIDILabel }
     var octaRightChannelLabel: NSTextField { octaState.octaRightChannelLabel }
     var octaTabKeys: [NSButton] { get { octaState.octaTabKeys } set { octaState.octaTabKeys = newValue } }
+    var octaSidetrackKey: NSButton? { get { octaState.octaSidetrackKey } set { octaState.octaSidetrackKey = newValue } }
     var octaPage: Int { get { octaState.octaPage } set { octaState.octaPage = newValue } }
     var octaSampler: OctaSamplerWorkspace? { get { octaState.octaSampler } set { octaState.octaSampler = newValue } }
     var octaRemote: OctaRemoteSurface? { get { octaState.octaRemote } set { octaState.octaRemote = newValue } }
@@ -133,6 +136,7 @@ extension LaneControls {
         buildOctaMIDIKeys(in: view)
         buildOctaTrackKeys(in: view)
         buildOctaTabs(in: view)
+        buildOctaSidetrackKey(in: view)
     }
     /// Octatrack: follows OctaBAM plug / unplug. Losing it stops the monitor (Auto CUE resumes on return); saved routing stays.
     func octaBAMDevicesChanged() {
