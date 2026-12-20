@@ -812,6 +812,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         return allMachines.filter { wanted.contains($0.2) }
     }
     var popovers: [NSPopover] = []
+    /// Only the Rytm app shows the Midihub mark, so the three apps built from this binary show it once.
+    let midihub = MidihubMenuBarItem()
     var rows: [LaneControls] = []
     func applicationDidFinishLaunching(_ notification: Notification) {
         for (index, spec) in Monitor.bundledMachines.enumerated() {
@@ -859,6 +861,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             items.append(item); popovers.append(popover)
         }
         if items.allSatisfy({ !$0.isVisible }) { showAllItems() }
+        if Monitor.bundledMachines.contains(where: { $0.2 == "rytm" }) { midihub.start() }
         let shown = MonitorMachineRegistration.all.compactMap { entry -> (MonitorMachineEntry, [LaneControls])? in
             let machineRows = rows.filter { $0.preferred == entry.machine }
             return machineRows.isEmpty ? nil : (entry, machineRows)

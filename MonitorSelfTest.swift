@@ -77,4 +77,5 @@ func monitorCoreSelfTest() {
     print(playbackMarkSelfTest())
     print(hardwareKeySelfTest())
     print(openOnConnectSelfTest())
+    print(midihubStatusSelfTest())
 }
