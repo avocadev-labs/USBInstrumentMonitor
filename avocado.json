@@ -5,7 +5,7 @@
   "type": "application",
   "summary": "Menu bar monitors and control panels for the Analog Rytm, Octatrack and Deluge.",
   "bundleIdentifier": "local.monitor.rytm",
-  "repository": "dorefraim-dev/USBInstrumentMonitor",
+  "repository": "avocadev-labs/USBInstrumentMonitor",
   "platforms": [
     "macOS"
   ],
