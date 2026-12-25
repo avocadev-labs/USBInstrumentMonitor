@@ -67,6 +67,8 @@ final class MidihubMenuBarItem: NSObject, NSMenuDelegate {
 
     private func show() {
         let status = item ?? NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // Keeps a Cmd-dragged position across unplug/replug, which recreates the item.
+        status.autosaveName = "MidihubStatus"
         status.button?.image = midihubMark()
         status.button?.imagePosition = .imageOnly
         status.button?.toolTip = "Midihub connected · \(presence.inputs) in / \(presence.outputs) out"
@@ -103,9 +105,11 @@ final class MidihubMenuBarItem: NSObject, NSMenuDelegate {
         open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         open.arguments = ["-a", "Midihub Editor"]
         // Not installed (or renamed): fall back to the Blokas page instead of a silent no-op.
+        // Never wait on the main thread: `open` reports a missing app through its exit status.
+        open.terminationHandler = { [weak self] process in
+            if process.terminationStatus != 0 { DispatchQueue.main.async { self?.openBlokasPage() } }
+        }
         guard (try? open.run()) != nil else { return openBlokasPage() }
-        open.waitUntilExit()
-        if open.terminationStatus != 0 { openBlokasPage() }
     }
 
     private func openBlokasPage() {
