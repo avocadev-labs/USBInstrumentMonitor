@@ -130,7 +130,7 @@ extension OctaCardWindowController: NSMenuItemValidation, NSWindowDelegate, NSSe
         guard let window else { return }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.prompt = "Open"
-        panel.message = "Choose the card or a set folder. Only \(OctaCardPaths.setName) on the mounted card can be edited."
+        panel.message = "Choose the card or a set folder. Only \(OctaCardPaths.currentSetName) on the mounted card can be edited."
         let cardMounted = FileManager.default.fileExists(atPath: OctaCardPaths.cardVolume.path)
         panel.directoryURL = cardMounted ? OctaCardPaths.cardVolume : OctaCardPaths.mirrorRoot
         panel.beginSheetModal(for: window) { [weak self] response in
@@ -139,9 +139,9 @@ extension OctaCardWindowController: NSMenuItemValidation, NSWindowDelegate, NSSe
         }
     }
     private func openSet(_ url: URL) {
-        let nested = url.appendingPathComponent(OctaCardPaths.setName), fileManager = FileManager.default
+        let nested = url.appendingPathComponent(OctaCardPaths.currentSetName), fileManager = FileManager.default
         let root = (fileManager.fileExists(atPath: nested.path) ? nested : url).standardizedFileURL
-        let card = OctaCardPaths.cardVolume.appendingPathComponent(OctaCardPaths.setName).standardizedFileURL
+        let card = OctaCardPaths.cardVolume.appendingPathComponent(OctaCardPaths.currentSetName).standardizedFileURL
         guard fileManager.fileExists(atPath: root.appendingPathComponent("AUDIO").path) else {
             statusLabel.stringValue = panelPixelText("No AUDIO folder in \(root.path)"); return
         }

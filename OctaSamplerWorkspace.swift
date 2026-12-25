@@ -222,7 +222,7 @@ final class OctaSamplerWorkspace: NSObject, NSTableViewDataSource, NSTableViewDe
         cardState = OctaCardState(octaProbeCard())
         cardLamp.color = cardState == .ready ? octaReadyGreen : octaOrange
         cardLamp.lit = cardState != .notMounted
-        cardLamp.title = cardState.label + (cardState == .ready ? " · \(OctaCardPaths.setName)/\(OctaSamplerConfig.cardFolder)" : "")
+        cardLamp.title = cardState.label + (cardState == .ready ? " · \(OctaCardPaths.currentSetName)/\(OctaSamplerConfig.cardFolder)" : "")
         cardLamp.toolTip = cardState.help
         updateChainControls()
     }

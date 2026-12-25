@@ -3,12 +3,54 @@ import Foundation
 /// Where the arranger's paths live; tunables in one place.
 enum OctaCardPaths {
     static let cardVolume = URL(fileURLWithPath: "/Volumes/MICROCTA")
-    static let setName = "SET_DORCULA_MAIN"
-    static let hardware = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Music Production/Hardware")
-    /// Mac mirror kept by octa_send.py; browsed read-only while the card is not mounted.
-    static let mirrorRoot = hardware.appendingPathComponent("Octatrack Backup CARD")
-    static let sendScript = hardware.appendingPathComponent("octa_send.py")
+    static let hardware = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Music Production/Hardware/Octatrack")
+    /// Mac mirror: the same set name under the Projects backup folder; browsed read-only while the card is not mounted.
+    static let mirrorRoot = hardware.appendingPathComponent("Projects")
+    /// The arranger's own files (log, edit backups, removed samples), kept apart from the user's projects.
+    static let arrangerFolderName = "_Octatrack Card"
+    static let sendScript = hardware.appendingPathComponent("Software/octa_send.py")
+    static let lastSetKey = "octaCardLastSet"
     static let audioExtensions: Set<String> = ["wav", "aif", "aiff"]
+
+    /// The set found by the last `discoverSetName()`; read by status labels so they never scan the disk.
+    static var currentSetName: String { cachedSetName ?? discoverSetName() }
+    private static var cachedSetName: String?
+    /// Mount state seen by the last card probe, so a mount or unmount triggers one new discovery.
+    static var lastProbeMounted: Bool?
+
+    /// The set on the mounted card (remembered as last used), else the last used one, else the first set in the mirror.
+    /// Scans the disk: call it once per store or per mount change, then read `currentSetName`.
+    @discardableResult static func discoverSetName() -> String {
+        let remembered = monitorDefaults.string(forKey: lastSetKey)
+        let name: String
+        if let found = octaCardFindSet(in: cardVolume, preferred: remembered) {
+            if found != remembered { monitorDefaults.set(found, forKey: lastSetKey) }
+            name = found
+        } else {
+            name = remembered ?? octaCardFindSet(in: mirrorRoot, preferred: nil) ?? "SET"
+        }
+        cachedSetName = name
+        return name
+    }
+}
+
+/// Finds a set folder at the top of `root`: a folder holding `AUDIO` or a project folder with `project.work`.
+/// Folders starting with `_` or `.` (the arranger's own folder, system folders) are never sets.
+/// - Parameter root: the card volume or a backup folder.
+/// - Parameter preferred: the name to pick when several sets exist (the last used one).
+/// - Returns: the set name; `preferred` if it is among them, else the first alphabetically; nil when there is none.
+func octaCardFindSet(in root: URL, preferred: String?) -> String? {
+    let fileManager = FileManager.default
+    func isFolder(_ url: URL) -> Bool { var dir: ObjCBool = false; return fileManager.fileExists(atPath: url.path, isDirectory: &dir) && dir.boolValue }
+    func isSet(_ url: URL) -> Bool {
+        if isFolder(url.appendingPathComponent("AUDIO")) { return true }
+        let children = (try? fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+        return children.contains { fileManager.fileExists(atPath: $0.appendingPathComponent("project.work").path) }
+    }
+    let entries = (try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+    let sets = entries.filter { !$0.lastPathComponent.hasPrefix("_") && !$0.lastPathComponent.hasPrefix(".") && isFolder($0) && isSet($0) }.map(\.lastPathComponent).sorted()
+    if let preferred, sets.contains(preferred) { return preferred }
+    return sets.first
 }
 
 /// A sample on the card (or the mirror).
@@ -34,27 +76,32 @@ struct OctaCardScan {
 }
 
 /// File operations on the Octatrack card's set folder. Every change is applied to the card first, then mirrored to the Mac
-/// backup, logged to `_card_arranger_log.csv`, and project files whose slots point at a moved sample are rewritten after a backup.
+/// backup, logged to `_Octatrack Card/_card_arranger_log.csv`, and project files whose slots point at a moved sample are rewritten after a backup.
 final class OctaCardStore {
     private let fileManager = FileManager.default
     /// The set being shown: on the card when mounted, else the Mac mirror.
     let setRoot: URL
     let mirrorSet: URL
     let isCard: Bool
+    /// The set's folder name, resolved once when the store is made (a mount change rebuilds the store).
+    let setName: String
 
     /// - Parameter preferCard: false only for tests and the offline render.
     init(preferCard: Bool = true) {
-        let card = OctaCardPaths.cardVolume.appendingPathComponent(OctaCardPaths.setName)
-        mirrorSet = OctaCardPaths.mirrorRoot.appendingPathComponent(OctaCardPaths.setName)
+        setName = OctaCardPaths.discoverSetName()
+        let card = OctaCardPaths.cardVolume.appendingPathComponent(setName)
+        mirrorSet = OctaCardPaths.mirrorRoot.appendingPathComponent(setName)
         isCard = preferCard && fileManager.fileExists(atPath: card.path)
         setRoot = isCard ? card : mirrorSet
     }
     /// Explicit roots, for checks against a copy of the card.
     init(setRoot: URL, mirrorSet: URL, isCard: Bool) {
-        self.setRoot = setRoot; self.mirrorSet = mirrorSet; self.isCard = isCard
+        self.setRoot = setRoot; self.mirrorSet = mirrorSet; self.isCard = isCard; setName = setRoot.lastPathComponent
     }
-    /// Holds the mirror set, the arranger log, edit backups and removed samples.
-    private var mirrorRoot: URL { mirrorSet.deletingLastPathComponent() }
+    /// Holds the arranger log, edit backups and removed samples, next to the mirror set but out of the projects list.
+    private var arrangerRoot: URL { mirrorSet.deletingLastPathComponent().appendingPathComponent(OctaCardPaths.arrangerFolderName) }
+    /// The mirror is only written when its set folder already exists; it is never started from a partial copy.
+    private var mirrorExists: Bool { var dir: ObjCBool = false; return fileManager.fileExists(atPath: mirrorSet.path, isDirectory: &dir) && dir.boolValue }
 
     // MARK: Reading
 
@@ -161,13 +208,13 @@ final class OctaCardStore {
         log("move", sample.path, newPath, slots: slots)
         return "\(sample.name) → \(newPath)" + (slots > 0 ? " · \(slots) project slot(s) repointed" : "")
     }
-    /// Deletes a sample and its `.ot` from the card; the mirror copy moves to `_removed from card <date>`.
+    /// Deletes a sample and its `.ot` from the card; the mirror copy moves to `_Octatrack Card/_removed from card <date>`.
     /// Refuses while any project slot loads it.
     func delete(_ sample: OctaCardSample) throws -> String {
         guard isCard else { throw Failure.readOnly }
         guard sample.usedBy.isEmpty else { throw Failure.inUse(sample.usedBy) }
         let otPath = (sample.path as NSString).deletingPathExtension + ".ot"
-        let removed = mirrorRoot.appendingPathComponent("_removed from card \(Self.day())/\(sample.folder)")
+        let removed = arrangerRoot.appendingPathComponent("_removed from card \(Self.day())/\(sample.folder)")
         try fileManager.createDirectory(at: removed, withIntermediateDirectories: true)
         for path in [sample.path, otPath] {
             let url = setRoot.appendingPathComponent(path)
@@ -178,7 +225,7 @@ final class OctaCardStore {
             if fileManager.fileExists(atPath: url.path) { try fileManager.removeItem(at: url) }
         }
         log("delete", sample.path, "", slots: 0)
-        return "Deleted \(sample.name) from the card (Mac copy in _removed from card \(Self.day()))."
+        return "Deleted \(sample.name) from the card (Mac copy in \(OctaCardPaths.arrangerFolderName)/_removed from card \(Self.day()))."
     }
     /// Creates a folder under AUDIO on the card and the mirror.
     func makeFolder(named name: String, in parent: String) throws -> String {
@@ -186,7 +233,9 @@ final class OctaCardStore {
         guard octaValidName(name) else { throw Failure.invalidName(name) }
         let path = parent + "/" + name
         guard !fileManager.fileExists(atPath: setRoot.appendingPathComponent(path).path) else { throw Failure.exists(name) }
-        for root in [setRoot, mirrorSet] { try fileManager.createDirectory(at: root.appendingPathComponent(path), withIntermediateDirectories: true) }
+        for root in mirrorExists ? [setRoot, mirrorSet] : [setRoot] {
+            try fileManager.createDirectory(at: root.appendingPathComponent(path), withIntermediateDirectories: true)
+        }
         cleanSidecars(in: setRoot.appendingPathComponent(parent))
         log("mkdir", "", path, slots: 0)
         return "New folder \(path)"
@@ -239,6 +288,8 @@ final class OctaCardStore {
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
         process.arguments = [OctaCardPaths.sendScript.path] + urls.map(\.path)
+        // The script builds its card and mirror paths from OCTA_SET, so it writes to the set shown here.
+        process.environment = ProcessInfo.processInfo.environment.merging(["OCTA_SET": setName]) { _, new in new }
         process.standardOutput = pipe; process.standardError = pipe
         try process.run()
         let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
@@ -270,9 +321,11 @@ final class OctaCardStore {
             copied.forEach { try? fileManager.removeItem(at: $0) }
             throw error
         }
-        let mirror = mirrorSet.appendingPathComponent(folder)
-        try? fileManager.createDirectory(at: mirror, withIntermediateDirectories: true)
-        for file in files { try? fileManager.copyItem(at: file, to: mirror.appendingPathComponent(file.lastPathComponent)) }
+        if mirrorExists {
+            let mirror = mirrorSet.appendingPathComponent(folder)
+            try? fileManager.createDirectory(at: mirror, withIntermediateDirectories: true)
+            for file in files { try? fileManager.copyItem(at: file, to: mirror.appendingPathComponent(file.lastPathComponent)) }
+        }
         cleanSidecars(in: destination)
         log("send chain", files.map(\.lastPathComponent).joined(separator: "|"), folder, slots: 0)
     }
@@ -285,7 +338,7 @@ final class OctaCardStore {
     /// - Returns: the number of slots repointed on the card.
     private func repoint(from old: String, to new: String) throws -> Int {
         var total = 0
-        let backup = mirrorRoot.appendingPathComponent("_card_arranger_backups/\(Self.stamp())")
+        let backup = arrangerRoot.appendingPathComponent("_card_arranger_backups/\(Self.stamp())")
         for project in projectNames() {
             let storedOld = octaProjectRelativePath(sample: old, project: project), storedNew = octaProjectRelativePath(sample: new, project: project)
             for root in [setRoot, mirrorSet] {
@@ -324,7 +377,8 @@ final class OctaCardStore {
         names.filter { $0.hasPrefix("._") }.forEach { try? fileManager.removeItem(at: folder.appendingPathComponent($0)) }
     }
     private func log(_ action: String, _ from: String, _ to: String, slots: Int) {
-        let url = mirrorRoot.appendingPathComponent("_card_arranger_log.csv")
+        try? fileManager.createDirectory(at: arrangerRoot, withIntermediateDirectories: true)
+        let url = arrangerRoot.appendingPathComponent("_card_arranger_log.csv")
         let quote = { (field: String) in "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
         let line = [ISO8601DateFormatter().string(from: Date()), action, from, to, String(slots)].map(quote).joined(separator: ",") + "\n"
         if let handle = try? FileHandle(forWritingTo: url) { handle.seekToEndOfFile(); handle.write(Data(line.utf8)); try? handle.close() }
