@@ -3,12 +3,41 @@ import Foundation
 /// Where the arranger's paths live; tunables in one place.
 enum OctaCardPaths {
     static let cardVolume = URL(fileURLWithPath: "/Volumes/MICROCTA")
-    static let setName = "SET_DORCULA_MAIN"
-    static let hardware = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Music Production/Hardware")
-    /// Mac mirror kept by octa_send.py; browsed read-only while the card is not mounted.
-    static let mirrorRoot = hardware.appendingPathComponent("Octatrack Backup CARD")
-    static let sendScript = hardware.appendingPathComponent("octa_send.py")
+    static let hardware = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Music Production/Hardware/Octatrack")
+    /// Mac mirror: the same set name under the Projects backup folder; browsed read-only while the card is not mounted.
+    static let mirrorRoot = hardware.appendingPathComponent("Projects")
+    static let sendScript = hardware.appendingPathComponent("Software/octa_send.py")
+    static let lastSetKey = "octaCardLastSet"
     static let audioExtensions: Set<String> = ["wav", "aif", "aiff"]
+
+    /// The set on the mounted card (remembered as last used), else the last used one, else the first set in the mirror.
+    /// Discovered on each read because the card can be swapped while the app runs.
+    static var setName: String {
+        let remembered = monitorDefaults.string(forKey: lastSetKey)
+        if let found = octaCardFindSet(in: cardVolume, preferred: remembered) {
+            if found != remembered { monitorDefaults.set(found, forKey: lastSetKey) }
+            return found
+        }
+        return remembered ?? octaCardFindSet(in: mirrorRoot, preferred: nil) ?? "SET"
+    }
+}
+
+/// Finds a set folder at the top of `root`: a folder holding `AUDIO` or a project folder with `project.work`.
+/// - Parameter root: the card volume or a backup folder.
+/// - Parameter preferred: the name to pick when several sets exist (the last used one).
+/// - Returns: the set name; `preferred` if it is among them, else the first alphabetically; nil when there is none.
+func octaCardFindSet(in root: URL, preferred: String?) -> String? {
+    let fileManager = FileManager.default
+    func isFolder(_ url: URL) -> Bool { var dir: ObjCBool = false; return fileManager.fileExists(atPath: url.path, isDirectory: &dir) && dir.boolValue }
+    func isSet(_ url: URL) -> Bool {
+        if isFolder(url.appendingPathComponent("AUDIO")) { return true }
+        let children = (try? fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+        return children.contains { fileManager.fileExists(atPath: $0.appendingPathComponent("project.work").path) }
+    }
+    let entries = (try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+    let sets = entries.filter { isFolder($0) && isSet($0) }.map(\.lastPathComponent).sorted()
+    if let preferred, sets.contains(preferred) { return preferred }
+    return sets.first
 }
 
 /// A sample on the card (or the mirror).

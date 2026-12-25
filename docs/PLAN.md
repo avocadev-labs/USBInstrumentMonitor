@@ -1,3 +1,40 @@
+# Plan: Octatrack Card explorer (2026-12-25)
+
+Goal: grow the existing Octatrack Card window (OctaCardWindow*) into a semantic explorer of the card:
+Sets, Projects, Banks, Patterns, Parts, Kits, Tracks, Scenes and Samples, with two-way references,
+while keeping today's folder/sample view, keys, mount watcher, Mac mirror, undo and file operations.
+No new window, tab or parser. Approved mock-up: https://claude.ai/artifact/11w653yXTxZ649RkGohXsc
+
+Decisions (2026-12-25):
+- One window: OctaCardWindowController stays the only card window; the folder list becomes a structure tree
+  with a "Files (raw folders)" node that keeps the current view.
+- One parser: ot-project-merger (avocadev-labs/ot-project-merger, Rust, AGPL) gets an `explore` command that
+  prints the object graph as JSON; the app runs it. No Swift Bank/Part parser.
+- Firmware on the unit: OT-140C-otmin-scenes-usb-in4-KITS-SIDETRACK-SV4 (confirmed by the user). Kits live in
+  `otmka.kits`/`otmkb.kits` (16 per project); SIDETRACK marks sit in Part bytes at file offset 69 + 30 x track.
+- Read-only first. Every later edit: verified backup, dry run, explicit approval, merger validator, rollback.
+  Never write while the Octatrack uses the card (CARD MODE only, card mounted in USB DISK MODE).
+
+Run mode: auto
+
+## Tasks
+- [x] 1. Fix the empty CARD: find the set on the card instead of the hard-coded `SET_DORCULA_MAIN`
+      (OctaCardStore.swift:6, OctaSamplerAudio.swift:89, OctaCardCommands.swift:133-144); point the Mac mirror
+      at the real backup folder (~/Music/Music Production/Hardware/Octatrack/Projects/...) and the send script
+      at Octatrack/Software/octa_send.py. Bug fix, no visible design change.
+- [ ] 2. ot-project-merger: `explore <set>` prints sets, projects, banks, patterns (trigs, BPM, Part/Kit),
+      parts, kits, tracks, sample slots and every reference as JSON, with a field-status tag per field
+      (supported / partial / unknown, raw bytes kept). Separate repo; its own gate and review.
+- [ ] 3. Card window: structure tree + pattern grid (16 x 16, coloured by shared Part/Kit) from the `explore`
+      JSON; breadcrumbs; the Files node keeps today's view. Read-only.
+- [ ] 4. Inspector: fields with status tags, owned vs shared, "used by" references both ways, search.
+- [ ] 5. Make Unique and other edits as dry-run previews only (no writes), within the 16-Kit capacity.
+- [ ] 6. Validated edits: backup, approval, write, merger verify, rollback. Needs its own design check first.
+
+Later: the Octa* files move to avocadev-labs/OctatrackMonitor (task 4 of the split plan below).
+
+---
+
 # Plan: split into three apps in Avocado Sync (2026-12-13)
 
 Goal: Rytm, Octatrack and DLG each become their own repo, own `avocado.json`, own release and version,
