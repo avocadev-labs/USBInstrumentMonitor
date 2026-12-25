@@ -132,7 +132,7 @@ final class OctaCardWindowController: NSWindowController {
         folderTable.selectRowIndexes([folders.firstIndex(of: selectedFolder) ?? 0], byExtendingSelection: false)
         let wrong = result.samples.filter { OctaCompatibility.of($0.info) != .ready }.count
         sourceLabel.stringValue = panelPixelText(store.isCard
-            ? "MICROCTA / \(OctaCardPaths.setName) · \(result.samples.count) samples · \(wrong) not 44.1k/16-24 bit · \(result.projects.count) projects · \(result.missing.count) missing slot samples"
+            ? "MICROCTA / \(store.setName) · \(result.samples.count) samples · \(wrong) not 44.1k/16-24 bit · \(result.projects.count) projects · \(result.missing.count) missing slot samples"
             : customSetRoot.map { "\($0.path) · read-only · ⌘O to pick the card again" }
                 ?? "CARD NOT MOUNTED · Mac mirror, read-only · USB DISK MODE on the Octatrack to edit")
         editKeys.forEach { $0.isEnabled = store.isCard }

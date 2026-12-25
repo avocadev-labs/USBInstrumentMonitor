@@ -265,7 +265,7 @@ enum OctaCardState: Equatable {
     var label: String {
         switch self {
         case .notMounted: return "CARD NOT MOUNTED"
-        case .noSet: return "CARD: NO \(OctaCardPaths.setName)"
+        case .noSet: return "CARD: NO \(OctaCardPaths.currentSetName)"
         case .noAccess: return "CARD: NO ACCESS"
         case .readOnly: return "CARD READ-ONLY"
         case .ready: return "CARD READY"
@@ -274,10 +274,10 @@ enum OctaCardState: Equatable {
     var help: String {
         switch self {
         case .notMounted: return "Put the Octatrack in USB DISK MODE to send. Export saves locally."
-        case .noSet: return "\(OctaCardPaths.cardVolume.lastPathComponent) is mounted but \(OctaCardPaths.setName)/AUDIO is missing."
+        case .noSet: return "\(OctaCardPaths.cardVolume.lastPathComponent) is mounted but \(OctaCardPaths.currentSetName)/AUDIO is missing."
         case .noAccess: return "macOS refused to list the card. Allow Removable Volumes for Elektron in Privacy & Security."
         case .readOnly: return "The card is mounted read-only (lock switch or file system)."
-        case .ready: return "Sends to \(OctaCardPaths.cardVolume.lastPathComponent)/\(OctaCardPaths.setName)/\(OctaSamplerConfig.cardFolder)."
+        case .ready: return "Sends to \(OctaCardPaths.cardVolume.lastPathComponent)/\(OctaCardPaths.currentSetName)/\(OctaSamplerConfig.cardFolder)."
         }
     }
     init(_ probe: OctaCardProbe) {

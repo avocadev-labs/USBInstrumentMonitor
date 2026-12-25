@@ -86,10 +86,12 @@ final class OctaAuditioner: NSObject, AVAudioPlayerDelegate {
 /// Probes the card the arranger uses (`OctaCardPaths`): mounted as a volume, set present, listable, writable.
 func octaProbeCard() -> OctaCardProbe {
     let fileManager = FileManager.default, volume = OctaCardPaths.cardVolume
-    let audio = volume.appendingPathComponent(OctaCardPaths.setName).appendingPathComponent("AUDIO")
     var probe = OctaCardProbe()
     let values = try? volume.resourceValues(forKeys: [.isVolumeKey, .volumeIsReadOnlyKey])
     probe.mounted = values?.isVolume == true
+    // Runs every few seconds: look for the set again only when the card comes or goes.
+    if OctaCardPaths.lastProbeMounted != probe.mounted { OctaCardPaths.lastProbeMounted = probe.mounted; OctaCardPaths.discoverSetName() }
+    let audio = volume.appendingPathComponent(OctaCardPaths.currentSetName).appendingPathComponent("AUDIO")
     guard probe.mounted else { return probe }
     var isFolder: ObjCBool = false
     probe.setFound = fileManager.fileExists(atPath: audio.path, isDirectory: &isFolder) && isFolder.boolValue

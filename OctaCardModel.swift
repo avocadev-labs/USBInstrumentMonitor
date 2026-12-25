@@ -145,12 +145,13 @@ func octaCardSelfTest() -> String {
     let temp = FileManager.default.temporaryDirectory.appendingPathComponent("octa-set-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: temp) }
     precondition(octaCardFindSet(in: temp, preferred: nil) == nil, "no card, no set")
-    for folder in ["ZED/AUDIO", "LIVE/LIVE MASTER", "NOTASET"] {
+    for folder in ["ZED/AUDIO", "LIVE/LIVE MASTER", "NOTASET", "_x/AUDIO"] {
         try? FileManager.default.createDirectory(at: temp.appendingPathComponent(folder), withIntermediateDirectories: true)
     }
     FileManager.default.createFile(atPath: temp.appendingPathComponent("LIVE/LIVE MASTER/project.work").path, contents: Data())
     FileManager.default.createFile(atPath: temp.appendingPathComponent("MODWERK0.SET").path, contents: Data())
     precondition(octaCardFindSet(in: temp, preferred: nil) == "LIVE" && octaCardFindSet(in: temp, preferred: "ZED") == "ZED", "set discovery")
     precondition(octaCardFindSet(in: temp, preferred: "GONE") == "LIVE" && octaCardFindSet(in: temp, preferred: "NOTASET") == "LIVE", "set discovery fallback")
+    precondition(octaCardFindSet(in: temp, preferred: "_x") == "LIVE", "arranger folder is never a set")
     return "PASS: Octatrack card: WAV/AIFF headers, 44.1k/16-24 bit check, BPM names, FAT-safe names, project slot paths rewritten in place, set found on the card"
 }
