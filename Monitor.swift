@@ -897,13 +897,18 @@ final class Monitor: NSObject, NSApplicationDelegate {
             row.playbackMark.image = image
             row.playbackMark.toolTip = row.lane == nil ? "Click to listen" : "Click to stop"
             let badgeNote = badge?.note.map { " · \($0)" } ?? ""
-            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(row.lane == nil ? "logo to listen" : "logo to stop"); right-click or ⌥-click for channels\(badgeNote)"
+            let leftClick = MonitorMachineRegistration.entry(for: row.preferred)?.primaryClick == nil
+                ? (row.lane == nil ? "logo to listen" : "logo to stop") : "click for Remote"
+            items[index].button?.toolTip = "\(row.preferred.uppercased()): \(leftClick); right-click for menu, ⌥-click for channels\(badgeNote)"
         }
     }
     @objc func showControls(_ sender: NSStatusBarButton) {
         let index = sender.tag
         if NSApp.currentEvent?.type == .rightMouseUp { showItemMenu(index: index, from: sender); return }
         let settingsClick = NSApp.currentEvent?.modifierFlags.contains(.option) == true
+        if !settingsClick, let primary = MonitorMachineRegistration.entry(for: rows[index].preferred)?.primaryClick {
+            primary(self); return
+        }
         let hitLogo: Bool
         if let event = NSApp.currentEvent, let cell = sender.cell {
             let point = sender.convert(event.locationInWindow, from: nil)

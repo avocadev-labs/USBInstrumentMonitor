@@ -12,6 +12,7 @@ final class OctaMachineRegistration: MonitorMachineRegistration {
             for item in [remote, card] { item.target = monitor }
             return [remote, card]
         },
+           primaryClick: { $0.openOctaRemote() },
            didLoad: { rows in OctaBAMDetector.observe { rows.forEach { $0.octaBAMDevicesChanged() } } })
     }
 }
@@ -110,6 +111,9 @@ private func octaMachineSelfTest() {
     print("PASS: Octatrack lights: audio keys green / red / grey, separate MIDI track keys M1–M8 green / yellow / grey")
     print("PASS: Octatrack compact backlit track keys T1–T8: red audio > yellow MIDI > green / grey; Main / Cue audio only")
     print("PASS: octabam MAIN 17–18, stereo, mono, and invalid-pair handling")
+    precondition(MonitorMachineRegistration.entry(for: "octa")?.primaryClick != nil, "OT left-click opens Remote")
+    precondition(["rytm", "deluge"].allSatisfy { MonitorMachineRegistration.entry(for: $0)?.primaryClick == nil }, "other logos keep listen/stop")
+    print("PASS: Octatrack left-click always opens the REMOTE panel; Card only from the menu or Remote")
     print(octaSidetrackKeySelfTest())
     print(octaRemoteSelfTest())
     print(octaRemoteSyncSelfTest())
@@ -121,13 +125,17 @@ private func octaMachineSelfTest() {
 
 /// The Octatrack's right-click menu actions on the shared app delegate.
 extension Monitor {
-    /// Right-click "Octatrack Remote…": opens the Octatrack panel on its REMOTE tab.
+    /// Left-click on the OT logo and right-click "Octatrack Remote…": always the panel's REMOTE tab, never the last-used
+    /// page or the Card window. An open panel is switched and focused, not closed or opened twice.
     @objc func openOctaRemote() {
         guard let index = rows.firstIndex(where: { $0.preferred == "octa" }) else { return }
         rows[index].octaPage = 3
         rows[index].layoutOcta()
         items[index].isVisible = true
-        showPopover(index)
+        if !popovers[index].isShown { showPopover(index) }
+        NSApp.activate(ignoringOtherApps: true)
+        // Activation can raise an open Card window; the REMOTE panel takes the keyboard instead.
+        popovers[index].contentViewController?.view.window?.makeKeyAndOrderFront(nil)
     }
     @objc func openOctaCard() { showOctaCard() }
 }

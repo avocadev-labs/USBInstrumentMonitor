@@ -37,6 +37,8 @@ struct MonitorMachineEntry {
     var styleFooterKeys: (([NSButton]) -> Void)?
     /// Extra right-click menu items; their target is the `Monitor` passed in.
     var menuItems: ((Monitor) -> [NSMenuItem])?
+    /// Plain left-click on the menu-bar logo; nil = listen/stop, or the channels panel when unplugged.
+    var primaryClick: ((Monitor) -> Void)?
     /// Launch hooks with this machine's panels: before the first device reload, after it, and once the app is running.
     var willLoad: (([LaneControls]) -> Void)?
     var didLoad: (([LaneControls]) -> Void)?
