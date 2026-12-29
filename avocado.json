@@ -32,11 +32,6 @@
       "kind": "app",
       "path": "DLG.app",
       "destination": "/Applications"
-    },
-    {
-      "kind": "app",
-      "path": "DLG Standalone.app",
-      "destination": "/Applications"
     }
   ],
   "sync": [
@@ -51,8 +46,7 @@
     "products": [
       "build/Rytm.app",
       "build/Octatrack.app",
-      "build/DLG.app",
-      "build/DLG Standalone.app"
+      "build/DLG.app"
     ]
   }
 }
