@@ -793,7 +793,17 @@ func abletonLiveIsRunning() -> Bool {
 /// Machines whose CUE is locked on (reopened within 2 s after any dropout or reconnect).
 let cueAlwaysOnMachines: Set<String> = ["rytm"]
 
-final class Monitor: NSObject, NSApplicationDelegate {
+/// Whether a logo click's own mouse-down just closed the panel: a transient popover closes on mouse-down, the logo acts on
+/// mouse-up, so without this check the same click would open it again.
+/// - Parameter closedAt: system uptime when the panel last began closing; nil = never.
+/// - Parameter now: system uptime of the mouse-up.
+/// - Returns: true when the click should leave the panel closed.
+func clickJustClosedPanel(closedAt: TimeInterval?, now: TimeInterval) -> Bool {
+    let longestClick: TimeInterval = 0.5
+    return closedAt.map { now - $0 < longestClick } ?? false
+}
+
+final class Monitor: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     var animationTimer: Timer?
     var cueTimer: Timer?
     var idleImages: [NSImage] = []
@@ -812,6 +822,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         return allMachines.filter { wanted.contains($0.2) }
     }
     var popovers: [NSPopover] = []
+    /// System uptime when each panel last began closing, by popover.
+    private var panelClosedAt: [ObjectIdentifier: TimeInterval] = [:]
     /// Only the Rytm app shows the Midihub mark, so the three apps built from this binary show it once.
     let midihub = MidihubMenuBarItem()
     var rows: [LaneControls] = []
@@ -856,6 +868,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             popover.contentViewController = controller
             popover.contentSize = controller.view.frame.size
             popover.behavior = .transient
+            popover.delegate = self
             row.sizeChanged = { [weak popover] size in popover?.contentSize = size }
             idleImages.append(brandImage(machine: spec.2))
             items.append(item); popovers.append(popover)
@@ -900,8 +913,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
             row.playbackMark.image = image
             row.playbackMark.toolTip = row.lane == nil ? "Click to listen" : "Click to stop"
             let badgeNote = badge?.note.map { " · \($0)" } ?? ""
-            let leftClick = MonitorMachineRegistration.entry(for: row.preferred)?.primaryClick == nil
-                ? (row.lane == nil ? "logo to listen" : "logo to stop") : "click for Remote"
+            let leftClick = MonitorMachineRegistration.entry(for: row.preferred)?.primaryClick?.hint
+                ?? (row.lane == nil ? "logo to listen" : "logo to stop")
             items[index].button?.toolTip = "\(row.preferred.uppercased()): \(leftClick); right-click for menu, ⌥-click for channels\(badgeNote)"
         }
     }
@@ -910,7 +923,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         if NSApp.currentEvent?.type == .rightMouseUp { showItemMenu(index: index, from: sender); return }
         let settingsClick = NSApp.currentEvent?.modifierFlags.contains(.option) == true
         if !settingsClick, let primary = MonitorMachineRegistration.entry(for: rows[index].preferred)?.primaryClick {
-            primary(self); return
+            primary.run(self); return
         }
         let hitLogo: Bool
         if let event = NSApp.currentEvent, let cell = sender.cell {
@@ -981,8 +994,25 @@ final class Monitor: NSObject, NSApplicationDelegate {
     /// Posted by the TotalMix Hotkey agent (Shift+Space+R/O/D); `object` is the machine id, e.g. "rytm".
     static let togglePanelNotification = Notification.Name("local.monitor.togglePanel")
     @objc func panelRequested(_ notification: Notification) {
-        guard let machine = notification.object as? String,
-              let index = rows.firstIndex(where: { $0.preferred == machine }) else { return }
+        guard let machine = notification.object as? String else { return }
+        togglePanel(machine: machine)
+    }
+    func popoverWillClose(_ notification: Notification) {
+        guard let popover = notification.object as? NSPopover else { return }
+        panelClosedAt[ObjectIdentifier(popover)] = ProcessInfo.processInfo.systemUptime
+    }
+    /// Left-click on a logo: `togglePanel`, except when this click's mouse-down already closed the panel.
+    /// - Parameter machine: the `MonitorMachines` key, e.g. "rytm".
+    func logoClicked(machine: String) {
+        guard let index = rows.firstIndex(where: { $0.preferred == machine }) else { return }
+        let closedAt = panelClosedAt[ObjectIdentifier(popovers[index])]
+        if clickJustClosedPanel(closedAt: closedAt, now: ProcessInfo.processInfo.systemUptime) { return }
+        togglePanel(machine: machine)
+    }
+    /// Opens a machine's panel under its menu-bar logo, or closes it when it is already open.
+    /// - Parameter machine: the `MonitorMachines` key, e.g. "rytm"; ignored when this app does not show it.
+    func togglePanel(machine: String) {
+        guard let index = rows.firstIndex(where: { $0.preferred == machine }) else { return }
         if popovers[index].isShown { popovers[index].performClose(nil); return }
         items[index].isVisible = true
         showPopover(index)

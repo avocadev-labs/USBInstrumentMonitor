@@ -14,6 +14,8 @@ final class RytmMachineRegistration: MonitorMachineRegistration {
             MachineCommand(flag: "--keyboard-reference", argumentCount: 0) { _ in print(rytmKeyboardReferenceMarkdown()) }
         ], machine: "rytm", makeLane: { RytmLaneState(lane: $0) }, shortName: "RYTM", title: "Analog Rytm MKII",
            liveHardware: "analogRytm", usbDevices: [USBDeviceID(vendor: 0x1935, product: 0x0b48)],
+           // CUE is locked on, so listen/stop on the logo would do nothing: the click opens the panel instead.
+           primaryClick: PrimaryClick(hint: "click to open or close the panel") { $0.logoClicked(machine: "rytm") },
            willLoad: { _ in SidecarWatch.shared.start() },
            didStart: { rows in
             if CommandLine.arguments.contains("--show-mixer") { rows.first?.openMixer() }
@@ -74,6 +76,11 @@ private func rytmMachineSelfTest() {
     print("PASS: Rytm audition gate: press/release like the hardware pad, fast re-hits not cut, notes only (no Start / Continue / Clock)")
     precondition(rytmMuteLegend(globalReady: false, settingsReady: false, muteDest: 255, paramOutput: 255) == "Tracks")
     precondition(cueAlwaysOnMachines == ["rytm"], "only the Rytm has CUE locked on")
+    precondition(cueAlwaysOnMachines.allSatisfy { MonitorMachineRegistration.entry(for: $0)?.primaryClick != nil },
+                 "a logo whose CUE is locked on must open something: listen/stop is ignored there")
+    precondition(!clickJustClosedPanel(closedAt: nil, now: 10) && !clickJustClosedPanel(closedAt: 5, now: 10), "a click on a closed panel opens it")
+    precondition(clickJustClosedPanel(closedAt: 9.9, now: 10), "the click that closed the panel does not reopen it")
+    print("PASS: Rytm left-click opens the panel, and closes an open one")
     print("PASS: Rytm mute feedback: CC 94 parsing, pad channel map, legend; no hardware messages sent")
     // Selected track from the settings dump (@0x06): a change on the machine is reported once, the same value never again.
     func settingsDump(track: UInt8) -> [UInt8] {
