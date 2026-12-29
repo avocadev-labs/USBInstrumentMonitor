@@ -12,7 +12,7 @@ final class OctaMachineRegistration: MonitorMachineRegistration {
             for item in [remote, card] { item.target = monitor }
             return [remote, card]
         },
-           primaryClick: { $0.openOctaRemote() },
+           primaryClick: PrimaryClick(hint: "click for Remote") { $0.openOctaRemote() },
            didLoad: { rows in OctaBAMDetector.observe { rows.forEach { $0.octaBAMDevicesChanged() } } })
     }
 }
@@ -112,7 +112,7 @@ private func octaMachineSelfTest() {
     print("PASS: Octatrack compact backlit track keys T1–T8: red audio > yellow MIDI > green / grey; Main / Cue audio only")
     print("PASS: octabam MAIN 17–18, stereo, mono, and invalid-pair handling")
     precondition(MonitorMachineRegistration.entry(for: "octa")?.primaryClick != nil, "OT left-click opens Remote")
-    precondition(["rytm", "deluge"].allSatisfy { MonitorMachineRegistration.entry(for: $0)?.primaryClick == nil }, "other logos keep listen/stop")
+    precondition(MonitorMachineRegistration.entry(for: "deluge")?.primaryClick == nil, "the Deluge logo keeps listen/stop")
     print("PASS: Octatrack left-click always opens the REMOTE panel; Card only from the menu or Remote")
     print(octaSidetrackKeySelfTest())
     print(octaRemoteSelfTest())

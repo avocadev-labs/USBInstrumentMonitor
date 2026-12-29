@@ -12,6 +12,13 @@ struct MachineCommand {
     let run: ([String]) -> Void
 }
 
+/// What a plain left-click on a machine's menu-bar logo does.
+struct PrimaryClick {
+    /// Tooltip wording, e.g. "click for Remote".
+    let hint: String
+    let run: (Monitor) -> Void
+}
+
 /// What one machine (Octatrack, Rytm + Sidecar, Deluge) adds to the shared app: its self-tests and tools.
 struct MonitorMachineEntry {
     /// Sort key so the self-test output keeps a stable order.
@@ -38,7 +45,7 @@ struct MonitorMachineEntry {
     /// Extra right-click menu items; their target is the `Monitor` passed in.
     var menuItems: ((Monitor) -> [NSMenuItem])?
     /// Plain left-click on the menu-bar logo; nil = listen/stop, or the channels panel when unplugged.
-    var primaryClick: ((Monitor) -> Void)?
+    var primaryClick: PrimaryClick?
     /// Launch hooks with this machine's panels: before the first device reload, after it, and once the app is running.
     var willLoad: (([LaneControls]) -> Void)?
     var didLoad: (([LaneControls]) -> Void)?
